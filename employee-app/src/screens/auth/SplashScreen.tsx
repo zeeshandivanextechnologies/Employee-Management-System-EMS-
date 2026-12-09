@@ -1,15 +1,40 @@
-import React, { useEffect, useRef } from 'react';
-import { Animated, SafeAreaView, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ProgressBar, Text } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
 
+const BASE_URL =
+  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+
 export default function SplashScreen({ onNavigate }: { onNavigate?: (s: string) => void }) {
+  const [brandName, setBrandName] = useState('EMS');
+  const [subBrand, setSubBrand] = useState('Employee Workspace');
+  const [versionText, setVersionText] = useState('v2.4.0 • Enterprise Edition');
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.88)).current;
   const slideAnim = useRef(new Animated.Value(18)).current;
 
   useEffect(() => {
+    let active = true;
+
+    fetch(`${BASE_URL}/super-admin/settings`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (!active) return;
+        const cfg = json?.data || json?.settings || json;
+        if (cfg?.companyName || cfg?.appName) {
+          setBrandName(cfg.companyName || cfg.appName);
+        }
+        if (cfg?.tagline || cfg?.workspaceName) {
+          setSubBrand(cfg.tagline || cfg.workspaceName);
+        }
+        if (cfg?.version) {
+          setVersionText(cfg.version);
+        }
+      })
+      .catch(() => {});
+
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -30,7 +55,10 @@ export default function SplashScreen({ onNavigate }: { onNavigate?: (s: string) 
     ]).start();
 
     const t = setTimeout(() => onNavigate?.('Login'), 1800);
-    return () => clearTimeout(t);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
   }, [fadeAnim, scaleAnim, slideAnim, onNavigate]);
 
   return (
@@ -58,10 +86,10 @@ export default function SplashScreen({ onNavigate }: { onNavigate?: (s: string) 
         </View>
 
         <Text variant="displaySmall" style={styles.brand}>
-          EMS
+          {brandName}
         </Text>
         <Text variant="titleMedium" style={styles.subBrand}>
-          Employee Workspace
+          {subBrand}
         </Text>
         <Text variant="bodySmall" style={styles.tagline}>
           Attendance • Tasks • Payroll • Meetings
@@ -78,7 +106,7 @@ export default function SplashScreen({ onNavigate }: { onNavigate?: (s: string) 
           />
         </View>
         <Text variant="labelSmall" style={styles.version}>
-          v2.4.0 • Enterprise Edition
+          {versionText}
         </Text>
       </Animated.View>
     </SafeAreaView>

@@ -16,6 +16,9 @@ import ExpenseVerification from './pages/ExpenseVerification';
 import Reimbursement from './pages/Reimbursement';
 import TaxReports from './pages/TaxReports';
 import PaymentReports from './pages/PaymentReports';
+import BonusIncentives from './pages/BonusIncentives';
+import EmployeeFinancialRecords from './pages/EmployeeFinancialRecords';
+import AccountsSettings from './pages/AccountsSettings';
 
 export default function App() {
   return (
@@ -37,6 +40,10 @@ export default function App() {
           <Route path="/tax-reports" element={<TaxReports />} />
           <Route path="/fnf-settlement" element={<FnFSettlementPage />} />
           <Route path="/payment-reports" element={<PaymentReports />} />
+
+          <Route path="/bonus-incentives" element={<BonusIncentives />} />
+          <Route path="/financial-records" element={<EmployeeFinancialRecords />} />
+          <Route path="/accounts-settings" element={<AccountsSettings />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

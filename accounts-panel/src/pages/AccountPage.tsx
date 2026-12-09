@@ -3,10 +3,10 @@ import toast from 'react-hot-toast';
 import { User, Lock, Building2, Save, Eye, EyeOff, Camera, Trash2 } from 'lucide-react';
 
 export default function AccountPage() {
-  const [fullName, setFullName] = useState('Accounts Manager');
-  const [email, setEmail] = useState('finance@company.com');
-  const [role, setRole] = useState('Accounts Manager');
-  const [employeeId, setEmployeeId] = useState('EMP-1004');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState('');
+  const [employeeId, setEmployeeId] = useState('');
   const [avatarUrl, setAvatarUrl] = useState(() => localStorage.getItem('accounts_avatar') || '');
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -28,10 +28,11 @@ export default function AccountPage() {
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.user) {
-          setEmail(data.user.email || 'finance@company.com');
-          setEmployeeId(data.user.employeeId || 'EMP-1004');
-          const formattedRole = String(data.user.role || 'accounts_manager')
+          setEmail(data.user.email || '');
+          setEmployeeId(data.user.employeeId || '');
+          const formattedRole = String(data.user.role || '')
             .split('_')
+            .filter(Boolean)
             .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
             .join(' ');
           setRole(formattedRole);
@@ -41,6 +42,17 @@ export default function AccountPage() {
       .catch(() => {
         // keep defaults if offline
       });
+    fetch(`${baseUrl}/payroll/accounts-settings`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.settings?.avatarUrl) {
+          setAvatarUrl(data.settings.avatarUrl);
+          localStorage.setItem('accounts_avatar', data.settings.avatarUrl);
+        }
+      })
+      .catch(() => {});
   }, [baseUrl]);
 
   const handleSaveProfile = async () => {
@@ -146,9 +158,33 @@ export default function AccountPage() {
                     if (!file) return;
                     const reader = new FileReader();
                     reader.onload = () => {
-                      const val = String(reader.result || '');
-                      setAvatarUrl(val);
-                      localStorage.setItem('accounts_avatar', val);
+                      const img = new Image();
+                      img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const max = 256;
+                        const scale = Math.min(max / img.width, max / img.height, 1);
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext('2d');
+                        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const val = canvas.toDataURL('image/jpeg', 0.8);
+                        setAvatarUrl(val);
+                        try {
+                          localStorage.setItem('accounts_avatar', val);
+                        } catch {
+                          // ignore quota
+                        }
+                        const token = localStorage.getItem('ems_token') || '';
+                        fetch(`${baseUrl}/payroll/accounts-settings`, {
+                          method: 'PUT',
+                          headers: {
+                            'Content-Type': 'application/json',
+                            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                          },
+                          body: JSON.stringify({ avatarUrl: val }),
+                        }).catch(() => {});
+                      };
+                      img.src = String(reader.result || '');
                     };
                     reader.readAsDataURL(file);
                   }}
@@ -160,6 +196,15 @@ export default function AccountPage() {
                   onClick={() => {
                     setAvatarUrl('');
                     localStorage.removeItem('accounts_avatar');
+                    const token = localStorage.getItem('ems_token') || '';
+                    fetch(`${baseUrl}/payroll/accounts-settings`, {
+                      method: 'PUT',
+                      headers: {
+                        'Content-Type': 'application/json',
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                      },
+                      body: JSON.stringify({ avatarUrl: '' }),
+                    }).catch(() => {});
                   }}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
                 >
@@ -174,6 +219,7 @@ export default function AccountPage() {
               <label className="block text-xs font-semibold text-slate-500 mb-1.5">Full Name</label>
               <input
                 type="text"
+                
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500"

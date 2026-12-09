@@ -13,7 +13,7 @@ import { Button, HelperText, Surface, Text } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
 
 const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.4:5000/api/v1';
+  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
 
 export default function OtpVerificationScreen({
   onBack,

@@ -10,6 +10,10 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [mode, setMode] = useState<'login' | 'forgot' | 'otp' | 'reset'>('login');
+  const [otp, setOtp] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
 
   const baseUrl =
     (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
@@ -36,6 +40,81 @@ export default function LoginPage() {
     } catch (err: any) {
       setError(err.message || 'Login failed');
       toast.error(err.message || 'Login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleForgot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await fetch(`${baseUrl}/account/employee-forgot-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to send OTP');
+      toast.success(data.devOtp ? `OTP sent (Dev OTP: ${data.devOtp})` : '6-digit OTP sent to your email');
+      setMode('otp');
+    } catch (err: any) {
+      setError(err.message || 'Failed to send OTP');
+      toast.error(err.message || 'Failed to send OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
+    try {
+      const res = await fetch(`${baseUrl}/account/employee-verify-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), otp: otp.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) throw new Error(data?.message || 'Invalid or expired OTP');
+      toast.success('OTP verified');
+      setMode('reset');
+    } catch (err: any) {
+      setError(err.message || 'Invalid OTP');
+      toast.error(err.message || 'Invalid OTP');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match');
+      toast.error('Passwords do not match');
+      return;
+    }
+    setError('');
+    setLoading(true);
+    try {
+      const res = await fetch(`${baseUrl}/account/employee-reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim(), otp: otp.trim(), newPassword }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) throw new Error(data?.message || 'Failed to reset password');
+      toast.success('Password reset successfully! Please sign in.');
+      setPassword('');
+      setOtp('');
+      setNewPassword('');
+      setConfirmPassword('');
+      setMode('login');
+    } catch (err: any) {
+      setError(err.message || 'Failed to reset password');
+      toast.error(err.message || 'Failed to reset password');
     } finally {
       setLoading(false);
     }
@@ -85,6 +164,7 @@ export default function LoginPage() {
             </div>
           )}
 
+          {mode === 'login' && (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-slate-600 mb-1.5">Work Email</label>
@@ -121,6 +201,16 @@ export default function LoginPage() {
               </div>
             </div>
 
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => { setError(''); setMode('forgot'); }}
+                className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
+              >
+                Forgot Password?
+              </button>
+            </div>
+
             <button
               type="submit"
               disabled={loading}
@@ -129,6 +219,56 @@ export default function LoginPage() {
               {loading ? 'Signing In...' : 'Sign In'} <ArrowRight size={16} />
             </button>
           </form>
+          )}
+
+          {mode === 'forgot' && (
+            <form onSubmit={handleForgot} className="space-y-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Forgot Password</h3>
+                <p className="text-xs text-slate-500 mt-1">Enter your registered email to receive a 6-digit OTP.</p>
+              </div>
+              {error && <div className="px-3 py-2 rounded-xl bg-rose-50 text-xs text-rose-700">{error}</div>}
+              <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Work Email" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold cursor-pointer">
+                {loading ? 'Sending OTP...' : 'Send OTP'}
+              </button>
+              <button type="button" onClick={() => { setError(''); setMode('login'); }} className="w-full text-xs font-semibold text-slate-500 hover:text-slate-700 cursor-pointer">
+                Back to Sign In
+              </button>
+            </form>
+          )}
+
+          {mode === 'otp' && (
+            <form onSubmit={handleVerifyOtp} className="space-y-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">OTP Verification</h3>
+                <p className="text-xs text-slate-500 mt-1">Enter the 6-digit code sent to {email}</p>
+              </div>
+              {error && <div className="px-3 py-2 rounded-xl bg-rose-50 text-xs text-rose-700">{error}</div>}
+              <input type="text" required maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value)} placeholder="Enter 6-digit OTP" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm tracking-widest text-center font-bold" />
+              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold cursor-pointer">
+                {loading ? 'Verifying...' : 'Verify OTP'}
+              </button>
+              <button type="button" onClick={() => { setError(''); setMode('forgot'); }} className="w-full text-xs font-semibold text-slate-500 hover:text-slate-700 cursor-pointer">
+                Resend / Change Email
+              </button>
+            </form>
+          )}
+
+          {mode === 'reset' && (
+            <form onSubmit={handleResetPassword} className="space-y-4">
+              <div>
+                <h3 className="text-lg font-bold text-slate-900">Set New Password</h3>
+                <p className="text-xs text-slate-500 mt-1">Create a new password for {email}</p>
+              </div>
+              {error && <div className="px-3 py-2 rounded-xl bg-rose-50 text-xs text-rose-700">{error}</div>}
+              <input type="password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} placeholder="New Password" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <input type="password" required value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Confirm New Password" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+              <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-sky-600 text-white text-sm font-semibold cursor-pointer">
+                {loading ? 'Updating...' : 'Set Password'}
+              </button>
+            </form>
+          )}
         </div>
       </div>
     </div>

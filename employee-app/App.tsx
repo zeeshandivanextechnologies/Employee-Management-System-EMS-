@@ -3,6 +3,7 @@ import { Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from
 import { Ionicons } from '@expo/vector-icons';
 import { PaperProvider } from 'react-native-paper';
 import { colors, fonts, radius } from './src/theme/tokens';
+import { t, useAppLang } from './src/theme/i18n';
 import { paperTheme } from './src/theme/paperTheme';
 import SplashScreen from './src/screens/auth/SplashScreen';
 import LoginScreen from './src/screens/auth/LoginScreen';
@@ -65,6 +66,7 @@ const tabs = [
 ];
 
 export default function App() {
+  const lang = useAppLang();
   const [history, setHistory] = useState<string[]>(['Splash Screen']);
 
   useEffect(() => {
@@ -140,17 +142,17 @@ export default function App() {
       case 'Company Holidays':
         return <HolidayCalendarScreen onBack={goBack} />;
       case 'My Tasks':
-        return <MyTasksScreen onBack={goBack} />;
+        return <MyTasksScreen onBack={goBack} onNavigate={navigate} />;
       case 'Task Details':
         return <TaskDetailsScreen onBack={() => navigate('My Tasks')} onNavigate={navigate} />;
       case 'Update Task Status':
         return <UpdateTaskStatusScreen onBack={() => navigate('Task Details')} />;
       case 'My Projects':
-        return <MyProjectsScreen onBack={goBack} />;
+        return <MyProjectsScreen onBack={goBack} onNavigate={navigate} />;
       case 'Project Details':
         return <ProjectDetailsScreen onBack={() => navigate('My Projects')} onNavigate={navigate} />;
       case 'Timesheet':
-        return <TimesheetScreen onBack={goBack} />;
+        return <TimesheetScreen onBack={goBack} onNavigate={navigate} />;
       case 'Add Work Log':
         return <AddWorkLogScreen onBack={() => navigate('Timesheet')} />;
       case 'Salary Details':
@@ -174,7 +176,7 @@ export default function App() {
       case 'Meetings':
         return <MeetingsScreen onBack={goBack} />;
       case 'Helpdesk':
-        return <HelpdeskScreen onBack={goBack} />;
+        return <HelpdeskScreen onBack={goBack} onNavigate={navigate} />;
       case 'Raise Ticket':
         return <RaiseTicketScreen onBack={() => navigate('Helpdesk')} />;
       case 'My Assets':
@@ -205,22 +207,22 @@ export default function App() {
       {!authScreens.has(current) && (
         <SafeAreaView style={styles.tabSafe}>
           <View style={styles.tabBar}>
-            {tabs.map((t) => {
-              const active = current === t.target;
+            {tabs.map((tabItem) => {
+              const active = current === tabItem.target;
               return (
                 <TouchableOpacity
-                  key={t.target}
+                  key={tabItem.target}
                   style={[styles.tabItem, active && styles.tabItemActive]}
-                  onPress={() => navigate(t.target)}
+                  onPress={() => navigate(tabItem.target)}
                   activeOpacity={0.75}
                 >
                   <Ionicons
-                    name={active ? t.activeIcon : t.icon}
+                    name={active ? tabItem.activeIcon : tabItem.icon}
                     size={20}
                     color={active ? colors.primary : colors.textMuted}
                   />
                   <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                    {t.label}
+                    {t(tabItem.label.toLowerCase(), lang)}
                   </Text>
                 </TouchableOpacity>
               );

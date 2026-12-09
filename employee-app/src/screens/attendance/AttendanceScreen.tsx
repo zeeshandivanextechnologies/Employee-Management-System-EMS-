@@ -4,9 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, Surface, Text } from 'react-native-paper';
 import { Card, ScreenShell, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { translateTitle, useAppLang } from '../../theme/i18n';
 
 const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.4:5000/api/v1';
+  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
 
 export default function AttendanceScreen({
   onBack,
@@ -15,6 +16,7 @@ export default function AttendanceScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
+  const lang = useAppLang();
   const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,7 +59,7 @@ export default function AttendanceScreen({
             {stats.present}
           </Text>
           <Text variant="labelSmall" style={styles.statLabel}>
-            Present
+            {translateTitle('Present', lang)}
           </Text>
         </Card>
         <Card style={styles.statCard}>

@@ -32,6 +32,9 @@ import operationsRoutes from './routes/operations.routes';
 import superAdminSettingsRoutes from './routes/super-admin-settings.routes';
 import superAdminRolesRoutes from './routes/super-admin-roles.routes';
 import squadsRoutes from './routes/squads.routes';
+import superAdminBranchesRoutes from './routes/super-admin-branches.routes';
+import superAdminDepartmentsRoutes from './routes/super-admin-departments.routes';
+import superAdminDesignationsRoutes from './routes/super-admin-designations.routes';
 
 const app = express();
 
@@ -78,6 +81,9 @@ app.use('/api/v1/operations', operationsRoutes);
 app.use('/api/v1/super-admin/settings', superAdminSettingsRoutes);
 app.use('/api/v1/super-admin/roles', superAdminRolesRoutes);
 app.use('/api/v1/squads', squadsRoutes);
+app.use('/api/v1/super-admin/branches', superAdminBranchesRoutes);
+app.use('/api/v1/super-admin/departments', superAdminDepartmentsRoutes);
+app.use('/api/v1/super-admin/designations', superAdminDesignationsRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Route not found' });

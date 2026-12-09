@@ -171,6 +171,44 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// In-memory 2FA login challenges (60s expiry, single-use, rate-limited)
+const twoFaChallenges = new Map<
+  string,
+  { employeeCode: string; otp: string; expiresAt: number; attempts: number }
+>();
+
+// In-memory Active Sessions & Login History
+const activeSessions: Array<{
+  id: string;
+  employeeCode: string;
+  deviceName: string;
+  ipAddress: string;
+  createdAt: string;
+  lastActiveAt: string;
+  revokedAt?: string;
+}> = [];
+
+const loginHistory: Array<{
+  id: string;
+  employeeCode: string;
+  deviceInfo: string;
+  ipAddress: string;
+  eventType: string;
+  status: 'Success' | 'Failed';
+  createdAt: string;
+}> = [];
+
+const employeeNotifications: Array<{
+  id: string;
+  employeeCode: string;
+  title: string;
+  message: string;
+  category: string;
+  read: boolean;
+  targetScreen?: string;
+  createdAt: string;
+}> = [];
+
 // POST /api/v1/account/employee-login
 router.post('/employee-login', async (req, res) => {
   try {
@@ -193,8 +231,205 @@ router.post('/employee-login', async (req, res) => {
       emp.profile_data?.passwordHash ||
       (emp.profile_data?.systemPassword ? hashPassword(emp.profile_data.systemPassword) : hashPassword('password123'));
     if (hashPassword(password) !== storedHash) {
+      loginHistory.unshift({
+        id: `lh-${Date.now()}`,
+        employeeCode: emp.employee_code,
+        deviceInfo: String(req.headers['user-agent'] || 'Unknown Device').slice(0, 60),
+        ipAddress: req.ip || '127.0.0.1',
+        eventType: 'Login (Wrong Password)',
+        status: 'Failed',
+        createdAt: new Date().toISOString(),
+      });
       return res.status(401).json({ success: false, message: 'Invalid work email or password' });
     }
+
+    const sessionId = `sess-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const deviceName = String(req.headers['user-agent'] || 'Mobile / Web App').slice(0, 60);
+    const nowIso = new Date().toISOString();
+    activeSessions.unshift({
+      id: sessionId,
+      employeeCode: emp.employee_code,
+      deviceName,
+      ipAddress: req.ip || '127.0.0.1',
+      createdAt: nowIso,
+      lastActiveAt: nowIso,
+    });
+    loginHistory.unshift({
+      id: `lh-${Date.now()}`,
+      employeeCode: emp.employee_code,
+      deviceInfo: deviceName,
+      ipAddress: req.ip || '127.0.0.1',
+      eventType: 'Successful Login',
+      status: 'Success',
+      createdAt: nowIso,
+    });
+
+    res.json({
+      success: true,
+      sessionId,
+      token: `emp-session-${Date.now()}`,
+      user: {
+        employeeCode: emp.employee_code,
+        fullName: emp.full_name,
+        email: emp.email,
+        department: emp.department || emp.profile_data?.department || '',
+        designation: emp.designation || emp.profile_data?.designation || '',
+        avatarUrl: emp.profile_data?.avatarUrl || '',
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Employee login failed' });
+  }
+});
+
+// GET /api/v1/account/notifications
+router.get('/notifications', (req, res) => {
+  const employeeCode = String(req.query.employeeCode || '').trim();
+  const list = employeeNotifications.filter(
+    (n) => !employeeCode || n.employeeCode === employeeCode || n.employeeCode === 'ALL'
+  );
+  res.json({ success: true, notifications: list });
+});
+
+// PATCH /api/v1/account/notifications/:id/read
+router.patch('/notifications/:id/read', (req, res) => {
+  const item = employeeNotifications.find((n) => n.id === req.params.id);
+  if (item) item.read = true;
+  res.json({ success: true });
+});
+
+// POST /api/v1/account/notifications/read-all
+router.post('/notifications/read-all', (req, res) => {
+  const employeeCode = String(req.body.employeeCode || '').trim();
+  employeeNotifications.forEach((n) => {
+    if (!employeeCode || n.employeeCode === employeeCode || n.employeeCode === 'ALL') {
+      n.read = true;
+    }
+  });
+  res.json({ success: true });
+});
+
+// DELETE /api/v1/account/notifications/:id
+router.delete('/notifications/:id', (req, res) => {
+  const idx = employeeNotifications.findIndex((n) => n.id === req.params.id);
+  if (idx !== -1) employeeNotifications.splice(idx, 1);
+  res.json({ success: true });
+});
+
+// GET /api/v1/account/sessions
+router.get('/sessions', (req, res) => {
+  const employeeCode = String(req.query.employeeCode || '').trim();
+  const sessions = activeSessions.filter(
+    (s) => !s.revokedAt && (!employeeCode || s.employeeCode === employeeCode)
+  );
+  const history = loginHistory
+    .filter((h) => !employeeCode || h.employeeCode === employeeCode)
+    .slice(0, 15);
+  res.json({ success: true, sessions, history });
+});
+
+// DELETE /api/v1/account/sessions/:id
+router.delete('/sessions/:id', (req, res) => {
+  const s = activeSessions.find((item) => item.id === req.params.id);
+  if (s) s.revokedAt = new Date().toISOString();
+  res.json({ success: true });
+});
+
+// POST /api/v1/account/sessions/logout-others
+router.post('/sessions/logout-others', (req, res) => {
+  const { employeeCode, currentSessionId } = req.body;
+  const nowIso = new Date().toISOString();
+  activeSessions.forEach((s) => {
+    if (s.employeeCode === employeeCode && s.id !== currentSessionId && !s.revokedAt) {
+      s.revokedAt = nowIso;
+    }
+  });
+  res.json({ success: true });
+});
+
+// POST /api/v1/account/send-2fa-otp
+router.post('/send-2fa-otp', async (req, res) => {
+  try {
+    const { employeeCode } = req.body;
+    if (!employeeCode) {
+      return res.status(400).json({ success: false, message: 'employeeCode is required' });
+    }
+    const result = await pool.query(
+      `SELECT employee_code, full_name, email FROM employees WHERE employee_code = $1 LIMIT 1`,
+      [employeeCode]
+    );
+    if (!result.rows.length || !result.rows[0].email) {
+      return res.status(404).json({ success: false, message: 'Verified employee email not found' });
+    }
+    const emp = result.rows[0];
+    const challengeId = `2fa-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+
+    twoFaChallenges.set(challengeId, {
+      employeeCode: emp.employee_code,
+      otp,
+      expiresAt: Date.now() + 60_000,
+      attempts: 0,
+    });
+
+    if (process.env.SMTP_USER && process.env.SMTP_PASS) {
+      const transporter = nodemailer.createTransport({
+        host: process.env.SMTP_HOST || 'smtp.gmail.com',
+        port: Number(process.env.SMTP_PORT || 587),
+        secure: false,
+        auth: {
+          user: process.env.SMTP_USER,
+          pass: process.env.SMTP_PASS,
+        },
+      });
+      await transporter.sendMail({
+        from: process.env.SMTP_USER,
+        to: emp.email,
+        subject: 'Your 2FA Verification OTP - EMS',
+        text: `Hello ${emp.full_name || 'Employee'}, your 2FA verification OTP is ${otp}. It expires in 60 seconds.`,
+      });
+    }
+
+    res.json({ success: true, challengeId, email: emp.email });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to send 2FA OTP' });
+  }
+});
+
+// POST /api/v1/account/verify-2fa
+router.post('/verify-2fa', async (req, res) => {
+  try {
+    const { challengeId, otp } = req.body;
+    if (!challengeId || !otp) {
+      return res.status(400).json({ success: false, message: 'challengeId and otp are required' });
+    }
+    const challenge = twoFaChallenges.get(String(challengeId));
+    if (!challenge) {
+      return res.status(400).json({ success: false, message: 'Invalid or already used 2FA challenge' });
+    }
+    if (Date.now() > challenge.expiresAt) {
+      twoFaChallenges.delete(String(challengeId));
+      return res.status(400).json({ success: false, message: '2FA OTP expired. Please login again.' });
+    }
+    if (challenge.attempts >= 5) {
+      twoFaChallenges.delete(String(challengeId));
+      return res.status(429).json({ success: false, message: 'Too many wrong attempts. Please login again.' });
+    }
+    if (String(otp).trim() !== challenge.otp) {
+      challenge.attempts += 1;
+      return res.status(401).json({ success: false, message: 'Invalid 2FA OTP' });
+    }
+
+    twoFaChallenges.delete(String(challengeId));
+    const result = await pool.query(
+      `SELECT employee_code, full_name, email, department, designation, profile_data
+       FROM employees WHERE employee_code = $1 LIMIT 1`,
+      [challenge.employeeCode]
+    );
+    if (!result.rows.length) {
+      return res.status(404).json({ success: false, message: 'Employee not found' });
+    }
+    const emp = result.rows[0];
     res.json({
       success: true,
       token: `emp-session-${Date.now()}`,
@@ -208,7 +443,7 @@ router.post('/employee-login', async (req, res) => {
       },
     });
   } catch (err: any) {
-    res.status(500).json({ success: false, message: err.message || 'Employee login failed' });
+    res.status(500).json({ success: false, message: err.message || '2FA verification failed' });
   }
 });
 
@@ -246,6 +481,37 @@ router.get('/employee-profile', async (req, res) => {
     });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message || 'Failed to load employee profile' });
+  }
+});
+
+// PATCH /api/v1/account/employee-settings
+router.patch('/employee-settings', async (req, res) => {
+  try {
+    const { employeeCode, settings } = req.body;
+    if (!employeeCode || !settings || typeof settings !== 'object') {
+      return res.status(400).json({ success: false, message: 'employeeCode and settings are required' });
+    }
+    const existing = await pool.query(
+      `SELECT profile_data FROM employees WHERE employee_code = $1 LIMIT 1`,
+      [employeeCode]
+    );
+    if (!existing.rows.length) {
+      return res.status(404).json({ success: false, message: 'Employee not found' });
+    }
+    const profileData = {
+      ...(existing.rows[0].profile_data || {}),
+      settings: {
+        ...(existing.rows[0].profile_data?.settings || {}),
+        ...settings,
+      },
+    };
+    await pool.query(`UPDATE employees SET profile_data = $1 WHERE employee_code = $2`, [
+      JSON.stringify(profileData),
+      employeeCode,
+    ]);
+    res.json({ success: true, settings: profileData.settings });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to update settings' });
   }
 });
 

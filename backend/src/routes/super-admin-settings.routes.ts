@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authenticate, AuthRequest, requireRole } from '../middleware/auth';
+import { pool } from '../config/db';
 
 const router = Router();
 
@@ -28,20 +29,12 @@ const settingsStore = {
     loginRestrictions: 'Allow all verified IPs',
     sessions: [
       {
-        id: 'sess-1',
-        device: 'Chrome on Windows 11',
-        location: 'Mumbai, IN',
-        ip: '103.21.54.12',
+        id: 'sess-current',
+        device: 'Current Browser Session',
+        location: 'Active Session',
+        ip: '127.0.0.1',
         lastActive: 'Active now',
         current: true,
-      },
-      {
-        id: 'sess-2',
-        device: 'Safari on macOS',
-        location: 'Bengaluru, IN',
-        ip: '49.36.112.88',
-        lastActive: '2 hours ago',
-        current: false,
       },
     ] as SessionItem[],
   },
@@ -141,9 +134,76 @@ function addAuditLog(
   }
 }
 
+let settingsTableReady = false;
+async function ensureSettingsLoaded() {
+  if (settingsTableReady) return;
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS ems_super_admin_settings (
+        id TEXT PRIMARY KEY,
+        data JSONB NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      );
+    `);
+    const res = await pool.query('SELECT data FROM ems_super_admin_settings WHERE id = $1', ['default']);
+    if (res.rows.length > 0 && res.rows[0].data) {
+      const saved = res.rows[0].data;
+      if (saved.security) settingsStore.security = saved.security;
+      if (saved.preferences) settingsStore.preferences = saved.preferences;
+      if (saved.notifications) settingsStore.notifications = saved.notifications;
+      if (saved.company) settingsStore.company = saved.company;
+      if (saved.backup) settingsStore.backup = saved.backup;
+      if (Array.isArray(saved.auditLogs)) settingsStore.auditLogs = saved.auditLogs;
+    } else {
+      await pool.query('INSERT INTO ems_super_admin_settings (id, data) VALUES ($1, $2) ON CONFLICT DO NOTHING', [
+        'default',
+        JSON.stringify(settingsStore),
+      ]);
+    }
+    settingsTableReady = true;
+  } catch {
+    // fallback to in-memory
+  }
+}
+
+function saveSettingsToDb() {
+  if (!settingsTableReady) return;
+  pool
+    .query(
+      'INSERT INTO ems_super_admin_settings (id, data, updated_at) VALUES ($1, $2, NOW()) ON CONFLICT (id) DO UPDATE SET data = $2, updated_at = NOW()',
+      ['default', JSON.stringify(settingsStore)]
+    )
+    .catch(() => {});
+}
+
 router.use(authenticate, requireRole('super_admin', 'manager', 'admin'));
 
-router.get('/', (_req, res) => {
+router.get('/', async (req, res) => {
+  await ensureSettingsLoaded();
+  const ua = String(req.headers['user-agent'] || 'Browser');
+  const device = ua.includes('Chrome')
+    ? 'Chrome'
+    : ua.includes('Firefox')
+      ? 'Firefox'
+      : ua.includes('Safari')
+        ? 'Safari'
+        : 'Browser';
+  const os = ua.includes('Windows')
+    ? 'Windows'
+    : ua.includes('Mac')
+      ? 'macOS'
+      : ua.includes('Linux')
+        ? 'Linux'
+        : ua.includes('Android')
+          ? 'Android'
+          : 'Device';
+  const ip = String(req.headers['x-forwarded-for'] || req.ip || '127.0.0.1').split(',')[0].trim();
+  const currentSess = settingsStore.security.sessions.find((s) => s.current);
+  if (currentSess) {
+    currentSess.device = `${device} on ${os}`;
+    currentSess.location = `IP: ${ip}`;
+    currentSess.ip = ip;
+  }
   res.json(settingsStore);
 });
 
@@ -192,6 +252,7 @@ router.put('/company', (req: AuthRequest, res) => {
   const body = req.body as Partial<typeof settingsStore.company>;
   settingsStore.company = { ...settingsStore.company, ...body };
   addAuditLog('Updated Company Settings', req.user?.email || 'super_admin', 'system');
+  saveSettingsToDb();
   res.json({ company: settingsStore.company, auditLogs: settingsStore.auditLogs });
 });
 

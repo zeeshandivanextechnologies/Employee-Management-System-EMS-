@@ -64,7 +64,11 @@ export default function AccountPage() {
   });
 
   useEffect(() => {
-    const token = localStorage.getItem('ems_token');
+    const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
+    if (!token) {
+      toast.error('Session expired — please login again');
+      return;
+    }
     if (token) {
       const headers = { Authorization: `Bearer ${token}` };
       fetch(`${baseUrl}/auth/me`, { headers })
@@ -120,7 +124,11 @@ export default function AccountPage() {
       toast.error('Manager Name and Email are required');
       return;
     }
-    const token = localStorage.getItem('ems_token');
+    const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
+    if (!token) {
+      toast.error('Session expired — please login again');
+      return;
+    }
     try {
       const res = await fetch(`${baseUrl}/auth/profile`, {
         method: 'PUT',
@@ -163,7 +171,11 @@ export default function AccountPage() {
       toast.error('New password and confirm password do not match');
       return;
     }
-    const token = localStorage.getItem('ems_token');
+    const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
+    if (!token) {
+      toast.error('Session expired — please login again');
+      return;
+    }
     try {
       const res = await fetch(`${baseUrl}/auth/change-password`, {
         method: 'POST',
@@ -188,7 +200,11 @@ export default function AccountPage() {
   };
 
   const handleLogout = async () => {
-    const token = localStorage.getItem('ems_token');
+    const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
+    if (!token) {
+      toast.error('Session expired — please login again');
+      return;
+    }
     if (token) {
       await fetch(`${baseUrl}/auth/logout`, {
         method: 'POST',
@@ -266,7 +282,27 @@ export default function AccountPage() {
                     const file = e.target.files?.[0];
                     if (!file) return;
                     const reader = new FileReader();
-                    reader.onload = () => setAvatarUrl(String(reader.result || ''));
+                    reader.onload = () => {
+                      const img = new Image();
+                      img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const max = 256;
+                        const scale = Math.min(max / img.width, max / img.height, 1);
+                        canvas.width = Math.round(img.width * scale);
+                        canvas.height = Math.round(img.height * scale);
+                        const ctx = canvas.getContext('2d');
+                        ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        const val = canvas.toDataURL('image/jpeg', 0.8);
+                        setAvatarUrl(val);
+                        try {
+                          const existing = JSON.parse(localStorage.getItem('ems_user') || '{}');
+                          localStorage.setItem('ems_user', JSON.stringify({ ...existing, avatarUrl: val }));
+                        } catch {
+                          // ignore
+                        }
+                      };
+                      img.src = String(reader.result || '');
+                    };
                     reader.readAsDataURL(file);
                   }}
                 />
@@ -351,7 +387,11 @@ export default function AccountPage() {
           <button
             type="button"
             onClick={async () => {
-              const token = localStorage.getItem('ems_token');
+              const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
+    if (!token) {
+      toast.error('Session expired — please login again');
+      return;
+    }
               const res = await fetch(`${baseUrl}/super-admin/settings/notifications`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -381,7 +421,11 @@ export default function AccountPage() {
               onChange={async (e) => {
                 const next = e.target.checked;
                 setTwoFactor(next);
-                const token = localStorage.getItem('ems_token');
+                const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
+    if (!token) {
+      toast.error('Session expired — please login again');
+      return;
+    }
                 await fetch(`${baseUrl}/super-admin/settings/security`, {
                   method: 'PUT',
                   headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -404,7 +448,11 @@ export default function AccountPage() {
           <button
             type="button"
             onClick={async () => {
-              const token = localStorage.getItem('ems_token');
+              const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
+    if (!token) {
+      toast.error('Session expired — please login again');
+      return;
+    }
               const res = await fetch(`${baseUrl}/super-admin/settings/security/logout-all`, {
                 method: 'POST',
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -482,7 +530,11 @@ export default function AccountPage() {
           <button
             type="button"
             onClick={async () => {
-              const token = localStorage.getItem('ems_token');
+              const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
+    if (!token) {
+      toast.error('Session expired — please login again');
+      return;
+    }
               const res = await fetch(`${baseUrl}/super-admin/settings/preferences`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },

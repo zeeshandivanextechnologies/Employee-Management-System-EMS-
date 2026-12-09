@@ -1,16 +1,45 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Chip, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 
+const BASE_URL =
+  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+
 const CATEGORIES = ['IT Support', 'Hardware', 'Software License', 'HR Query'];
 
 export default function RaiseTicketScreen({ onBack }: { onBack?: () => void }) {
+  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [subject, setSubject] = useState('');
   const [desc, setDesc] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
+
+  const handleSubmit = async () => {
+    if (!subject.trim()) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${BASE_URL}/support/tickets`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          employeeCode: empCode,
+          category,
+          subject: subject.trim(),
+          description: desc.trim(),
+        }),
+      });
+      if (res.ok) {
+        setDone(true);
+        setSubject('');
+        setDesc('');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <ScreenShell title="Raise Ticket" subtitle="Submit IT or HR support request" onBack={onBack}>
@@ -56,7 +85,9 @@ export default function RaiseTicketScreen({ onBack }: { onBack?: () => void }) {
         ) : null}
         <Button
           mode="contained"
-          onPress={() => setDone(true)}
+          loading={submitting}
+          disabled={submitting || !subject.trim()}
+          onPress={handleSubmit}
           style={styles.btn}
           contentStyle={styles.btnContent}
         >

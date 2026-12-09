@@ -1,9 +1,14 @@
-import React, { useState } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, Chip, Divider, Switch, Text } from 'react-native-paper';
+import { ActivityIndicator, Button, Chip, Dialog, Divider, Portal, Switch, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { setAppLanguage } from '../../theme/i18n';
+
+const BASE_URL =
+  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
 
 export default function SettingsScreen({
   onBack,
@@ -12,10 +17,234 @@ export default function SettingsScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
-  const [push, setPush] = useState(true);
-  const [emailAlerts, setEmailAlerts] = useState(true);
-  const [twoFa, setTwoFa] = useState(true);
+  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const [push, setPush] = useState(false);
+  const [emailAlerts, setEmailAlerts] = useState(false);
+  const [twoFa, setTwoFa] = useState(false);
   const [biometric, setBiometric] = useState(false);
+  const [language, setLanguage] = useState('—');
+  const [loading, setLoading] = useState(true);
+  const [showTwoFaOtp, setShowTwoFaOtp] = useState(false);
+  const [twoFaOtpInput, setTwoFaOtpInput] = useState('');
+  const [twoFaChallengeId, setTwoFaChallengeId] = useState('');
+  const [twoFaEmail, setTwoFaEmail] = useState('');
+  const [twoFaSending, setTwoFaSending] = useState(false);
+  const [twoFaError, setTwoFaError] = useState('');
+  const [sessions, setSessions] = useState<any[]>([]);
+  const [loginHistory, setLoginHistory] = useState<any[]>([]);
+  const [showSessions, setShowSessions] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [showLangModal, setShowLangModal] = useState(false);
+
+  const LANGUAGES = ['English (IN)', 'हिन्दी (Hindi)', 'मराठी (Marathi)', 'தமிழ் (Tamil)'];
+  const isHindi = language.includes('Hindi') || language.includes('हिन्दी');
+
+  const handleSelectLanguage = async (lang: string) => {
+    const prev = language;
+    setLanguage(lang);
+    setShowLangModal(false);
+    setAppLanguage(lang);
+    try {
+      const res = await fetch(`${BASE_URL}/account/employee-settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          employeeCode: empCode,
+          settings: { push, emailAlerts, twoFa, biometric, language: lang },
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save language');
+    } catch {
+      setLanguage(prev);
+    }
+  };
+
+  const handleConfirmSignOut = async () => {
+    setLoggingOut(true);
+    try {
+      const sessionId = (globalThis as any).__emsSessionId;
+      if (sessionId) {
+        await fetch(`${BASE_URL}/account/sessions/${encodeURIComponent(sessionId)}`, {
+          method: 'DELETE',
+        }).catch(() => { });
+      }
+      (globalThis as any).__emsSessionId = null;
+      (globalThis as any).__emsEmployeeCode = null;
+      setShowLogoutModal(false);
+      onNavigate?.('Login');
+    } finally {
+      setLoggingOut(false);
+    }
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${BASE_URL}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        const s = data?.user?.profileData?.settings;
+        if (s) {
+          setPush(Boolean(s.push));
+          setEmailAlerts(Boolean(s.emailAlerts));
+          setTwoFa(Boolean(s.twoFa));
+          setBiometric(Boolean(s.biometric));
+          (globalThis as any).__emsBiometricLock = Boolean(s.biometric);
+          if (s.language) {
+            setLanguage(s.language);
+            setAppLanguage(s.language);
+          }
+        }
+      })
+      .catch(() => { })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    fetch(`${BASE_URL}/account/sessions?employeeCode=${encodeURIComponent(empCode)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!active) return;
+        if (Array.isArray(data?.sessions)) setSessions(data.sessions);
+        if (Array.isArray(data?.history)) setLoginHistory(data.history);
+      })
+      .catch(() => { });
+
+    return () => {
+      active = false;
+    };
+  }, [empCode]);
+
+  const updateSetting = async (
+    key: 'push' | 'emailAlerts' | 'twoFa' | 'biometric',
+    val: boolean
+  ) => {
+    const prev = { push, emailAlerts, twoFa, biometric };
+    const next = { ...prev, [key]: val };
+
+    if (key === 'push') setPush(val);
+    if (key === 'emailAlerts') setEmailAlerts(val);
+    if (key === 'twoFa') setTwoFa(val);
+    if (key === 'biometric') setBiometric(val);
+
+    try {
+      const res = await fetch(`${BASE_URL}/account/employee-settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ employeeCode: empCode, settings: next }),
+      });
+      if (!res.ok) throw new Error('Failed to save setting');
+    } catch {
+      setPush(prev.push);
+      setEmailAlerts(prev.emailAlerts);
+      setTwoFa(prev.twoFa);
+      setBiometric(prev.biometric);
+    }
+  };
+
+  const handleRevokeSession = async (id: string) => {
+    await fetch(`${BASE_URL}/account/sessions/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }).catch(() => { });
+    setSessions((prev) => prev.filter((s) => s.id !== id));
+  };
+
+  const handleLogoutOthers = async () => {
+    const currentSessionId = (globalThis as any).__emsSessionId || '';
+    await fetch(`${BASE_URL}/account/sessions/logout-others`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ employeeCode: empCode, currentSessionId }),
+    }).catch(() => { });
+    setSessions((prev) => prev.filter((s) => s.id === currentSessionId));
+  };
+
+  const handleBiometricToggle = async (v: boolean) => {
+    if (!v) {
+      (globalThis as any).__emsBiometricLock = false;
+      updateSetting('biometric', false);
+      return;
+    }
+    if (Platform.OS === 'web') {
+      (globalThis as any).__emsBiometricLock = true;
+      updateSetting('biometric', true);
+      return;
+    }
+    try {
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+      if (!hasHardware || !isEnrolled) {
+        setTwoFaError('Biometric / Device PIN not set up on this device');
+        return;
+      }
+      const res = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Verify fingerprint or Face ID to enable App Lock',
+        fallbackLabel: 'Use Device PIN',
+      });
+      if (res.success) {
+        (globalThis as any).__emsBiometricLock = true;
+        (globalThis as any).__emsBiometricEmpCode = empCode;
+        updateSetting('biometric', true);
+      }
+    } catch {
+      // keep disabled on failure
+    }
+  };
+
+  const handleTwoFaToggle = async (v: boolean) => {
+    if (v) {
+      setTwoFaOtpInput('');
+      setTwoFaError('');
+      setShowTwoFaOtp(true);
+      setTwoFaSending(true);
+      try {
+        const res = await fetch(`${BASE_URL}/account/send-2fa-otp`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ employeeCode: empCode }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data?.success) {
+          throw new Error(data?.message || 'Failed to send OTP');
+        }
+        setTwoFaChallengeId(data.challengeId);
+        setTwoFaEmail(data.email || '');
+      } catch (err: any) {
+        setTwoFaError(err.message || 'Failed to send OTP to email');
+      } finally {
+        setTwoFaSending(false);
+      }
+    } else {
+      setShowTwoFaOtp(false);
+      updateSetting('twoFa', false);
+    }
+  };
+
+  const handleVerifyTwoFaOtp = async () => {
+    if (!twoFaChallengeId || twoFaOtpInput.trim().length !== 6) {
+      setTwoFaError('Enter the 6-digit OTP sent to your email');
+      return;
+    }
+    setTwoFaError('');
+    setTwoFaSending(true);
+    try {
+      const res = await fetch(`${BASE_URL}/account/verify-2fa`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ challengeId: twoFaChallengeId, otp: twoFaOtpInput.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.message || 'Invalid or expired OTP');
+      }
+      setShowTwoFaOtp(false);
+      updateSetting('twoFa', true);
+    } catch (err: any) {
+      setTwoFaError(err.message || 'Verification failed');
+    } finally {
+      setTwoFaSending(false);
+    }
+  };
 
   const navRow = (
     icon: keyof typeof Ionicons.glyphMap,
@@ -46,8 +275,12 @@ export default function SettingsScreen({
 
   return (
     <ScreenShell
-      title="Settings"
-      subtitle="Account, security, preferences & app shortcuts"
+      title={isHindi ? 'सेटिंग्स' : 'Settings'}
+      subtitle={
+        isHindi
+          ? 'खाता, सुरक्षा, प्राथमिकताएं और शॉर्टकट'
+          : 'Account, security, preferences & app shortcuts'
+      }
       onBack={onBack}
     >
       <SectionTitle title="Account & Profile" />
@@ -70,8 +303,46 @@ export default function SettingsScreen({
               Extra security for employee login
             </Text>
           </View>
-          <Switch value={twoFa} onValueChange={setTwoFa} color={colors.primary} />
+          <Switch value={twoFa} onValueChange={handleTwoFaToggle} color={colors.primary} />
         </View>
+        {showTwoFaOtp ? (
+          <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>
+            <Text variant="bodySmall" style={{ color: colors.textMuted }}>
+              {twoFaEmail
+                ? `Enter 6-digit OTP sent to ${twoFaEmail}`
+                : 'Sending 6-digit OTP to your verified email...'}
+            </Text>
+            <TextInput
+              mode="outlined"
+              label="6-Digit OTP"
+              keyboardType="number-pad"
+              maxLength={6}
+              value={twoFaOtpInput}
+              onChangeText={setTwoFaOtpInput}
+              dense
+            />
+            {twoFaError ? (
+              <Text variant="bodySmall" style={{ color: colors.danger }}>
+                {twoFaError}
+              </Text>
+            ) : null}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button
+                mode="contained"
+                compact
+                loading={twoFaSending}
+                disabled={twoFaSending}
+                onPress={handleVerifyTwoFaOtp}
+                style={{ flex: 1 }}
+              >
+                Verify &amp; Enable
+              </Button>
+              <Button mode="outlined" compact onPress={() => setShowTwoFaOtp(false)}>
+                Cancel
+              </Button>
+            </View>
+          </View>
+        ) : null}
         <Divider />
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
@@ -82,22 +353,89 @@ export default function SettingsScreen({
               Require fingerprint or Face ID
             </Text>
           </View>
-          <Switch value={biometric} onValueChange={setBiometric} color={colors.primary} />
+          <Switch value={biometric} onValueChange={handleBiometricToggle} color={colors.primary} />
         </View>
         <Divider />
-        <View style={styles.infoRow}>
+        <TouchableOpacity
+          style={styles.infoRow}
+          onPress={() => setShowSessions((v) => !v)}
+          activeOpacity={0.75}
+        >
           <View style={{ flex: 1 }}>
             <Text variant="titleSmall" style={styles.title}>
               Active Sessions &amp; Login History
             </Text>
             <Text variant="bodySmall" style={styles.meta}>
-              Last login: Today, 09:28 AM • Bengaluru
+              {loginHistory[0]?.createdAt
+                ? `Last login: ${new Date(loginHistory[0].createdAt).toLocaleString()}`
+                : 'Tap to view active devices & login history'}
             </Text>
           </View>
           <Chip compact style={styles.chip} textStyle={styles.chipText}>
-            2 Devices
+            {sessions.length} {sessions.length === 1 ? 'Device' : 'Devices'}
           </Chip>
-        </View>
+        </TouchableOpacity>
+        {showSessions ? (
+          <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 10 }}>
+            {sessions.length > 1 ? (
+              <Button mode="outlined" compact onPress={handleLogoutOthers}>
+                Logout Other Sessions
+              </Button>
+            ) : null}
+            {sessions.length === 0 ? (
+              <Text variant="bodySmall" style={styles.meta}>
+                No active sessions recorded yet.
+              </Text>
+            ) : (
+              sessions.map((s) => (
+                <View
+                  key={s.id}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    backgroundColor: '#F8FAFC',
+                    padding: 10,
+                    borderRadius: radius.sm,
+                    gap: 8,
+                  }}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text variant="labelMedium" style={{ color: colors.text, fontWeight: '700' }}>
+                      {s.deviceName}
+                    </Text>
+                    <Text variant="bodySmall" style={styles.meta}>
+                      {s.ipAddress} • {new Date(s.createdAt).toLocaleTimeString()}
+                    </Text>
+                  </View>
+                  <Button compact mode="text" textColor={colors.danger} onPress={() => handleRevokeSession(s.id)}>
+                    Revoke
+                  </Button>
+                </View>
+              ))
+            )}
+            {loginHistory.length > 0 ? (
+              <View style={{ gap: 6, marginTop: 4 }}>
+                <Text variant="labelMedium" style={{ color: colors.text, fontWeight: '700' }}>
+                  Recent Login History
+                </Text>
+                {loginHistory.slice(0, 5).map((h) => (
+                  <View key={h.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <Text variant="bodySmall" style={{ flex: 1, color: colors.textMuted }}>
+                      {h.eventType} • {h.deviceInfo}
+                    </Text>
+                    <Text
+                      variant="labelSmall"
+                      style={{ color: h.status === 'Success' ? '#059669' : colors.danger }}
+                    >
+                      {h.status}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : null}
+          </View>
+        ) : null}
       </Card>
 
       <SectionTitle title="Notifications & Preferences" />
@@ -108,10 +446,10 @@ export default function SettingsScreen({
               Push Notifications
             </Text>
             <Text variant="bodySmall" style={styles.meta}>
-              Attendance, leave, task &amp; meeting alerts
+              Attendance, leave, task & meeting alerts
             </Text>
           </View>
-          <Switch value={push} onValueChange={setPush} color={colors.primary} />
+          <Switch value={push} onValueChange={(v) => updateSetting('push', v)} color={colors.primary} />
         </View>
         <Divider />
         <View style={styles.switchRow}>
@@ -120,25 +458,29 @@ export default function SettingsScreen({
               Email Digests
             </Text>
             <Text variant="bodySmall" style={styles.meta}>
-              Payslips, approvals &amp; HR announcements
+              Payslips, approvals & HR announcements
             </Text>
           </View>
-          <Switch value={emailAlerts} onValueChange={setEmailAlerts} color={colors.primary} />
+          <Switch value={emailAlerts} onValueChange={(v) => updateSetting('emailAlerts', v)} color={colors.primary} />
         </View>
         <Divider />
-        <View style={styles.infoRow}>
+        <TouchableOpacity
+          style={styles.infoRow}
+          onPress={() => setShowLangModal(true)}
+          activeOpacity={0.75}
+        >
           <View style={{ flex: 1 }}>
             <Text variant="titleSmall" style={styles.title}>
-              Language
+              {isHindi ? 'भाषा (Language)' : 'Language'}
             </Text>
             <Text variant="bodySmall" style={styles.meta}>
-              App display language
+              {isHindi ? 'ऐप की भाषा चुनें' : 'App display language'}
             </Text>
           </View>
           <Chip compact style={styles.chip} textStyle={styles.chipText}>
-            English (IN)
+            {language}
           </Chip>
-        </View>
+        </TouchableOpacity>
       </Card>
 
       <SectionTitle title="Quick Access" />
@@ -160,12 +502,105 @@ export default function SettingsScreen({
         mode="contained"
         buttonColor={colors.danger}
         icon="logout"
-        onPress={() => onNavigate?.('Logout')}
+        onPress={() => setShowLogoutModal(true)}
         style={styles.logoutBtn}
         contentStyle={styles.logoutContent}
       >
         Sign Out
       </Button>
+
+      <Portal>
+        <Dialog
+          visible={showLogoutModal}
+          onDismiss={() => setShowLogoutModal(false)}
+          style={{ borderRadius: radius.lg, backgroundColor: '#FFFFFF' }}
+        >
+          <Dialog.Content style={{ alignItems: 'center', paddingTop: 20, gap: 10 }}>
+            <View
+              style={{
+                width: 52,
+                height: 52,
+                borderRadius: 26,
+                backgroundColor: '#FEF2F2',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Ionicons name="log-out-outline" size={26} color={colors.danger} />
+            </View>
+            <Text variant="titleLarge" style={{ fontWeight: '700', color: colors.text }}>
+              Sign Out?
+            </Text>
+            <Text variant="bodyMedium" style={{ color: colors.textMuted, textAlign: 'center' }}>
+              Are you sure you want to sign out from this device? Your active session will be ended.
+            </Text>
+          </Dialog.Content>
+          <Dialog.Actions style={{ paddingHorizontal: 18, paddingBottom: 18, gap: 10 }}>
+            <Button
+              mode="outlined"
+              onPress={() => setShowLogoutModal(false)}
+              disabled={loggingOut}
+              style={{ flex: 1, borderRadius: radius.md }}
+            >
+              Cancel
+            </Button>
+            <Button
+              mode="contained"
+              buttonColor={colors.danger}
+              loading={loggingOut}
+              disabled={loggingOut}
+              onPress={handleConfirmSignOut}
+              style={{ flex: 1, borderRadius: radius.md }}
+            >
+              Sign Out
+            </Button>
+          </Dialog.Actions>
+        </Dialog>
+
+        <Dialog
+          visible={showLangModal}
+          onDismiss={() => setShowLangModal(false)}
+          style={{ borderRadius: radius.lg, backgroundColor: '#FFFFFF' }}
+        >
+          <Dialog.Title style={{ fontWeight: '700', color: colors.text }}>
+            Select Display Language
+          </Dialog.Title>
+          <Dialog.Content style={{ gap: 8 }}>
+            {LANGUAGES.map((lang) => {
+              const selected = language === lang;
+              return (
+                <TouchableOpacity
+                  key={lang}
+                  onPress={() => handleSelectLanguage(lang)}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: 12,
+                    borderRadius: radius.md,
+                    backgroundColor: selected ? '#EFF6FF' : '#F8FAFC',
+                    borderWidth: 1,
+                    borderColor: selected ? colors.primary : '#E2E8F0',
+                  }}
+                >
+                  <Text
+                    variant="titleSmall"
+                    style={{ color: selected ? colors.primary : colors.text, fontWeight: '600' }}
+                  >
+                    {lang}
+                  </Text>
+                  {selected ? (
+                    <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                  ) : null}
+                </TouchableOpacity>
+              );
+            })}
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setShowLangModal(false)}>Close</Button>
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </ScreenShell>
   );
 }

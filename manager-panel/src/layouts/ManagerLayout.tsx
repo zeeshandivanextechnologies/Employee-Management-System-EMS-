@@ -34,7 +34,6 @@ const navItems = [
   { label: 'Team Leave Requests', path: '/team-leaves', icon: CalendarDays },
   { label: 'Leave Approvals', path: '/leave-approvals', icon: CheckCircle2 },
   { label: 'My Projects', path: '/projects', icon: FolderKanban },
-  { label: 'Project Details', path: '/project-details', icon: FileCode2 },
   { label: 'Task Management', path: '/tasks', icon: CheckSquare },
   { label: 'Assign Tasks', path: '/assign-tasks', icon: UserPlus },
   { label: 'Task Reviews', path: '/task-reviews', icon: Eye },

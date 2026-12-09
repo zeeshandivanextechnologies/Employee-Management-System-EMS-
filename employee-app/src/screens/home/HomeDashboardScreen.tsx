@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, SafeAreaView, ScrollView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Avatar, Button, Chip, Surface, Text } from 'react-native-paper';
+import { ActivityIndicator, Avatar, Button, Chip, Surface, Text } from 'react-native-paper';
 import { Card, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { t, translateTitle, useAppLang } from '../../theme/i18n';
 
 const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.4:5000/api/v1';
+  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
 
 const quickLinks: {
   label: string;
@@ -15,19 +16,20 @@ const quickLinks: {
   bg: string;
   fg: string;
 }[] = [
-  { label: 'Check In / Out', icon: 'time-outline', target: 'Check In / Out', bg: '#EFF6FF', fg: '#2563EB' },
-  { label: 'Apply Leave', icon: 'airplane-outline', target: 'Apply Leave', bg: '#ECFDF5', fg: '#059669' },
-  { label: 'Meetings', icon: 'videocam-outline', target: 'Meetings', bg: '#F5F3FF', fg: '#7C3AED' },
-  { label: 'My Projects', icon: 'folder-open-outline', target: 'My Projects', bg: '#EFF6FF', fg: '#2563EB' },
-  { label: 'Timesheet', icon: 'timer-outline', target: 'Timesheet', bg: '#ECFDF5', fg: '#059669' },
-  { label: 'My Salary', icon: 'wallet-outline', target: 'My Salary', bg: '#FFFBEB', fg: '#D97706' },
-  { label: 'Expenses', icon: 'card-outline', target: 'Expense Claims', bg: '#FEF2F2', fg: '#DC2626' },
-  { label: 'HR Requests', icon: 'document-attach-outline', target: 'HR Requests', bg: '#E0F2FE', fg: '#0284C7' },
-  { label: 'My Career', icon: 'trending-up-outline', target: 'My Career', bg: '#ECFDF5', fg: '#059669' },
-  { label: 'Helpdesk', icon: 'headset-outline', target: 'Helpdesk', bg: '#FFFBEB', fg: '#D97706' },
-  { label: 'Exit & Resign', icon: 'exit-outline', target: 'Exit & Resignation', bg: '#FEF2F2', fg: '#DC2626' },
-  { label: 'Settings', icon: 'settings-outline', target: 'Settings', bg: '#F1F5F9', fg: '#475569' },
-];
+    { label: 'Check In / Out', icon: 'time-outline', target: 'Check In / Out', bg: '#EFF6FF', fg: '#2563EB' },
+    { label: 'Apply Leave', icon: 'airplane-outline', target: 'Apply Leave', bg: '#ECFDF5', fg: '#059669' },
+    { label: 'Meetings', icon: 'videocam-outline', target: 'Meetings', bg: '#F5F3FF', fg: '#7C3AED' },
+    { label: 'My Projects', icon: 'folder-open-outline', target: 'My Projects', bg: '#EFF6FF', fg: '#2563EB' },
+    { label: 'My Tasks', icon: 'checkbox-outline', target: 'My Tasks', bg: '#F5F3FF', fg: '#7C3AED' },
+    { label: 'Timesheet', icon: 'timer-outline', target: 'Timesheet', bg: '#ECFDF5', fg: '#059669' },
+    { label: 'My Salary', icon: 'wallet-outline', target: 'My Salary', bg: '#FFFBEB', fg: '#D97706' },
+    { label: 'Expenses', icon: 'card-outline', target: 'Expense Claims', bg: '#FEF2F2', fg: '#DC2626' },
+    { label: 'HR Requests', icon: 'document-attach-outline', target: 'HR Requests', bg: '#E0F2FE', fg: '#0284C7' },
+    { label: 'My Career', icon: 'trending-up-outline', target: 'My Career', bg: '#ECFDF5', fg: '#059669' },
+    { label: 'Helpdesk', icon: 'headset-outline', target: 'Helpdesk', bg: '#FFFBEB', fg: '#D97706' },
+    { label: 'Exit & Resign', icon: 'exit-outline', target: 'Exit & Resignation', bg: '#FEF2F2', fg: '#DC2626' },
+    { label: 'Settings', icon: 'settings-outline', target: 'Settings', bg: '#F1F5F9', fg: '#475569' },
+  ];
 
 function getGreeting() {
   const hr = new Date().getHours();
@@ -37,20 +39,30 @@ function getGreeting() {
 }
 
 export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: string) => void }) {
+  const lang = useAppLang();
   const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
   const [user, setUser] = useState<any>(null);
   const [nextMeeting, setNextMeeting] = useState<any>(null);
+  const [todayAttendance, setTodayAttendance] = useState<any>(null);
+  const [daysPresent, setDaysPresent] = useState<number>(0);
+  const [leaveBalance, setLeaveBalance] = useState<number>(0);
+  const [openTasks, setOpenTasks] = useState<number>(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
+    setLoading(true);
+
+    const profileReq = fetch(
+      `${API_BASE}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`
+    )
       .then((r) => r.json())
       .then((data) => {
         if (active && data?.success && data.user) setUser(data.user);
       })
-      .catch(() => {});
+      .catch(() => { });
 
-    fetch(`${API_BASE}/meetings`)
+    const meetingsReq = fetch(`${API_BASE}/meetings`)
       .then((r) => r.json())
       .then((data) => {
         if (active && data?.success && Array.isArray(data.data)) {
@@ -60,7 +72,69 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
           if (upcoming) setNextMeeting(upcoming);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
+
+    const attendanceReq = fetch(
+      `${API_BASE}/attendance/my-records?employeeId=${encodeURIComponent(empCode)}`
+    )
+      .then((r) => r.json())
+      .then((data) => {
+        if (active && data?.success) {
+          if (Array.isArray(data.records)) {
+            const todayStr = new Date().toISOString().slice(0, 10);
+            const todayRec = data.records.find((r: any) => r.attendance_date === todayStr) || null;
+            setTodayAttendance(todayRec);
+          }
+          if (typeof data.summary?.presentDays === 'number') {
+            setDaysPresent(data.summary.presentDays);
+          }
+        }
+      })
+      .catch(() => { });
+
+    const tasksReq = fetch(`${API_BASE}/tasks`)
+      .then((r) => r.json())
+      .then((data) => {
+        const list = Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data?.tasks)
+            ? data.tasks
+            : Array.isArray(data)
+              ? data
+              : [];
+        if (active) {
+          const openCount = list.filter(
+            (t: any) => t.status !== 'Done' && t.status !== 'Completed'
+          ).length;
+          setOpenTasks(openCount);
+        }
+      })
+      .catch(() => { });
+
+    const leavesReq = fetch(`${API_BASE}/leaves/policies`)
+      .then((r) => r.json())
+      .then((data) => {
+        const list = Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data?.policies)
+            ? data.policies
+            : Array.isArray(data)
+              ? data
+              : [];
+        if (active) {
+          const total = list.reduce(
+            (sum: number, p: any) =>
+              sum + Number(p.days_per_year ?? p.daysPerYear ?? p.annualQuota ?? 0),
+            0
+          );
+          setLeaveBalance(total);
+        }
+      })
+      .catch(() => { });
+
+    Promise.allSettled([profileReq, meetingsReq, attendanceReq, tasksReq, leavesReq]).finally(() => {
+      if (active) setLoading(false);
+    });
 
     return () => {
       active = false;
@@ -78,152 +152,165 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
 
   return (
     <SafeAreaView style={styles.safe}>
-      {/* Fixed Top Bar (Does not scroll) */}
-      <Surface elevation={1} style={styles.header}>
-        <View style={styles.headerTop}>
-          <View style={styles.userRow}>
-            {user?.avatarUrl ? (
-              <Avatar.Image size={46} source={{ uri: user.avatarUrl }} style={styles.avatar} />
-            ) : (
-              <Avatar.Text
-                size={46}
-                label={initials}
-                style={styles.avatar}
-                labelStyle={styles.avatarLabel}
-              />
-            )}
-            <View>
-              <Text variant="labelMedium" style={styles.greeting}>
-                {getGreeting()}
-              </Text>
-              <Text variant="titleLarge" style={styles.name}>
-                {fullName}
-              </Text>
-              <Text variant="labelSmall" style={styles.role}>
-                {user?.designation || 'Employee'} • {user?.employeeCode || empCode}
-              </Text>
-            </View>
-          </View>
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              style={styles.iconBtn}
-              onPress={() => onNavigate?.('Notifications')}
-            >
-              <Ionicons name="notifications-outline" size={20} color={colors.navy} />
-              <View style={styles.dot} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.iconBtn}
-              onPress={() => onNavigate?.('Announcements')}
-            >
-              <Ionicons name="megaphone-outline" size={20} color={colors.navy} />
-            </TouchableOpacity>
-          </View>
+      {loading ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+          <Text style={{ color: colors.textMuted }}>Loading dashboard...</Text>
         </View>
-
-        {/* Shift Banner */}
-        <View style={styles.shiftCard}>
-          <View style={{ flex: 1 }}>
-            <Text variant="labelSmall" style={styles.shiftLabel}>
-              TODAY&apos;S SHIFT ({user?.profileData?.workShift || '09:30 - 18:30'})
-            </Text>
-            <Text variant="titleSmall" style={styles.shiftTime}>
-              Checked in at 09:28 AM
-            </Text>
-          </View>
-          <Button
-            mode="contained"
-            compact
-            onPress={() => onNavigate?.('Check In / Out')}
-            style={styles.punchBtn}
-            labelStyle={styles.punchLabel}
-          >
-            Punch Out
-          </Button>
-        </View>
-      </Surface>
-
-      {/* Scrollable Body */}
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <View style={styles.body}>
-          {/* Stats */}
-          <View style={styles.statsRow}>
-            <Card style={styles.statCard}>
-              <Text variant="headlineSmall" style={[styles.statVal, { color: colors.primary }]}>
-                21
-              </Text>
-              <Text variant="labelSmall" style={styles.statLabel}>
-                Days Present
-              </Text>
-            </Card>
-            <Card style={styles.statCard}>
-              <Text variant="headlineSmall" style={[styles.statVal, { color: colors.success }]}>
-                12
-              </Text>
-              <Text variant="labelSmall" style={styles.statLabel}>
-                Leave Balance
-              </Text>
-            </Card>
-            <Card style={styles.statCard}>
-              <Text variant="headlineSmall" style={[styles.statVal, { color: colors.warning }]}>
-                4
-              </Text>
-              <Text variant="labelSmall" style={styles.statLabel}>
-                Open Tasks
-              </Text>
-            </Card>
-          </View>
-
-          {/* Quick Actions */}
-          <SectionTitle title="Quick Actions" />
-          <View style={styles.grid}>
-            {quickLinks.map((item) => (
-              <TouchableOpacity
-                key={item.label}
-                style={styles.gridItem}
-                onPress={() => onNavigate?.(item.target)}
-                activeOpacity={0.75}
-              >
-                <Surface elevation={1} style={styles.gridSurface}>
-                  <View style={[styles.gridIcon, { backgroundColor: item.bg }]}>
-                    <Ionicons name={item.icon} size={20} color={item.fg} />
-                  </View>
-                  <Text variant="labelSmall" style={styles.gridLabel} numberOfLines={1}>
-                    {item.label}
+      ) : (
+        <>
+          {/* Fixed Top Bar (Does not scroll) */}
+          <Surface elevation={1} style={styles.header}>
+            <View style={styles.headerTop}>
+              <View style={styles.userRow}>
+                {user?.avatarUrl ? (
+                  <Avatar.Image size={46} source={{ uri: user.avatarUrl }} style={styles.avatar} />
+                ) : (
+                  <Avatar.Text
+                    size={46}
+                    label={initials}
+                    style={styles.avatar}
+                    labelStyle={styles.avatarLabel}
+                  />
+                )}
+                <View>
+                  <Text variant="labelMedium" style={styles.greeting}>
+                    {getGreeting()}
                   </Text>
-                </Surface>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Upcoming */}
-          <SectionTitle title="Upcoming" />
-          <Card style={styles.upcomingCard}>
-            <View style={styles.upcomingRow}>
-              <Chip compact style={styles.chip} textStyle={styles.chipText}>
-                {nextMeeting
-                  ? `${nextMeeting.meetingDate} • ${nextMeeting.startTime}`
-                  : 'No Upcoming Meetings'}
-              </Chip>
-              <Text
-                variant="labelSmall"
-                style={styles.viewAll}
-                onPress={() => onNavigate?.('Meetings')}
-              >
-                View All →
-              </Text>
+                  <Text variant="titleLarge" style={styles.name}>
+                    {fullName}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.role}>
+                    {user?.designation || 'Employee'} • {user?.employeeCode || empCode}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.headerActions}>
+                <TouchableOpacity
+                  style={styles.iconBtn}
+                  onPress={() => onNavigate?.('Notifications')}
+                >
+                  <Ionicons name="notifications-outline" size={20} color={colors.navy} />
+                  <View style={styles.dot} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.iconBtn}
+                  onPress={() => onNavigate?.('Announcements')}
+                >
+                  <Ionicons name="megaphone-outline" size={20} color={colors.navy} />
+                </TouchableOpacity>
+              </View>
             </View>
-            <Text variant="titleSmall" style={styles.upcomingTitle}>
-              {nextMeeting ? nextMeeting.title : 'Check Meetings for schedule'}
-            </Text>
-            <Text variant="bodySmall" style={styles.upcomingMeta}>
-              {nextMeeting
-                ? `${nextMeeting.location} • Host: ${nextMeeting.organizerName}`
-                : 'Tap View All to see all scheduled meetings'}
-            </Text>
-          </Card>
-        </View>
-      </ScrollView>
+
+            {/* Shift Banner */}
+            <View style={styles.shiftCard}>
+              <View style={{ flex: 1 }}>
+                <Text variant="labelSmall" style={styles.shiftLabel}>
+                  TODAY&apos;S SHIFT ({user?.profileData?.workShift || 'Not Assigned'})
+                </Text>
+                <Text variant="titleSmall" style={styles.shiftTime}>
+                  {todayAttendance?.check_in && !todayAttendance?.check_out
+                    ? `Checked in at ${todayAttendance.check_in}`
+                    : todayAttendance?.check_in && todayAttendance?.check_out
+                      ? `Checked out at ${todayAttendance.check_out}`
+                      : 'Not checked in today'}
+                </Text>
+              </View>
+              <Button
+                mode="contained"
+                compact
+                onPress={() => onNavigate?.('Check In / Out')}
+                style={styles.punchBtn}
+                labelStyle={styles.punchLabel}
+              >
+                {todayAttendance?.check_in && !todayAttendance?.check_out ? 'Punch Out' : 'Punch In'}
+              </Button>
+            </View>
+          </Surface>
+
+          {/* Scrollable Body */}
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
+            <View style={styles.body}>
+              {/* Stats */}
+              <View style={styles.statsRow}>
+                <Card style={styles.statCard}>
+                  <Text variant="headlineSmall" style={[styles.statVal, { color: colors.primary }]}>
+                    {daysPresent}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.statLabel}>
+                    Days Present
+                  </Text>
+                </Card>
+                <Card style={styles.statCard}>
+                  <Text variant="headlineSmall" style={[styles.statVal, { color: colors.success }]}>
+                    {leaveBalance}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.statLabel}>
+                    Leave Balance
+                  </Text>
+                </Card>
+                <Card style={styles.statCard}>
+                  <Text variant="headlineSmall" style={[styles.statVal, { color: colors.warning }]}>
+                    {openTasks}
+                  </Text>
+                  <Text variant="labelSmall" style={styles.statLabel}>
+                    Open Tasks
+                  </Text>
+                </Card>
+              </View>
+
+              {/* Quick Actions */}
+              <SectionTitle title="Quick Actions" />
+              <View style={styles.grid}>
+                {quickLinks.map((item) => (
+                  <TouchableOpacity
+                    key={item.label}
+                    style={styles.gridItem}
+                    onPress={() => onNavigate?.(item.target)}
+                    activeOpacity={0.75}
+                  >
+                    <Surface elevation={1} style={styles.gridSurface}>
+                      <View style={[styles.gridIcon, { backgroundColor: item.bg }]}>
+                        <Ionicons name={item.icon} size={20} color={item.fg} />
+                      </View>
+                      <Text variant="labelSmall" style={styles.gridLabel} numberOfLines={1}>
+                        {translateTitle(item.label, lang)}
+                      </Text>
+                    </Surface>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {/* Upcoming */}
+              <SectionTitle title="Upcoming" />
+              <Card style={styles.upcomingCard}>
+                <View style={styles.upcomingRow}>
+                  <Chip compact style={styles.chip} textStyle={styles.chipText}>
+                    {nextMeeting
+                      ? `${nextMeeting.meetingDate} • ${nextMeeting.startTime}`
+                      : 'No Upcoming Meetings'}
+                  </Chip>
+                  <Text
+                    variant="labelSmall"
+                    style={styles.viewAll}
+                    onPress={() => onNavigate?.('Meetings')}
+                  >
+                    View All →
+                  </Text>
+                </View>
+                <Text variant="titleSmall" style={styles.upcomingTitle}>
+                  {nextMeeting ? nextMeeting.title : 'Check Meetings for schedule'}
+                </Text>
+                <Text variant="bodySmall" style={styles.upcomingMeta}>
+                  {nextMeeting
+                    ? `${nextMeeting.location} • Host: ${nextMeeting.organizerName}`
+                    : 'Tap View All to see all scheduled meetings'}
+                </Text>
+              </Card>
+            </View>
+          </ScrollView>
+        </>
+      )}
     </SafeAreaView>
   );
 }
@@ -284,7 +371,7 @@ const styles = StyleSheet.create({
   statsRow: { flexDirection: 'row', gap: 10 },
   statCard: { flex: 1, alignItems: 'center', paddingVertical: 14, gap: 2 },
   statVal: { fontWeight: '900' },
-  statLabel: { color: colors.textSecondary, fontWeight: '700' },
+  statLabel: { color: colors.textSecondary, fontWeight: '700', textAlign: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   gridItem: { width: '31.2%' },
   gridSurface: {

@@ -206,12 +206,8 @@ router.post('/', async (req, res) => {
     return;
   }
 
-  let leaveCode = `LV-${String(Date.now()).slice(-4)}`;
+  let leaveCode = `LV-${String(Date.now()).slice(-6)}`;
   try {
-    const countRes = await pool.query('SELECT COUNT(*)::int AS cnt FROM leave_requests');
-    const nextNum = Number(countRes.rows[0]?.cnt ?? 0) + 1;
-    leaveCode = `LV-${String(nextNum).padStart(3, '0')}`;
-
     await pool.query(
       `INSERT INTO leave_requests (leave_code, employee_code, employee_name, department, designation, leave_type, from_date, to_date, total_days, reason, status, details)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12::jsonb)`,

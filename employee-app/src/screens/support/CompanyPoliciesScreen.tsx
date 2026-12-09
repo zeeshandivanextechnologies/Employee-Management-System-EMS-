@@ -1,65 +1,90 @@
-import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
-import { Button, Chip, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Button, Chip, Dialog, Portal, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 
-const POLICIES = [
-  {
-    id: 'POL-01',
-    title: 'Employee Handbook 2026',
-    tag: 'HR',
-    updated: 'Updated Nov 2026',
-    summary: 'Covers onboarding, working hours, dress code, and workplace guidelines.',
-  },
-  {
-    id: 'POL-02',
-    title: 'Code of Conduct & Ethics',
-    tag: 'Compliance',
-    updated: 'Updated Oct 2026',
-    summary: 'Standards for professional integrity, anti-harassment, and conflict of interest.',
-  },
-  {
-    id: 'POL-03',
-    title: 'Work From Home & Hybrid Policy',
-    tag: 'HR',
-    updated: 'Updated Dec 2026',
-    summary: 'Core collaboration hours (11 AM - 4 PM) and remote work eligibility.',
-  },
-  {
-    id: 'POL-04',
-    title: 'IT Security, VPN & Data Privacy',
-    tag: 'IT',
-    updated: 'Updated Nov 2026',
-    summary: 'Mandatory 2FA, VPN usage on public networks, and NDA data protection.',
-  },
-  {
-    id: 'POL-05',
-    title: 'Leave & Compensatory Off Policy',
-    tag: 'HR',
-    updated: 'Updated Sep 2026',
-    summary: 'Annual CL/SL/EL quotas, carry-forward rules, and comp-off approval.',
-  },
-];
+const BASE_URL =
+  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+
+interface PolicyItem {
+  id: string;
+  title: string;
+  tag: string;
+  updated: string;
+  summary: string;
+}
 
 export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void }) {
+  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const [policies, setPolicies] = useState<PolicyItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
-  const [acknowledged, setAcknowledged] = useState<string[]>(['POL-01']);
+  const [acknowledged, setAcknowledged] = useState<string[]>([]);
+  const [selectedPolicy, setSelectedPolicy] = useState<PolicyItem | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch(`${BASE_URL}/leaves/policies`).then((r) => r.json()).catch(() => ({})),
+      fetch(`${BASE_URL}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
+        .then((r) => r.json())
+        .catch(() => ({})),
+    ])
+      .then(([json, profJson]) => {
+        if (!active) return;
+        const list = Array.isArray(json?.data)
+          ? json.data
+          : Array.isArray(json?.policies)
+            ? json.policies
+            : Array.isArray(json)
+              ? json
+              : [];
+        const mapped: PolicyItem[] = list.map((p: any, i: number) => ({
+          id: String(p.id || `POL-${i + 1}`),
+          title: p.title || p.name || p.policyName || `Policy ${i + 1}`,
+          tag: p.tag || p.category || 'HR',
+          updated: p.updated || p.updatedAt || '',
+          summary: p.summary || p.description || '',
+        }));
+        setPolicies(mapped);
+
+        const savedAck = profJson?.user?.profileData?.settings?.acknowledgedPolicies;
+        if (Array.isArray(savedAck)) {
+          setAcknowledged(savedAck);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [empCode]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
-    return POLICIES.filter((p) => {
+    return policies.filter((p) => {
       const matchTag = filter === 'All' || p.tag === filter;
       const matchQuery =
         !q || p.title.toLowerCase().includes(q) || p.summary.toLowerCase().includes(q);
       return matchTag && matchQuery;
     });
-  }, [filter, search]);
+  }, [policies, filter, search]);
 
   const toggleAck = (id: string) => {
     if (!acknowledged.includes(id)) {
-      setAcknowledged((prev) => [...prev, id]);
+      const next = [...acknowledged, id];
+      setAcknowledged(next);
+      fetch(`${BASE_URL}/account/employee-settings`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          employeeCode: empCode,
+          settings: { acknowledgedPolicies: next },
+        }),
+      }).catch(() => {});
     }
   };
 
@@ -96,9 +121,11 @@ export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void 
                 {p.updated}
               </Text>
             </View>
-            <Text variant="titleMedium" style={styles.title}>
-              {p.title}
-            </Text>
+            <TouchableOpacity activeOpacity={0.8} onPress={() => setSelectedPolicy(p)}>
+              <Text variant="titleMedium" style={styles.title}>
+                {p.title}
+              </Text>
+            </TouchableOpacity>
             <Text variant="bodySmall" style={styles.summary}>
               {p.summary}
             </Text>
@@ -114,6 +141,46 @@ export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void 
           </Card>
         );
       })}
+      <Portal>
+        <Dialog
+          visible={Boolean(selectedPolicy)}
+          onDismiss={() => setSelectedPolicy(null)}
+          style={{ borderRadius: radius.lg, backgroundColor: '#FFFFFF' }}
+        >
+          <Dialog.Title style={{ fontWeight: '700', color: colors.text }}>
+            {selectedPolicy?.title}
+          </Dialog.Title>
+          <Dialog.Content style={{ gap: 8 }}>
+            {selectedPolicy?.tag ? (
+              <Chip compact style={{ alignSelf: 'flex-start', backgroundColor: '#EFF6FF' }}>
+                {selectedPolicy.tag}
+              </Chip>
+            ) : null}
+            <Text variant="bodyMedium" style={{ color: colors.text, lineHeight: 20 }}>
+              {selectedPolicy?.summary || 'No detailed summary available.'}
+            </Text>
+            {selectedPolicy?.updated ? (
+              <Text variant="labelSmall" style={{ color: colors.textMuted }}>
+                {selectedPolicy.updated}
+              </Text>
+            ) : null}
+          </Dialog.Content>
+          <Dialog.Actions>
+            <Button onPress={() => setSelectedPolicy(null)}>Close</Button>
+            {selectedPolicy && !acknowledged.includes(selectedPolicy.id) ? (
+              <Button
+                mode="contained"
+                onPress={() => {
+                  toggleAck(selectedPolicy.id);
+                  setSelectedPolicy(null);
+                }}
+              >
+                Acknowledge
+              </Button>
+            ) : null}
+          </Dialog.Actions>
+        </Dialog>
+      </Portal>
     </ScreenShell>
   );
 }

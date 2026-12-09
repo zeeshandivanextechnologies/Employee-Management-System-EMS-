@@ -55,7 +55,7 @@ router.get('/', async (req, res) => {
       const key = (p.projectName || '').toLowerCase();
       const tStat = taskMap.get(key);
       const autoProgress =
-        tStat && tStat.total > 0
+        tStat && tStat.total > 0 && tStat.completed > 0
           ? Math.round((tStat.completed / tStat.total) * 100)
           : p.details?.progress ?? 0;
       const actualHours = tsMap.get(key) ?? Number(p.details?.actualHours || 0);

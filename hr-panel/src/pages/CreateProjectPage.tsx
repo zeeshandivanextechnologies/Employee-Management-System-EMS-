@@ -175,7 +175,7 @@ export default function CreateProjectPage() {
             actualHours,
             priority,
             progress: autoProgress,
-            milestones: milestones.trim(),
+            milestones: typeof milestones === 'string' ? milestones.trim() : milestones,
             frontendTech: frontendTech.trim(),
             backendTech: backendTech.trim(),
             databaseTech: databaseTech.trim(),

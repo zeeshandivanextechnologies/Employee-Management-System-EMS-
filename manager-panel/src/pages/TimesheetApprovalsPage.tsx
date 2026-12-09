@@ -1,44 +1,62 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, X, Timer } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 interface TimesheetItem {
   id: string;
   name: string;
   week: string;
   breakdown: { project: string; hours: number }[];
-  status: 'Pending' | 'Approved' | 'Rejected';
+  status: string;
 }
 
-const initialSheets: TimesheetItem[] = [
-  {
-    id: 'TS-881',
-    name: 'Mohit Rao',
-    week: 'Week 48 (24–30 Nov)',
-    breakdown: [
-      { project: 'EMS Backend API', hours: 22 },
-      { project: 'FinTech CRM', hours: 14 },
-      { project: 'Team Meetings', hours: 4 },
-    ],
-    status: 'Pending',
-  },
-  {
-    id: 'TS-882',
-    name: 'Rahul Sharma',
-    week: 'Week 48 (24–30 Nov)',
-    breakdown: [
-      { project: 'EMS Frontend', hours: 30 },
-      { project: 'Code Reviews', hours: 8 },
-      { project: 'Standups', hours: 4 },
-    ],
-    status: 'Approved',
-  },
-];
-
 export default function TimesheetApprovalsPage() {
-  const [sheets, setSheets] = useState<TimesheetItem[]>(initialSheets);
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const [sheets, setSheets] = useState<TimesheetItem[]>([]);
 
-  const updateStatus = (id: string, status: 'Approved' | 'Rejected') => {
-    setSheets((prev) => prev.map((s) => (s.id === id ? { ...s, status } : s)));
+  useEffect(() => {
+    const token = localStorage.getItem('ems_token');
+    fetch(`${baseUrl}/timesheets`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const rows = d?.data || d?.timesheets || [];
+        setSheets(
+          rows.map((r: any) => ({
+            id: String(r.id),
+            name: r.employeeName || r.employee_name || 'Employee',
+            week: r.weekRange || r.date || 'Current Week',
+            breakdown: Array.isArray(r.details?.breakdown)
+              ? r.details.breakdown
+              : [{ project: r.projectName || r.project_name || 'General', hours: Number(r.totalHours ?? r.total_hours ?? 0) }],
+            status: r.status || 'Pending',
+          }))
+        );
+      })
+      .catch(() => toast.error('Failed to load timesheets'));
+  }, [baseUrl]);
+
+  const updateStatus = async (id: string, status: 'Approved' | 'Rejected') => {
+    const token = localStorage.getItem('ems_token');
+    try {
+      const res = await fetch(`${baseUrl}/timesheets/${id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        toast.error('Failed to update timesheet');
+        return;
+      }
+      setSheets((prev) => prev.map((s) => (s.id === id ? { ...s, status } : s)));
+      toast.success(`Timesheet ${status}`);
+    } catch {
+      toast.error('Unable to reach backend');
+    }
   };
 
   return (

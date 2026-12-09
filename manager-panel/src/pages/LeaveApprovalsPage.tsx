@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, X, CalendarDays } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 interface LeaveReq {
   id: string;
@@ -8,19 +9,58 @@ interface LeaveReq {
   dates: string;
   days: number;
   reason: string;
-  status: 'Pending' | 'Approved' | 'Rejected';
+  status: string;
 }
 
-const initialRequests: LeaveReq[] = [
-  { id: 'LV-204', name: 'Amit Verma', type: 'Casual Leave', dates: '05–06 Dec 2026', days: 2, reason: 'Family function in Jaipur', status: 'Pending' },
-  { id: 'LV-205', name: 'Mohit Rao', type: 'Sick Leave', dates: '04 Dec 2026', days: 1, reason: 'Fever and doctor consultation', status: 'Pending' },
-];
-
 export default function LeaveApprovalsPage() {
-  const [requests, setRequests] = useState<LeaveReq[]>(initialRequests);
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const [requests, setRequests] = useState<LeaveReq[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const updateStatus = (id: string, status: 'Approved' | 'Rejected') => {
-    setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+  useEffect(() => {
+    const token = localStorage.getItem('ems_token');
+    fetch(`${baseUrl}/leaves`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const rows = d?.leaves || d?.data || d?.requests || [];
+        setRequests(
+          rows.map((r: any) => ({
+            id: String(r.id),
+            name: r.employee_name || r.employeeName || 'Employee',
+            type: r.leave_type || r.leaveType || 'Leave',
+            dates: `${(r.from_date || r.fromDate || '').slice(0, 10)} – ${(r.to_date || r.toDate || '').slice(0, 10)}`,
+            days: Number(r.days || 1),
+            reason: r.reason || '—',
+            status: r.status || 'Pending',
+          }))
+        );
+      })
+      .catch(() => toast.error('Failed to load leave requests'))
+      .finally(() => setLoading(false));
+  }, [baseUrl]);
+
+  const updateStatus = async (id: string, status: 'Approved' | 'Rejected') => {
+    const token = localStorage.getItem('ems_token');
+    try {
+      const res = await fetch(`${baseUrl}/leaves/${id}/status`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ status }),
+      });
+      if (!res.ok) {
+        toast.error('Failed to update leave status');
+        return;
+      }
+      setRequests((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+      toast.success(`Leave ${status}`);
+    } catch {
+      toast.error('Unable to reach backend');
+    }
   };
 
   return (

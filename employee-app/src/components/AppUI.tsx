@@ -14,6 +14,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Surface } from 'react-native-paper';
 import { colors, fonts, radius, spacing } from '../theme/tokens';
+import { translateTitle, useAppLang } from '../theme/i18n';
 
 export function ScreenShell({
   title,
@@ -30,6 +31,7 @@ export function ScreenShell({
   children: React.ReactNode;
   darkHeader?: boolean;
 }) {
+  const lang = useAppLang();
   return (
     <SafeAreaView style={styles.safe}>
       <Surface elevation={1} style={styles.header}>
@@ -45,7 +47,7 @@ export function ScreenShell({
           ) : null}
           <View style={styles.headerTextWrap}>
             <Text style={styles.headerTitle} numberOfLines={1}>
-              {title}
+              {translateTitle(title, lang)}
             </Text>
             {subtitle ? (
               <Text style={styles.headerSub} numberOfLines={1}>

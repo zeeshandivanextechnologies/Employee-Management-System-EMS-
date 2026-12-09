@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Platform,
   SafeAreaView,
@@ -7,12 +7,13 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, HelperText, Surface, Text, TextInput } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
 
 const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.4:5000/api/v1';
+  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
 
 export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) => void }) {
   const [email, setEmail] = useState('');
@@ -20,6 +21,53 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [biometricEnabled, setBiometricEnabled] = useState(
+    Boolean((globalThis as any).__emsBiometricLock)
+  );
+
+  useEffect(() => {
+    const empCode =
+      (globalThis as any).__emsEmployeeCode || (globalThis as any).__emsBiometricEmpCode;
+    if (!empCode) return;
+    fetch(`${API_BASE}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data?.user?.profileData?.settings?.biometric) {
+          (globalThis as any).__emsBiometricLock = true;
+          (globalThis as any).__emsBiometricEmpCode = empCode;
+          setBiometricEnabled(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleBiometricLogin = async () => {
+    setError('');
+    const bioEmpCode = (globalThis as any).__emsBiometricEmpCode;
+    if (!bioEmpCode) {
+      setError('Please sign in once with email & password first');
+      return;
+    }
+    if (Platform.OS === 'web') {
+      (globalThis as any).__emsEmployeeCode = bioEmpCode;
+      onNavigate?.('Home Dashboard');
+      return;
+    }
+    try {
+      const res = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Login with Fingerprint or Face ID',
+        fallbackLabel: 'Use Device PIN',
+      });
+      if (res.success) {
+        (globalThis as any).__emsEmployeeCode = bioEmpCode;
+        onNavigate?.('Home Dashboard');
+      } else {
+        setError('Biometric authentication cancelled');
+      }
+    } catch {
+      setError('Biometric login failed — use email & password');
+    }
+  };
 
   const handleLogin = async () => {
     setError('');
@@ -135,6 +183,17 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
             >
               {loading ? 'Signing In...' : 'Sign In'}
             </Button>
+
+            {biometricEnabled ? (
+              <Button
+                mode="outlined"
+                icon="fingerprint"
+                onPress={handleBiometricLogin}
+                style={{ borderRadius: radius.md, marginTop: 4 }}
+              >
+                Login with Fingerprint / Face ID
+              </Button>
+            ) : null}
           </Surface>
 
           {/* Footer */}
