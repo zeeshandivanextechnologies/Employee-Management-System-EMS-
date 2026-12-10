@@ -89,3 +89,8 @@ export function translateTitle(title: string, lang?: LangCode): string {
   const code = lang || currentLang;
   return TITLE_MAP[title]?.[code] || title;
 }
+
+export function tr(en: string, hi: string, lang?: LangCode): string {
+  const code = lang || currentLang;
+  return code === 'hi' ? hi : en;
+}

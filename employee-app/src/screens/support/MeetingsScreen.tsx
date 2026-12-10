@@ -3,9 +3,7 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface Meeting {
   id: number;
@@ -31,8 +29,8 @@ export default function MeetingsScreen({ onBack }: { onBack?: () => void }) {
   const loadMeetings = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/meetings`);
-      const data = await res.json();
+      const res = await apiClient.get('/meetings');
+      const data = res.data;
       if (data?.success && Array.isArray(data.data)) {
         setMeetings(data.data);
       }

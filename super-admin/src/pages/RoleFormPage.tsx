@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Loader2,
   Shield,
   ShieldCheck,
   Users,
@@ -259,7 +260,12 @@ export default function RoleFormPage() {
   };
 
   if (loading) {
-    return <div className="p-8 text-sm text-slate-500">Loading role configuration...</div>;
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3 text-slate-500">
+        <Loader2 className="w-8 h-8 animate-spin text-indigo-600" />
+        <span className="text-sm font-medium">Loading role configuration...</span>
+      </div>
+    );
   }
 
   return (

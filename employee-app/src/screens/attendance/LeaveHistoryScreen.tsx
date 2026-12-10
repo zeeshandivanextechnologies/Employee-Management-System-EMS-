@@ -3,30 +3,30 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function LeaveHistoryScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [leaves, setLeaves] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/leaves`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get('/leaves')
+      .then((res) => {
+        const data = res.data;
         if (!active) return;
         const rows = Array.isArray(data?.data)
           ? data.data
           : Array.isArray(data?.leaves)
           ? data.leaves
           : [];
-        const mine = rows.filter(
-          (l: any) => !l.employeeId || l.employeeId === empCode
-        );
+        const mine = rows.filter((l: any) => {
+          const emp = l.employeeId || l.employee_id;
+          return !emp || emp === empCode;
+        });
         setLeaves(mine);
       })
       .catch(() => {})
@@ -85,7 +85,7 @@ export default function LeaveHistoryScreen({ onBack }: { onBack?: () => void }) 
             <Card key={item.id || idx} style={styles.card}>
               <View style={styles.row}>
                 <Text variant="titleSmall" style={styles.type}>
-                  {item.leaveType || 'Leave'}
+                  {item.leaveType || item.leave_type || 'Leave'}
                 </Text>
                 <Chip
                   compact
@@ -96,8 +96,8 @@ export default function LeaveHistoryScreen({ onBack }: { onBack?: () => void }) 
                 </Chip>
               </View>
               <Text variant="bodySmall" style={styles.meta}>
-                {String(item.fromDate || '').slice(0, 10)} →{' '}
-                {String(item.toDate || '').slice(0, 10)}
+                {String(item.fromDate || item.from_date || item.start_date || '').slice(0, 10)} →{' '}
+                {String(item.toDate || item.to_date || item.end_date || '').slice(0, 10)}
               </Text>
               {item.reason ? (
                 <Text variant="bodySmall" style={styles.reason} numberOfLines={2}>

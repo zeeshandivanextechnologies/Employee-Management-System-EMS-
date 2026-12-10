@@ -3,9 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface DocRow {
   id: string;
@@ -28,9 +26,10 @@ export default function DocumentsScreen({ onBack }: { onBack?: () => void }) {
   useEffect(() => {
     let active = true;
     const empCode = (globalThis as any).__emsEmployeeCode;
-    fetch(`${API_BASE}/documents`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get('/documents')
+      .then((r) => {
+        const data = r.data;
         if (!active) return;
         const rows: DocRow[] = Array.isArray(data?.documents) ? data.documents : [];
         const mine = empCode

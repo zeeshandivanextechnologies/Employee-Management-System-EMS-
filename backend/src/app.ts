@@ -35,6 +35,10 @@ import squadsRoutes from './routes/squads.routes';
 import superAdminBranchesRoutes from './routes/super-admin-branches.routes';
 import superAdminDepartmentsRoutes from './routes/super-admin-departments.routes';
 import superAdminDesignationsRoutes from './routes/super-admin-designations.routes';
+import rewardsRoutes from './routes/rewards.routes';
+import walletRoutes from './routes/wallet.routes';
+import digitalIdRoutes from './routes/digital-id.routes';
+import aiAssistantRoutes from './routes/ai-assistant.routes';
 
 const app = express();
 
@@ -84,6 +88,10 @@ app.use('/api/v1/squads', squadsRoutes);
 app.use('/api/v1/super-admin/branches', superAdminBranchesRoutes);
 app.use('/api/v1/super-admin/departments', superAdminDepartmentsRoutes);
 app.use('/api/v1/super-admin/designations', superAdminDesignationsRoutes);
+app.use('/api/v1/rewards', rewardsRoutes);
+app.use('/api/v1/wallet', walletRoutes);
+app.use('/api/v1/digital-id', digitalIdRoutes);
+app.use('/api/v1/ai-assistant', aiAssistantRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Route not found' });

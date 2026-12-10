@@ -6,7 +6,7 @@ const router = Router();
 router.get('/', async (_req, res) => {
   try {
     const result = await pool.query(
-      `SELECT holiday_code AS id, holiday_name, holiday_date, holiday_type, category, department, location, duration, status, details, created_at
+      `SELECT holiday_code AS id, holiday_name, TO_CHAR(holiday_date, 'YYYY-MM-DD') AS holiday_date, holiday_type, category, department, location, duration, status, details, created_at
        FROM holidays
        ORDER BY holiday_date ASC`
     );
@@ -19,7 +19,7 @@ router.get('/', async (_req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT holiday_code AS id, holiday_name, holiday_date, holiday_type, category, department, location, duration, status, details
+      `SELECT holiday_code AS id, holiday_name, TO_CHAR(holiday_date, 'YYYY-MM-DD') AS holiday_date, holiday_type, category, department, location, duration, status, details
        FROM holidays
        WHERE holiday_code = $1
        LIMIT 1`,
@@ -59,7 +59,7 @@ router.post('/', async (req, res) => {
     holCode = `HOL-${String(nextNum).padStart(3, '0')}`;
 
     await pool.query(
-      `INSERT INTO holidays (holiday_code, holiday_name, holiday_date, holiday_type, category, department, location, duration, status, details)
+      `INSERT INTO holidays (holiday_code, holiday_name, TO_CHAR(holiday_date, 'YYYY-MM-DD') AS holiday_date, holiday_type, category, department, location, duration, status, details)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10::jsonb)`,
       [
         holCode,

@@ -3,15 +3,17 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface HolidayRow {
   id: string | number;
-  name: string;
-  date: string;
+  name?: string;
+  holiday_name?: string;
+  title?: string;
+  date?: string;
+  holiday_date?: string;
   type?: string;
+  holiday_type?: string;
   description?: string;
 }
 
@@ -22,9 +24,10 @@ export default function HolidayCalendarScreen({ onBack }: { onBack?: () => void 
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/holidays`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get('/holidays')
+      .then((res) => {
+        const data = res.data;
         if (!active) return;
         const rows = Array.isArray(data?.data)
           ? data.data
@@ -46,7 +49,7 @@ export default function HolidayCalendarScreen({ onBack }: { onBack?: () => void 
     () =>
       holidays.filter((h) => {
         if (filter === 'All') return true;
-        return (h.type || 'Public').toLowerCase().includes(filter.toLowerCase());
+        return (h.type || h.holiday_type || 'Public').toLowerCase().includes(filter.toLowerCase());
       }),
     [holidays, filter]
   );
@@ -75,12 +78,14 @@ export default function HolidayCalendarScreen({ onBack }: { onBack?: () => void 
         </Card>
       ) : (
         filtered.map((h) => {
-          const dateStr = String(h.date || '').slice(0, 10);
+          const dateStr = String(h.date || h.holiday_date || '').slice(0, 10);
+          const holidayName = h.name || h.holiday_name || h.title || 'Holiday';
+          const holidayType = h.type || h.holiday_type || 'Public';
           const dayName = dateStr
             ? new Date(dateStr).toLocaleDateString('en-US', { weekday: 'long' })
             : '';
           return (
-            <Card key={h.id || h.name} style={styles.card}>
+            <Card key={h.id || holidayName} style={styles.card}>
               <View style={styles.row}>
                 <View style={styles.dateBadge}>
                   <Text variant="labelMedium" style={styles.dateText}>
@@ -89,14 +94,14 @@ export default function HolidayCalendarScreen({ onBack }: { onBack?: () => void 
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text variant="titleSmall" style={styles.name}>
-                    {h.name}
+                    {holidayName}
                   </Text>
                   <Text variant="bodySmall" style={styles.day}>
                     {dayName}
                   </Text>
                 </View>
                 <Chip compact style={styles.chip} textStyle={styles.chipText}>
-                  {h.type || 'Public'}
+                  {holidayType}
                 </Chip>
               </View>
             </Card>

@@ -3,9 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface AttendanceRow {
   id: string | number;
@@ -15,6 +13,9 @@ interface AttendanceRow {
   check_in?: string;
   check_out?: string;
   workHours?: string;
+  attendance_type?: string;
+  attendance_date?: string;
+  total_hours?: string | number;
   work_hours?: string;
   status: string;
   workMode?: string;
@@ -22,18 +23,21 @@ interface AttendanceRow {
 }
 
 export default function AttendanceHistoryScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [records, setRecords] = useState<AttendanceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/attendance?employeeCode=${encodeURIComponent(empCode)}`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get(`/attendance/my-records?employeeId=${encodeURIComponent(empCode)}`)
+      .then((res) => {
+        const data = res.data;
         if (!active) return;
-        const rows = Array.isArray(data?.data)
+        const rows = Array.isArray(data?.records)
+          ? data.records
+          : Array.isArray(data?.data)
           ? data.data
           : Array.isArray(data?.attendance)
           ? data.attendance
@@ -50,14 +54,17 @@ export default function AttendanceHistoryScreen({ onBack }: { onBack?: () => voi
   }, [empCode]);
 
   const filtered = useMemo(
-    () => records.filter((r) => filter === 'All' || r.status === filter),
+    () => records.filter((r) => filter === 'All' || (r.attendance_type || r.status) === filter),
     [records, filter]
   );
 
   const stats = useMemo(() => {
     return {
-      present: records.filter((r) => r.status === 'Present' || r.status === 'WFH').length,
-      late: records.filter((r) => r.status === 'Late').length,
+      present: records.filter((r) => {
+        const st = r.attendance_type || r.status;
+        return st === 'Present' || st === 'WFH';
+      }).length,
+      late: records.filter((r) => (r.attendance_type || r.status) === 'Late').length,
       total: records.length,
     };
   }, [records]);
@@ -117,8 +124,9 @@ export default function AttendanceHistoryScreen({ onBack }: { onBack?: () => voi
         </Card>
       ) : (
         filtered.map((item, idx) => {
-          const isPresent = item.status === 'Present' || item.status === 'WFH';
-          const isLate = item.status === 'Late';
+          const st = item.attendance_type || item.status || 'Present';
+          const isPresent = st === 'Present' || st === 'WFH';
+          const isLate = st === 'Late';
           const bg = isPresent
             ? colors.successLight
             : isLate
@@ -127,17 +135,17 @@ export default function AttendanceHistoryScreen({ onBack }: { onBack?: () => voi
           const fg = isPresent ? colors.success : isLate ? colors.warning : colors.primary;
           const checkIn = item.checkIn || item.check_in || '—';
           const checkOut = item.checkOut || item.check_out || '—';
-          const hours = item.workHours || item.work_hours || '—';
+          const hours = item.total_hours || item.workHours || item.work_hours || '—';
           const mode = item.workMode || item.work_mode || 'Office';
 
           return (
             <Card key={item.id || idx} style={styles.card}>
               <View style={styles.row}>
                 <Text variant="titleSmall" style={styles.date}>
-                  {String(item.date || '').slice(0, 10)} • {mode}
+                  {String(item.attendance_date || item.date || '').slice(0, 10)} • {mode}
                 </Text>
                 <Chip compact style={{ backgroundColor: bg }} textStyle={{ fontSize: 11, fontWeight: '700', color: fg }}>
-                  {item.status}
+                  {st}
                 </Chip>
               </View>
               <View style={styles.row}>

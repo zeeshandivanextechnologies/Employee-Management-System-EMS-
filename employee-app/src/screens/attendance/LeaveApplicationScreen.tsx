@@ -3,9 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Chip, HelperText, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 const LEAVE_TYPES = [
   'Casual Leave',
@@ -16,7 +14,7 @@ const LEAVE_TYPES = [
 ];
 
 export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [type, setType] = useState(LEAVE_TYPES[0]);
   const [fromDate, setFromDate] = useState(new Date().toISOString().slice(0, 10));
   const [toDate, setToDate] = useState(new Date().toISOString().slice(0, 10));
@@ -34,19 +32,15 @@ export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/leaves`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeId: empCode,
-          leaveType: type,
-          fromDate: fromDate.trim(),
-          toDate: toDate.trim(),
-          reason: reason.trim(),
-        }),
+      const res = await apiClient.post('/leaves', {
+        employeeId: empCode,
+        leaveType: type,
+        fromDate: fromDate.trim(),
+        toDate: toDate.trim(),
+        reason: reason.trim(),
       });
-      const data = await res.json();
-      if (!res.ok || data?.success === false) {
+      const data = res.data;
+      if (res.status < 200 || res.status >= 300 || data?.success === false) {
         throw new Error(data?.message || 'Failed to submit leave request');
       }
       setSubmitted(true);

@@ -288,9 +288,24 @@ export default function AccountPage() {
                       if (!file) return;
                       const reader = new FileReader();
                       reader.onload = () => {
-                        const val = String(reader.result || '');
-                        setAvatarUrl(val);
-                        localStorage.setItem('superadmin_avatar', val);
+                        const img = new Image();
+                        img.onload = () => {
+                          const canvas = document.createElement('canvas');
+                          const max = 256;
+                          const scale = Math.min(max / img.width, max / img.height, 1);
+                          canvas.width = Math.round(img.width * scale);
+                          canvas.height = Math.round(img.height * scale);
+                          const ctx = canvas.getContext('2d');
+                          ctx?.drawImage(img, 0, 0, canvas.width, canvas.height);
+                          const val = canvas.toDataURL('image/jpeg', 0.8);
+                          setAvatarUrl(val);
+                          try {
+                            localStorage.setItem('superadmin_avatar', val);
+                          } catch {
+                            // ignore quota
+                          }
+                        };
+                        img.src = String(reader.result || '');
                       };
                       reader.readAsDataURL(file);
                     }}

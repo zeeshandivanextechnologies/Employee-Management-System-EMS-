@@ -10,9 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Button, HelperText, Surface, Text, TextInput } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 export default function ResetPasswordScreen({
   onBack,
@@ -42,13 +40,9 @@ export default function ResetPasswordScreen({
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/account/employee-reset-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, newPassword }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
+      const res = await apiClient.post('/account/employee-reset-password', { email, newPassword });
+      const data = res.data;
+      if (!data?.success) {
         throw new Error(data?.message || 'Failed to reset password');
       }
       setDone(true);

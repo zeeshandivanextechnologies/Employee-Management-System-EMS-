@@ -12,9 +12,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function MyCareerScreen({
   onBack,
@@ -23,7 +21,7 @@ export default function MyCareerScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [profile, setProfile] = useState<any>(null);
   const [courses, setCourses] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
@@ -42,14 +40,14 @@ export default function MyCareerScreen({
         setLoading(true);
         setError(null);
         const [profRes, trainRes, perfRes] = await Promise.all([
-          fetch(`${BASE_URL}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`),
-          fetch(`${BASE_URL}/training`),
-          fetch(`${BASE_URL}/performance`),
+          apiClient.get(`/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`).catch(() => ({ data: {} })),
+          apiClient.get('/training').catch(() => ({ data: {} })),
+          apiClient.get('/performance').catch(() => ({ data: {} })),
         ]);
 
-        const profJson = await profRes.json().catch(() => ({}));
-        const trainJson = await trainRes.json().catch(() => ({}));
-        const perfJson = await perfRes.json().catch(() => ({}));
+        const profJson = profRes.data || {};
+        const trainJson = trainRes.data || {};
+        const perfJson = perfRes.data || {};
 
         if (!active) return;
 
@@ -94,11 +92,9 @@ export default function MyCareerScreen({
     const next = [...skills, val];
     setSkills(next);
     setNewSkill('');
-    await fetch(`${BASE_URL}/account/employee-settings`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ employeeCode: empCode, settings: { skills: next } }),
-    }).catch(() => {});
+    await apiClient
+      .patch('/account/employee-settings', { employeeCode: empCode, settings: { skills: next } })
+      .catch(() => {});
   };
 
   const handleAddGoal = async () => {
@@ -107,11 +103,9 @@ export default function MyCareerScreen({
     const next = [...goals, val];
     setGoals(next);
     setNewGoal('');
-    await fetch(`${BASE_URL}/account/employee-settings`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ employeeCode: empCode, settings: { goals: next } }),
-    }).catch(() => {});
+    await apiClient
+      .patch('/account/employee-settings', { employeeCode: empCode, settings: { goals: next } })
+      .catch(() => {});
   };
 
   return (

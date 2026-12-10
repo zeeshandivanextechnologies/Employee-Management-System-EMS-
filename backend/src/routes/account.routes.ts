@@ -518,7 +518,7 @@ router.patch('/employee-settings', async (req, res) => {
 // PUT /api/v1/account/employee-profile
 router.put('/employee-profile', async (req, res) => {
   try {
-    const { employeeCode, fullName, email, phone, avatarUrl } = req.body;
+    const { employeeCode, fullName, email, phone, avatarUrl, profileData: incomingProfileData } = req.body;
     if (!employeeCode || !fullName || !email) {
       return res.status(400).json({ success: false, message: 'Employee Code, Full Name, and Email are required' });
     }
@@ -529,11 +529,14 @@ router.put('/employee-profile', async (req, res) => {
     if (!existing.rows.length) {
       return res.status(404).json({ success: false, message: 'Employee not found' });
     }
+    const prevData = existing.rows[0].profile_data || {};
     const profileData = {
-      ...(existing.rows[0].profile_data || {}),
-      phone: phone || '',
-      avatarUrl: avatarUrl !== undefined ? avatarUrl : (existing.rows[0].profile_data?.avatarUrl || existing.rows[0].profile_data?.profilePhoto || ''),
-      profilePhoto: avatarUrl !== undefined ? avatarUrl : (existing.rows[0].profile_data?.profilePhoto || ''),
+      ...prevData,
+      ...(incomingProfileData && typeof incomingProfileData === 'object' ? incomingProfileData : {}),
+      phone: phone !== undefined ? phone : (prevData.phone || ''),
+      mobile: phone !== undefined ? phone : (prevData.mobile || ''),
+      avatarUrl: avatarUrl !== undefined ? avatarUrl : (prevData.avatarUrl || prevData.profilePhoto || ''),
+      profilePhoto: avatarUrl !== undefined ? avatarUrl : (prevData.profilePhoto || ''),
     };
     await pool.query(
       `UPDATE employees SET full_name = $1, email = $2, profile_data = $3 WHERE employee_code = $4`,

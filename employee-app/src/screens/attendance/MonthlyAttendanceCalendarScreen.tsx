@@ -4,12 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Chip, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [monthOffset, setMonthOffset] = useState(0);
   const now = new Date();
   const viewDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
@@ -26,13 +24,13 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
   useEffect(() => {
     let active = true;
     Promise.allSettled([
-      fetch(`${API_BASE}/attendance?employeeCode=${encodeURIComponent(empCode)}`).then((r) => r.json()),
-      fetch(`${API_BASE}/holidays`).then((r) => r.json()),
+      apiClient.get(`/attendance/my-records?employeeId=${encodeURIComponent(empCode)}`).then((r) => r.data),
+      apiClient.get('/holidays').then((r) => r.data),
     ])
       .then(([aRes, hRes]) => {
         if (!active) return;
         if (aRes.status === 'fulfilled') {
-          setAttendance(aRes.value?.data || aRes.value?.attendance || []);
+          setAttendance(aRes.value?.records || aRes.value?.data || aRes.value?.attendance || []);
         }
         if (hRes.status === 'fulfilled') {
           setHolidays(hRes.value?.data || hRes.value?.holidays || []);
@@ -54,13 +52,14 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
     }
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-      const att = attendance.find((a) => String(a.date || '').slice(0, 10) === dateStr);
-      const hol = holidays.find((h) => String(h.date || '').slice(0, 10) === dateStr);
+      const att = attendance.find((a) => String(a.attendance_date || a.date || '').slice(0, 10) === dateStr);
+      const hol = holidays.find((h) => String(h.date || h.holiday_date || '').slice(0, 10) === dateStr);
       const weekday = new Date(year, month, d).getDay();
 
       let status = '-';
       if (att) {
-        status = att.status === 'Late' ? 'L' : 'P';
+        const st = String(att.attendance_type || att.status || '');
+        status = st === 'Late' ? 'L' : 'P';
       } else if (hol) {
         status = 'H';
       } else if (weekday === 0 || weekday === 6) {
@@ -173,13 +172,13 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
 
       {selectedDay !== null ? (() => {
         const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(selectedDay).padStart(2, '0')}`;
-        const att = attendance.find((a) => String(a.date || '').slice(0, 10) === dateStr);
-        const hol = holidays.find((h) => String(h.date || '').slice(0, 10) === dateStr);
+        const att = attendance.find((a) => String(a.attendance_date || a.date || '').slice(0, 10) === dateStr);
+        const hol = holidays.find((h) => String(h.date || h.holiday_date || '').slice(0, 10) === dateStr);
         const weekday = new Date(year, month, selectedDay).getDay();
         const label = att
-          ? `${att.status} • In: ${att.checkIn || att.check_in || '—'} → Out: ${att.checkOut || att.check_out || '—'}`
+          ? `${att.attendance_type || att.status || 'Present'} • In: ${att.checkIn || att.check_in || '—'} → Out: ${att.checkOut || att.check_out || '—'}`
           : hol
-          ? `Holiday: ${hol.name}`
+          ? `Holiday: ${hol.name || hol.holiday_name || hol.title || 'Holiday'}`
           : weekday === 0 || weekday === 6
           ? 'Weekly Off (Weekend)'
           : 'No attendance record';

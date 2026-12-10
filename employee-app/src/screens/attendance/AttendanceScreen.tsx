@@ -5,9 +5,7 @@ import { ActivityIndicator, Button, Chip, Surface, Text } from 'react-native-pap
 import { Card, ScreenShell, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { translateTitle, useAppLang } from '../../theme/i18n';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function AttendanceScreen({
   onBack,
@@ -17,17 +15,20 @@ export default function AttendanceScreen({
   onNavigate?: (s: string) => void;
 }) {
   const lang = useAppLang();
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/attendance?employeeCode=${encodeURIComponent(empCode)}`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get(`/attendance/my-records?employeeId=${encodeURIComponent(empCode)}`)
+      .then((res) => {
+        const data = res.data;
         if (!active) return;
-        const rows = Array.isArray(data?.data)
+        const rows = Array.isArray(data?.records)
+          ? data.records
+          : Array.isArray(data?.data)
           ? data.data
           : Array.isArray(data?.attendance)
           ? data.attendance
@@ -45,8 +46,11 @@ export default function AttendanceScreen({
 
   const stats = useMemo(() => {
     return {
-      present: logs.filter((l) => l.status === 'Present' || l.status === 'WFH').length,
-      late: logs.filter((l) => l.status === 'Late').length,
+      present: logs.filter((l) => {
+        const st = l.attendance_type || l.status || '';
+        return st === 'Present' || st === 'WFH';
+      }).length,
+      late: logs.filter((l) => (l.attendance_type || l.status) === 'Late').length,
       total: logs.length,
     };
   }, [logs]);
@@ -140,15 +144,16 @@ export default function AttendanceScreen({
         </Card>
       ) : (
         logs.slice(0, 6).map((log, i) => {
-          const isPresent = log.status === 'Present' || log.status === 'WFH';
+          const status = log.attendance_type || log.status || 'Present';
+          const isPresent = status === 'Present' || status === 'WFH';
           const checkIn = log.checkIn || log.check_in || '—';
           const checkOut = log.checkOut || log.check_out || '—';
-          const hours = log.workHours || log.work_hours || '—';
+          const hours = log.total_hours || log.workHours || log.work_hours || '—';
           return (
             <Card key={log.id || i} style={styles.logCard}>
               <View style={styles.logTop}>
                 <Text variant="titleSmall" style={styles.logDate}>
-                  {String(log.date || '').slice(0, 10)}
+                  {String(log.attendance_date || log.date || '').slice(0, 10)}
                 </Text>
                 <Chip
                   compact
@@ -161,7 +166,7 @@ export default function AttendanceScreen({
                     color: isPresent ? colors.success : colors.warning,
                   }}
                 >
-                  {log.status}
+                  {status}
                 </Chip>
               </View>
               <View style={styles.logMetaRow}>

@@ -10,9 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Button, HelperText, Surface, Text, TextInput } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 export default function ForgotPasswordScreen({
   onBack,
@@ -34,13 +32,11 @@ export default function ForgotPasswordScreen({
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/account/employee-forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim() }),
+      const res = await apiClient.post('/account/employee-forgot-password', {
+        email: email.trim(),
       });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
+      const data = res.data;
+      if (!data?.success) {
         throw new Error(data?.message || 'Unable to send verification code');
       }
       (globalThis as any).__emsResetEmail = email.trim();

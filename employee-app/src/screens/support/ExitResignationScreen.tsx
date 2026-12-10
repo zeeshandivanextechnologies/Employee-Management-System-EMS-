@@ -11,12 +11,10 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function ExitResignationScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [tab, setTab] = useState('apply');
   const [profile, setProfile] = useState<any>(null);
   const [resignations, setResignations] = useState<any[]>([]);
@@ -35,14 +33,14 @@ export default function ExitResignationScreen({ onBack }: { onBack?: () => void 
       try {
         setLoading(true);
         const [profRes, resigRes, clearRes] = await Promise.all([
-          fetch(`${BASE_URL}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`),
-          fetch(`${BASE_URL}/resignations`),
-          fetch(`${BASE_URL}/exit-clearances`),
+          apiClient.get(`/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`).catch(() => ({ data: {} })),
+          apiClient.get('/resignations').catch(() => ({ data: {} })),
+          apiClient.get('/exit-clearances').catch(() => ({ data: {} })),
         ]);
 
-        const profJson = await profRes.json().catch(() => ({}));
-        const resigJson = await resigRes.json().catch(() => ({}));
-        const clearJson = await clearRes.json().catch(() => ({}));
+        const profJson = profRes.data || {};
+        const resigJson = resigRes.data || {};
+        const clearJson = clearRes.data || {};
 
         if (!active) return;
 
@@ -83,18 +81,14 @@ export default function ExitResignationScreen({ onBack }: { onBack?: () => void 
     if (!reason.trim()) return;
     setSubmitting(true);
     try {
-      const res = await fetch(`${BASE_URL}/resignations`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeCode: empCode,
-          reason: reason.trim(),
-          lastWorkingDay: lastDay.trim(),
-          remarks: remarks.trim(),
-        }),
+      const res = await apiClient.post('/resignations', {
+        employeeCode: empCode,
+        reason: reason.trim(),
+        lastWorkingDay: lastDay.trim(),
+        remarks: remarks.trim(),
       });
-      if (res.ok) {
-        const json = await res.json().catch(() => ({}));
+      if (res.status >= 200 && res.status < 300) {
+        const json = res.data || {};
         if (json?.data || json?.resignation) {
           setResignations((prev) => [json.data || json.resignation, ...prev]);
         }

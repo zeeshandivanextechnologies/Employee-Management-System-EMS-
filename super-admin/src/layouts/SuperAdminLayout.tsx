@@ -78,7 +78,7 @@ const navItems = [
   { label: 'Exit Management', path: '/exit', icon: DoorOpen },
   { label: 'Reports', path: '/reports', icon: BarChart3 },
   { label: 'Roles & Permissions', path: '/roles', icon: Shield },
-  { label: 'System Settings', path: '/settings', icon: Settings },
+  { label: 'App Onboarding', path: '/app-onboarding', icon: Settings },
   { label: 'Audit Logs', path: '/audit-logs', icon: ScrollText },
 ];
 
@@ -314,12 +314,12 @@ export default function SuperAdminLayout() {
                       Roles &amp; Permissions
                     </NavLink>
                     <NavLink
-                      to="/settings"
+                      to="/app-onboarding"
                       onClick={() => setDropdownOpen(false)}
                       className="flex items-center gap-2.5 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
                     >
                       <Settings size={16} className="text-slate-400" />
-                      System Settings
+                      App Onboarding
                     </NavLink>
                     <NavLink
                       to="/account"

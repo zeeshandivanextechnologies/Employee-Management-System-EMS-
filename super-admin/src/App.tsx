@@ -85,7 +85,8 @@ export default function App() {
           <Route path="/roles" element={<RolesPermissions />} />
           <Route path="/roles/create" element={<RoleFormPage />} />
           <Route path="/roles/edit/:id" element={<RoleFormPage />} />
-          <Route path="/settings" element={<SystemSettings />} />
+          <Route path="/app-onboarding" element={<SystemSettings />} />
+          <Route path="/settings" element={<Navigate to="/app-onboarding" replace />} />
           <Route path="/audit-logs" element={<AuditLogs />} />
           <Route path="/account" element={<AccountPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

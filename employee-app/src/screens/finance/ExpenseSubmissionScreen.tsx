@@ -3,14 +3,12 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Chip, HelperText, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 const CATEGORIES = ['Travel Expense', 'Food & Meals', 'Hotel / Accommodation', 'Internet / Mobile'];
 
 export default function ExpenseSubmissionScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [amount, setAmount] = useState('');
@@ -28,19 +26,15 @@ export default function ExpenseSubmissionScreen({ onBack }: { onBack?: () => voi
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/operations/expenses`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeCode: empCode,
-          title: title.trim(),
-          category,
-          amount: Number(amount),
-          description: notes.trim(),
-        }),
+      const res = await apiClient.post('/operations/expenses', {
+        employeeCode: empCode,
+        title: title.trim(),
+        category,
+        amount: Number(amount),
+        description: notes.trim(),
       });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
+      const data = res.data;
+      if (!data?.success) {
         throw new Error(data?.message || 'Failed to submit claim');
       }
       setDone(true);

@@ -3,12 +3,10 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, HelperText, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function ChangePasswordScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
 
   const [current, setCurrent] = useState('');
   const [nextPass, setNextPass] = useState('');
@@ -33,17 +31,13 @@ export default function ChangePasswordScreen({ onBack }: { onBack?: () => void }
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/account/employee-password`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeCode: empCode,
-          currentPassword: current,
-          newPassword: nextPass,
-        }),
+      const res = await apiClient.put('/account/employee-password', {
+        employeeCode: empCode,
+        currentPassword: current,
+        newPassword: nextPass,
       });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
+      const data = res.data;
+      if (!data?.success) {
         throw new Error(data?.message || 'Failed to update password');
       }
       setSaved(true);

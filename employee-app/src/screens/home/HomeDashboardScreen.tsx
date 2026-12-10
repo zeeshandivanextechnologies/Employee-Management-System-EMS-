@@ -5,9 +5,7 @@ import { ActivityIndicator, Avatar, Button, Chip, Surface, Text } from 'react-na
 import { Card, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { t, translateTitle, useAppLang } from '../../theme/i18n';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 const quickLinks: {
   label: string;
@@ -28,6 +26,12 @@ const quickLinks: {
     { label: 'My Career', icon: 'trending-up-outline', target: 'My Career', bg: '#ECFDF5', fg: '#059669' },
     { label: 'Helpdesk', icon: 'headset-outline', target: 'Helpdesk', bg: '#FFFBEB', fg: '#D97706' },
     { label: 'Exit & Resign', icon: 'exit-outline', target: 'Exit & Resignation', bg: '#FEF2F2', fg: '#DC2626' },
+    { label: 'My Shift', icon: 'time-outline', target: 'My Shift', bg: '#EFF6FF', fg: '#2563EB' },
+    { label: 'My Travel', icon: 'airplane-outline', target: 'My Travel', bg: '#ECFDF5', fg: '#059669' },
+    { label: 'My Loans', icon: 'cash-outline', target: 'My Loans', bg: '#FFFBEB', fg: '#D97706' },
+    { label: 'AI Assistant', icon: 'sparkles-outline', target: 'AI Assistant', bg: '#F5F3FF', fg: '#7C3AED' },
+    { label: 'Digital ID', icon: 'id-card-outline', target: 'Digital Wallet', bg: '#E0F2FE', fg: '#0284C7' },
+    { label: 'Rewards', icon: 'trophy-outline', target: 'Rewards & Engagement', bg: '#FEF2F2', fg: '#DC2626' },
     { label: 'Settings', icon: 'settings-outline', target: 'Settings', bg: '#F1F5F9', fg: '#475569' },
   ];
 
@@ -40,10 +44,11 @@ function getGreeting() {
 
 export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: string) => void }) {
   const lang = useAppLang();
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [user, setUser] = useState<any>(null);
   const [nextMeeting, setNextMeeting] = useState<any>(null);
   const [todayAttendance, setTodayAttendance] = useState<any>(null);
+  const [defaultShift, setDefaultShift] = useState<string>('');
   const [daysPresent, setDaysPresent] = useState<number>(0);
   const [leaveBalance, setLeaveBalance] = useState<number>(0);
   const [openTasks, setOpenTasks] = useState<number>(0);
@@ -53,17 +58,17 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
     let active = true;
     setLoading(true);
 
-    const profileReq = fetch(
-      `${API_BASE}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`
-    )
-      .then((r) => r.json())
+    const profileReq = apiClient
+      .get(`/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
+      .then((r) => r.data)
       .then((data) => {
         if (active && data?.success && data.user) setUser(data.user);
       })
       .catch(() => { });
 
-    const meetingsReq = fetch(`${API_BASE}/meetings`)
-      .then((r) => r.json())
+    const meetingsReq = apiClient
+      .get('/meetings')
+      .then((r) => r.data)
       .then((data) => {
         if (active && data?.success && Array.isArray(data.data)) {
           const upcoming = data.data.find(
@@ -74,14 +79,14 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
       })
       .catch(() => { });
 
-    const attendanceReq = fetch(
-      `${API_BASE}/attendance/my-records?employeeId=${encodeURIComponent(empCode)}`
-    )
-      .then((r) => r.json())
+    const attendanceReq = apiClient
+      .get(`/attendance/my-records?employeeId=${encodeURIComponent(empCode)}`)
+      .then((r) => r.data)
       .then((data) => {
         if (active && data?.success) {
           if (Array.isArray(data.records)) {
-            const todayStr = new Date().toISOString().slice(0, 10);
+            const d = new Date();
+            const todayStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
             const todayRec = data.records.find((r: any) => r.attendance_date === todayStr) || null;
             setTodayAttendance(todayRec);
           }
@@ -92,8 +97,9 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
       })
       .catch(() => { });
 
-    const tasksReq = fetch(`${API_BASE}/tasks`)
-      .then((r) => r.json())
+    const tasksReq = apiClient
+      .get('/tasks')
+      .then((r) => r.data)
       .then((data) => {
         const list = Array.isArray(data?.data)
           ? data.data
@@ -111,8 +117,9 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
       })
       .catch(() => { });
 
-    const leavesReq = fetch(`${API_BASE}/leaves/policies`)
-      .then((r) => r.json())
+    const leavesReq = apiClient
+      .get('/leaves/policies')
+      .then((r) => r.data)
       .then((data) => {
         const list = Array.isArray(data?.data)
           ? data.data
@@ -132,7 +139,20 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
       })
       .catch(() => { });
 
-    Promise.allSettled([profileReq, meetingsReq, attendanceReq, tasksReq, leavesReq]).finally(() => {
+    const shiftsReq = apiClient
+      .get('/shifts')
+      .then((r) => r.data)
+      .then((data) => {
+        const list = Array.isArray(data?.data) ? data.data : Array.isArray(data?.shifts) ? data.shifts : [];
+        if (active && list.length > 0) {
+          const s = list[0];
+          const label = s.startTime && s.endTime ? `${s.startTime} - ${s.endTime}` : s.shiftName || s.name || '';
+          if (label) setDefaultShift(label);
+        }
+      })
+      .catch(() => { });
+
+    Promise.allSettled([profileReq, meetingsReq, attendanceReq, tasksReq, leavesReq, shiftsReq]).finally(() => {
       if (active) setLoading(false);
     });
 
@@ -206,7 +226,7 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
             <View style={styles.shiftCard}>
               <View style={{ flex: 1 }}>
                 <Text variant="labelSmall" style={styles.shiftLabel}>
-                  TODAY&apos;S SHIFT ({user?.profileData?.workShift || 'Not Assigned'})
+                  TODAY&apos;S SHIFT ({user?.profileData?.workShift || defaultShift || 'Not Assigned'})
                 </Text>
                 <Text variant="titleSmall" style={styles.shiftTime}>
                   {todayAttendance?.check_in && !todayAttendance?.check_out
@@ -363,7 +383,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     gap: 12,
   },
-  shiftLabel: { color: colors.primary, fontWeight: '800', letterSpacing: 0.4 },
+  shiftLabel: { color: colors.primary, fontWeight: '800', letterSpacing: 0.4, fontSize: 10 },
   shiftTime: { color: colors.navy, fontWeight: '800', marginTop: 2 },
   punchBtn: { borderRadius: radius.sm },
   punchLabel: { fontSize: 12, fontWeight: '800' },

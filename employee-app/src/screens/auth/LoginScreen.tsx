@@ -11,9 +11,7 @@ import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, HelperText, Surface, Text, TextInput } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) => void }) {
   const [email, setEmail] = useState('');
@@ -29,9 +27,10 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
     const empCode =
       (globalThis as any).__emsEmployeeCode || (globalThis as any).__emsBiometricEmpCode;
     if (!empCode) return;
-    fetch(`${API_BASE}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get(`/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
+      .then((res) => {
+        const data = res.data;
         if (data?.user?.profileData?.settings?.biometric) {
           (globalThis as any).__emsBiometricLock = true;
           (globalThis as any).__emsBiometricEmpCode = empCode;
@@ -55,8 +54,10 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
     }
     try {
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Login with Fingerprint or Face ID',
+        promptMessage: 'Login with Fingerprint or Face Unlock',
         fallbackLabel: 'Use Device PIN',
+        cancelLabel: 'Cancel',
+        disableDeviceFallback: false,
       });
       if (res.success) {
         (globalThis as any).__emsEmployeeCode = bioEmpCode;
@@ -79,14 +80,13 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6000);
     try {
-      const res = await fetch(`${API_BASE}/account/employee-login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email.trim(), password }),
-        signal: controller.signal,
-      });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
+      const res = await apiClient.post(
+        '/account/employee-login',
+        { email: email.trim(), password },
+        { signal: controller.signal }
+      );
+      const data = res.data;
+      if (!data?.success) {
         throw new Error(data?.message || 'Invalid work email or password');
       }
       (globalThis as any).__emsEmployeeCode = data.user?.employeeCode || 'EMP001';

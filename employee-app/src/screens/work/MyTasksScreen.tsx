@@ -5,9 +5,7 @@ import { ActivityIndicator, Chip, SegmentedButtons, Surface, Text } from 'react-
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { translateTitle, useAppLang } from '../../theme/i18n';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface TaskItem {
   id: string;
@@ -51,8 +49,8 @@ export default function MyTasksScreen({
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${BASE_URL}/tasks`);
-        const json = await res.json();
+        const res = await apiClient.get('/tasks');
+        const json = res.data;
         const list: TaskItem[] = Array.isArray(json?.data)
           ? json.data
           : Array.isArray(json?.tasks)

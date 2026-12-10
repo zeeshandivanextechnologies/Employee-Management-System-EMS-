@@ -3,20 +3,19 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Chip, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function PayslipsScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [payslips, setPayslips] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/payroll`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get('/payroll')
+      .then((res) => {
+        const data = res.data;
         if (!active) return;
         const rows = Array.isArray(data?.data)
           ? data.data

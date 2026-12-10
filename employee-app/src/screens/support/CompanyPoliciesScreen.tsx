@@ -3,9 +3,7 @@ import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ActivityIndicator, Button, Chip, Dialog, Portal, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface PolicyItem {
   id: string;
@@ -16,7 +14,7 @@ interface PolicyItem {
 }
 
 export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [policies, setPolicies] = useState<PolicyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
@@ -27,9 +25,10 @@ export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void 
   useEffect(() => {
     let active = true;
     Promise.all([
-      fetch(`${BASE_URL}/leaves/policies`).then((r) => r.json()).catch(() => ({})),
-      fetch(`${BASE_URL}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
-        .then((r) => r.json())
+      apiClient.get('/leaves/policies').then((r) => r.data).catch(() => ({})),
+      apiClient
+        .get(`/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
+        .then((r) => r.data)
         .catch(() => ({})),
     ])
       .then(([json, profJson]) => {
@@ -77,14 +76,12 @@ export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void 
     if (!acknowledged.includes(id)) {
       const next = [...acknowledged, id];
       setAcknowledged(next);
-      fetch(`${BASE_URL}/account/employee-settings`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      apiClient
+        .patch('/account/employee-settings', {
           employeeCode: empCode,
           settings: { acknowledgedPolicies: next },
-        }),
-      }).catch(() => {});
+        })
+        .catch(() => {});
     }
   };
 

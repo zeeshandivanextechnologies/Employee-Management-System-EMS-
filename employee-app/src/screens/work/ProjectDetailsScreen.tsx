@@ -4,9 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, ProgressBar, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface ProjectItem {
   id: string;
@@ -50,12 +48,12 @@ export default function ProjectDetailsScreen({
         setError(null);
 
         const [projRes, taskRes] = await Promise.all([
-          fetch(`${BASE_URL}/projects`),
-          fetch(`${BASE_URL}/tasks`),
+          apiClient.get('/projects'),
+          apiClient.get('/tasks'),
         ]);
 
-        const projJson = await projRes.json();
-        const taskJson = await taskRes.json();
+        const projJson = projRes.data;
+        const taskJson = taskRes.data;
 
         const projList: ProjectItem[] = Array.isArray(projJson?.data)
           ? projJson.data

@@ -3,9 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Switch, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 export default function AddWorkLogScreen({
   onBack,
@@ -32,21 +30,17 @@ export default function AddWorkLogScreen({
     setError('');
     setSaving(true);
     try {
-      const res = await fetch(`${BASE_URL}/timesheets`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeId,
-          employeeName,
-          projectName: project.trim(),
-          taskName: task.trim(),
-          totalHours: Number(hours) || 1,
-          billable,
-          date: new Date().toISOString().slice(0, 10),
-        }),
+      const res = await apiClient.post('/timesheets', {
+        employeeId,
+        employeeName,
+        projectName: project.trim(),
+        taskName: task.trim(),
+        totalHours: Number(hours) || 1,
+        billable,
+        date: new Date().toISOString().slice(0, 10),
       });
-      if (!res.ok) {
-        const d = await res.json().catch(() => ({}));
+      if (res.status < 200 || res.status >= 300) {
+        const d = res.data || {};
         setError(d?.error || d?.message || 'Failed to save work log');
         return;
       }

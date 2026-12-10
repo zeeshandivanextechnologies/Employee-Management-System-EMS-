@@ -3,9 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface Announcement {
   id: string | number;
@@ -59,9 +57,10 @@ export default function AnnouncementsScreen({ onBack }: { onBack?: () => void })
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/announcements`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get('/announcements')
+      .then((r) => {
+        const data = r.data;
         if (!active) return;
         if (data?.success && Array.isArray(data.data) && data.data.length > 0) {
           setNotices(

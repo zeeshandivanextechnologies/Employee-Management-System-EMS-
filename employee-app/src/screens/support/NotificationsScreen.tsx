@@ -14,9 +14,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface NotificationItem {
   id: string;
@@ -35,7 +33,7 @@ export default function NotificationsScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState('All');
   const [loading, setLoading] = useState(true);
@@ -49,10 +47,10 @@ export default function NotificationsScreen({
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(
-          `${BASE_URL}/account/notifications?employeeCode=${encodeURIComponent(empCode)}`
+        const res = await apiClient.get(
+          `/account/notifications?employeeCode=${encodeURIComponent(empCode)}`
         );
-        const json = await res.json();
+        const json = res.data;
         const list: NotificationItem[] = Array.isArray(json?.notifications)
           ? json.notifications
           : Array.isArray(json?.data)
@@ -78,26 +76,20 @@ export default function NotificationsScreen({
     setSelected(item);
     if (!item.read) {
       setItems((prev) => prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)));
-      await fetch(`${BASE_URL}/account/notifications/${encodeURIComponent(item.id)}/read`, {
-        method: 'PATCH',
-      }).catch(() => {});
+      await apiClient.patch(`/account/notifications/${encodeURIComponent(item.id)}/read`).catch(() => {});
     }
   };
 
   const handleMarkAllRead = async () => {
     setItems((prev) => prev.map((n) => ({ ...n, read: true })));
-    await fetch(`${BASE_URL}/account/notifications/read-all`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ employeeCode: empCode }),
-    }).catch(() => {});
+    await apiClient
+      .post('/account/notifications/read-all', { employeeCode: empCode })
+      .catch(() => {});
   };
 
   const handleDelete = async (id: string) => {
     setItems((prev) => prev.filter((n) => n.id !== id));
-    await fetch(`${BASE_URL}/account/notifications/${encodeURIComponent(id)}`, {
-      method: 'DELETE',
-    }).catch(() => {});
+    await apiClient.delete(`/account/notifications/${encodeURIComponent(id)}`).catch(() => {});
   };
 
   const unreadCount = items.filter((n) => !n.read).length;

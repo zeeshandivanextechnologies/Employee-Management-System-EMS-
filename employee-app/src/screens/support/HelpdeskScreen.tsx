@@ -4,9 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface TicketItem {
   id: string;
@@ -35,8 +33,8 @@ export default function HelpdeskScreen({
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${BASE_URL}/support/tickets`);
-        const json = await res.json();
+        const res = await apiClient.get('/support/tickets');
+        const json = res.data;
         const list: TicketItem[] = Array.isArray(json?.tickets)
           ? json.tickets
           : Array.isArray(json?.data)

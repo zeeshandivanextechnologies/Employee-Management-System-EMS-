@@ -10,9 +10,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface TaskItem {
   id: string;
@@ -37,8 +35,8 @@ export default function UpdateTaskStatusScreen({ onBack }: { onBack?: () => void
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${BASE_URL}/tasks`);
-        const json = await res.json();
+        const res = await apiClient.get('/tasks');
+        const json = res.data;
         const list: TaskItem[] = Array.isArray(json?.data)
           ? json.data
           : Array.isArray(json?.tasks)
@@ -75,14 +73,9 @@ export default function UpdateTaskStatusScreen({ onBack }: { onBack?: () => void
     try {
       setSaving(true);
       setError(null);
-      const res = await fetch(`${BASE_URL}/tasks/${encodeURIComponent(task.id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, remarks }),
-      });
-      if (!res.ok) {
-        const msg = await res.text();
-        throw new Error(msg || 'Failed to update task status');
+      const res = await apiClient.patch(`/tasks/${encodeURIComponent(task.id)}`, { status, remarks });
+      if (res.status < 200 || res.status >= 300) {
+        throw new Error('Failed to update task status');
       }
       onBack?.();
     } catch (err) {

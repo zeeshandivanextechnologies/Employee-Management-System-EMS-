@@ -41,6 +41,7 @@ export default function App() {
           <Route path="/fnf-settlement" element={<FnFSettlementPage />} />
           <Route path="/payment-reports" element={<PaymentReports />} />
 
+
           <Route path="/bonus-incentives" element={<BonusIncentives />} />
           <Route path="/financial-records" element={<EmployeeFinancialRecords />} />
           <Route path="/accounts-settings" element={<AccountsSettings />} />

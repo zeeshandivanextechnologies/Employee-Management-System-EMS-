@@ -5,7 +5,17 @@ import { PaperProvider } from 'react-native-paper';
 import { colors, fonts, radius } from './src/theme/tokens';
 import { t, useAppLang } from './src/theme/i18n';
 import { paperTheme } from './src/theme/paperTheme';
+import { LanguageProvider, useLanguage } from './src/context/LanguageContext';
 import SplashScreen from './src/screens/auth/SplashScreen';
+import OnboardingScreen from './src/screens/auth/OnboardingScreen';
+import TermsPrivacyScreen from './src/screens/support/TermsPrivacyScreen';
+import MyShiftScreen from './src/screens/attendance/MyShiftScreen';
+import MyTravelScreen from './src/screens/support/MyTravelScreen';
+import MyLoansScreen from './src/screens/finance/MyLoansScreen';
+import AiAssistantScreen from './src/screens/support/AiAssistantScreen';
+import DigitalWalletScreen from './src/screens/home/DigitalWalletScreen';
+import EmployeeDigitalIDScreen from './src/screens/profile/EmployeeDigitalIDScreen';
+import RewardsEngagementScreen from './src/screens/support/RewardsEngagementScreen';
 import LoginScreen from './src/screens/auth/LoginScreen';
 import ForgotPasswordScreen from './src/screens/auth/ForgotPasswordScreen';
 import OtpVerificationScreen from './src/screens/auth/OtpVerificationScreen';
@@ -51,6 +61,7 @@ import ExitResignationScreen from './src/screens/support/ExitResignationScreen';
 
 const authScreens = new Set([
   'Splash Screen',
+  'Onboarding',
   'Login',
   'Forgot Password',
   'OTP Verification',
@@ -65,7 +76,7 @@ const tabs = [
   { label: 'Profile', target: 'My Profile', icon: 'person-outline' as const, activeIcon: 'person' as const },
 ];
 
-export default function App() {
+function AppContent() {
   const lang = useAppLang();
   const [history, setHistory] = useState<string[]>(['Splash Screen']);
 
@@ -103,6 +114,24 @@ export default function App() {
     switch (current) {
       case 'Splash Screen':
         return <SplashScreen onNavigate={navigate} />;
+      case 'Onboarding':
+        return <OnboardingScreen onNavigate={navigate} />;
+      case 'Terms & Privacy':
+        return <TermsPrivacyScreen onBack={goBack} />;
+      case 'My Shift':
+        return <MyShiftScreen onBack={goBack} />;
+      case 'My Travel':
+        return <MyTravelScreen onBack={goBack} />;
+      case 'My Loans':
+        return <MyLoansScreen onBack={goBack} />;
+      case 'AI Assistant':
+        return <AiAssistantScreen onBack={goBack} />;
+      case 'Digital Wallet':
+        return <DigitalWalletScreen onBack={goBack} onNavigate={navigate} />;
+      case 'Digital ID':
+        return <EmployeeDigitalIDScreen onBack={goBack} />;
+      case 'Rewards & Engagement':
+        return <RewardsEngagementScreen onBack={goBack} />;
       case 'Login':
         return <LoginScreen onNavigate={navigate} />;
       case 'Forgot Password':
@@ -200,8 +229,18 @@ export default function App() {
     }
   };
 
+  const { scaleFactor } = useLanguage();
+  const scaledTheme = React.useMemo(() => {
+    const fontsMap: any = {};
+    for (const [k, v] of Object.entries(paperTheme.fonts || {})) {
+      const item: any = v;
+      fontsMap[k] = item?.fontSize ? { ...item, fontSize: Math.round(item.fontSize * scaleFactor) } : item;
+    }
+    return { ...paperTheme, fonts: fontsMap };
+  }, [scaleFactor]);
+
   return (
-    <PaperProvider theme={paperTheme}>
+    <PaperProvider theme={scaledTheme}>
       <View style={styles.root}>
       <View style={styles.screen}>{renderScreen()}</View>
       {!authScreens.has(current) && (
@@ -232,6 +271,14 @@ export default function App() {
       )}
       </View>
     </PaperProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <LanguageProvider>
+      <AppContent />
+    </LanguageProvider>
   );
 }
 

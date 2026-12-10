@@ -13,9 +13,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface AssetItem {
   id?: string;
@@ -30,7 +28,7 @@ interface AssetItem {
 }
 
 export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -46,10 +44,10 @@ export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(
-          `${BASE_URL}/support/assets?employeeCode=${encodeURIComponent(empCode)}`
+        const res = await apiClient.get(
+          `/support/assets?employeeCode=${encodeURIComponent(empCode)}`
         );
-        const json = await res.json();
+        const json = res.data;
         const list: AssetItem[] = Array.isArray(json?.assets)
           ? json.assets
           : Array.isArray(json?.data)
@@ -77,17 +75,13 @@ export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
     setActionDone('');
     try {
       const assetTitle = selected.assetName || selected.name || 'Assigned Asset';
-      const res = await fetch(`${BASE_URL}/support/tickets`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeCode: empCode,
-          category: 'Hardware',
-          subject: `${actionType}: ${assetTitle}`,
-          description: actionNote.trim() || `${actionType} requested for ${assetTitle} (${selected.serialNumber || 'N/A'})`,
-        }),
+      const res = await apiClient.post('/support/tickets', {
+        employeeCode: empCode,
+        category: 'Hardware',
+        subject: `${actionType}: ${assetTitle}`,
+        description: actionNote.trim() || `${actionType} requested for ${assetTitle} (${selected.serialNumber || 'N/A'})`,
       });
-      if (res.ok) {
+      if (res.status >= 200 && res.status < 300) {
         setActionDone(`${actionType} request submitted to IT/Admin.`);
         setActionNote('');
       }

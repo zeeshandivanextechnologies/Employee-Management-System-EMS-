@@ -11,9 +11,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 interface TaskItem {
   id: string;
@@ -57,8 +55,8 @@ export default function TaskDetailsScreen({
       try {
         setLoading(true);
         setError(null);
-        const res = await fetch(`${BASE_URL}/tasks`);
-        const json = await res.json();
+        const res = await apiClient.get('/tasks');
+        const json = res.data;
         const list: TaskItem[] = Array.isArray(json?.data)
           ? json.data
           : Array.isArray(json?.tasks)
@@ -91,15 +89,11 @@ export default function TaskDetailsScreen({
     if (!task?.id) return;
     setUpdating(true);
     try {
-      const res = await fetch(`${BASE_URL}/tasks/${encodeURIComponent(task.id)}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          status: nextStatus,
-          remarks: comment.trim() || task.remarks || '',
-        }),
+      const res = await apiClient.patch(`/tasks/${encodeURIComponent(task.id)}`, {
+        status: nextStatus,
+        remarks: comment.trim() || task.remarks || '',
       });
-      if (res.ok) {
+      if (res.status >= 200 && res.status < 300) {
         const updated = { ...task, status: nextStatus, remarks: comment.trim() || task.remarks };
         setTask(updated);
         (globalThis as any).__emsSelectedTask = updated;

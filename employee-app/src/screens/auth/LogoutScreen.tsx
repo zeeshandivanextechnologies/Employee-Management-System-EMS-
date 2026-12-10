@@ -3,9 +3,7 @@ import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Surface, Text } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 export default function LogoutScreen({ onNavigate }: { onBack?: () => void; onNavigate?: (s: string) => void }) {
   const [loggingOut, setLoggingOut] = useState(true);
@@ -15,11 +13,8 @@ export default function LogoutScreen({ onNavigate }: { onBack?: () => void; onNa
     (globalThis as any).__emsEmployeeCode = undefined;
     (globalThis as any).__emsResetEmail = undefined;
 
-    fetch(`${API_BASE}/auth/logout`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ employeeCode: empCode }),
-    })
+    apiClient
+      .post('/auth/logout', { employeeCode: empCode })
       .catch(() => {})
       .finally(() => setLoggingOut(false));
   }, []);

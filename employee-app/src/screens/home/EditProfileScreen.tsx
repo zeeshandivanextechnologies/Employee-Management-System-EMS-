@@ -5,9 +5,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Avatar, Button, Chip, HelperText, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 type Perm = 'edit' | 'request' | 'none';
 
@@ -19,7 +17,7 @@ interface FieldSpec {
 }
 
 export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
 
   const [fullName, setFullName] = useState('Employee');
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -65,9 +63,10 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get(`/account/employee-profile?employeeCode=${encodeURIComponent(empCode)}`)
+      .then((r) => {
+        const data = r.data;
         if (!active || !data?.success || !data.user) return;
         const u = data.user;
         const pd = u.profileData || {};
@@ -148,30 +147,26 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
     }
     setSaving(true);
     try {
-      const res = await fetch(`${API_BASE}/account/employee-profile`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeCode: empCode,
-          fullName: fullName || 'Employee',
-          email: form.email.trim(),
-          phone: form.phone.trim(),
-          avatarUrl: avatarUrl.trim(),
-          profileData: {
-            altMobile: form.altMobile.trim(),
-            currentAddress: form.currentAddress.trim(),
-            permanentAddress: form.permanentAddress.trim(),
-            emergencyContactName: form.emergencyContactName.trim(),
-            qualification: form.qualification.trim(),
-            skills: form.skills.trim(),
-            previousCompany: form.previousCompany.trim(),
-            bankName: form.bankName.trim(),
-            ifscCode: form.ifscCode.trim(),
-          },
-        }),
+      const res = await apiClient.put('/account/employee-profile', {
+        employeeCode: empCode,
+        fullName: fullName || 'Employee',
+        email: form.email.trim(),
+        phone: form.phone.trim(),
+        avatarUrl: avatarUrl.trim(),
+        profileData: {
+          altMobile: form.altMobile.trim(),
+          currentAddress: form.currentAddress.trim(),
+          permanentAddress: form.permanentAddress.trim(),
+          emergencyContactName: form.emergencyContactName.trim(),
+          qualification: form.qualification.trim(),
+          skills: form.skills.trim(),
+          previousCompany: form.previousCompany.trim(),
+          bankName: form.bankName.trim(),
+          ifscCode: form.ifscCode.trim(),
+        },
       });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
+      const data = res.data;
+      if (!data?.success) {
         throw new Error(data?.message || 'Failed to update profile');
       }
       setSaved(true);
@@ -300,6 +295,7 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
                       </View>
                       <TextInput
                         mode="outlined"
+                        dense
                         disabled={!isEditable}
                         value={form[f.key] || ''}
                         onChangeText={(val) => setForm({ ...form, [f.key]: val })}
@@ -364,7 +360,7 @@ const styles = StyleSheet.create({
   fieldWrap: { gap: 4 },
   fieldHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   fieldLabel: { color: colors.textSecondary, fontWeight: '700' },
-  input: { backgroundColor: colors.surface },
+  input: { backgroundColor: colors.surface, height: 42, fontSize: 14 },
   disabledInput: { backgroundColor: colors.surfaceAlt },
   outline: { borderRadius: radius.md },
   successBox: { backgroundColor: colors.successLight, padding: 12, borderRadius: radius.md },

@@ -3,9 +3,7 @@ import { Animated, Platform, SafeAreaView, StyleSheet, View } from 'react-native
 import { Ionicons } from '@expo/vector-icons';
 import { ProgressBar, Text } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 export default function SplashScreen({ onNavigate }: { onNavigate?: (s: string) => void }) {
   const [brandName, setBrandName] = useState('EMS');
@@ -18,9 +16,10 @@ export default function SplashScreen({ onNavigate }: { onNavigate?: (s: string) 
   useEffect(() => {
     let active = true;
 
-    fetch(`${BASE_URL}/super-admin/settings`)
-      .then((r) => r.json())
-      .then((json) => {
+    apiClient
+      .get('/super-admin/settings')
+      .then((res) => {
+        const json = res.data;
         if (!active) return;
         const cfg = json?.data || json?.settings || json;
         if (cfg?.companyName || cfg?.appName) {
@@ -33,7 +32,7 @@ export default function SplashScreen({ onNavigate }: { onNavigate?: (s: string) 
           setVersionText(cfg.version);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -54,7 +53,7 @@ export default function SplashScreen({ onNavigate }: { onNavigate?: (s: string) 
       }),
     ]).start();
 
-    const t = setTimeout(() => onNavigate?.('Login'), 1800);
+    const t = setTimeout(() => onNavigate?.('Onboarding'), 1800);
     return () => {
       active = false;
       clearTimeout(t);
@@ -186,7 +185,7 @@ const styles = StyleSheet.create({
   footer: {
     alignItems: 'center',
     gap: 14,
-    paddingBottom: 12,
+    paddingBottom: 30,
   },
   progressWrap: {
     width: 140,

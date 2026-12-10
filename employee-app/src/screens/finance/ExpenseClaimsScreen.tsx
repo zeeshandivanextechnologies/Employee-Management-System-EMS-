@@ -3,9 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Chip, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function ExpenseClaimsScreen({
   onBack,
@@ -14,15 +12,16 @@ export default function ExpenseClaimsScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
   const [claims, setClaims] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE}/operations/expenses?employeeCode=${encodeURIComponent(empCode)}`)
-      .then((r) => r.json())
-      .then((data) => {
+    apiClient
+      .get(`/operations/expenses?employeeCode=${encodeURIComponent(empCode)}`)
+      .then((res) => {
+        const data = res.data;
         if (active && data?.success) {
           setClaims(data.data || []);
         }

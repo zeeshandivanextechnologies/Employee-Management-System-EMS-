@@ -176,6 +176,15 @@ function saveSettingsToDb() {
     .catch(() => {});
 }
 
+router.get('/public-onboarding', (_req, res) => {
+  res.json({
+    companyName: settingsStore.company?.name || 'EMS Workspace',
+    onboardingSlides: (settingsStore as any).onboardingSlides || null,
+    onboardingButtonText: (settingsStore as any).onboardingButtonText || 'Continue',
+    onboardingStartText: (settingsStore as any).onboardingStartText || 'Get Started',
+  });
+});
+
 router.use(authenticate, requireRole('super_admin', 'manager', 'admin'));
 
 router.get('/', async (req, res) => {
@@ -205,6 +214,21 @@ router.get('/', async (req, res) => {
     currentSess.ip = ip;
   }
   res.json(settingsStore);
+});
+
+router.put('/onboarding', (req: AuthRequest, res) => {
+  const { onboardingSlides, onboardingButtonText, onboardingStartText } = req.body as any;
+  if (Array.isArray(onboardingSlides)) {
+    (settingsStore as any).onboardingSlides = onboardingSlides;
+  }
+  if (typeof onboardingButtonText === 'string') {
+    (settingsStore as any).onboardingButtonText = onboardingButtonText;
+  }
+  if (typeof onboardingStartText === 'string') {
+    (settingsStore as any).onboardingStartText = onboardingStartText;
+  }
+  addAuditLog('Updated Employee App Onboarding', req.user?.email || 'super_admin', 'system');
+  res.json({ success: true, settings: settingsStore });
 });
 
 router.put('/security', (req: AuthRequest, res) => {

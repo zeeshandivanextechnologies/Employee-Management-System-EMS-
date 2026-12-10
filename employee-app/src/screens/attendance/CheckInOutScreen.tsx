@@ -4,13 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
-  const today = new Date().toISOString().slice(0, 10);
+  const empCode = getEmployeeCode();
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
   const [todayRecord, setTodayRecord] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -21,14 +20,16 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
   const loadToday = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/attendance?employeeCode=${encodeURIComponent(empCode)}`);
-      const data = await res.json();
-      const rows: any[] = Array.isArray(data?.data)
+      const res = await apiClient.get(`/attendance/my-records?employeeId=${encodeURIComponent(empCode)}`);
+      const data = res.data;
+      const rows: any[] = Array.isArray(data?.records)
+        ? data.records
+        : Array.isArray(data?.data)
         ? data.data
         : Array.isArray(data?.attendance)
         ? data.attendance
         : [];
-      const found = rows.find((r) => String(r.date || '').slice(0, 10) === today);
+      const found = rows.find((r) => String(r.attendance_date || r.date || '').slice(0, 10) === today);
       setTodayRecord(found || null);
       if (found?.workMode || found?.work_mode) {
         setWorkMode(found.workMode || found.work_mode);
@@ -55,16 +56,12 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
         minute: '2-digit',
         hour12: true,
       });
-      await fetch(`${API_BASE}/attendance`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          employeeCode: empCode,
-          date: today,
-          checkIn: nowTime,
-          workMode,
-          status: 'Present',
-        }),
+      await apiClient.post('/attendance/my-check-in', {
+        employeeCode: empCode,
+        date: today,
+        checkIn: nowTime,
+        workMode,
+        status: 'Present',
       });
       await loadToday();
     } catch {
@@ -83,13 +80,9 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
         minute: '2-digit',
         hour12: true,
       });
-      await fetch(`${API_BASE}/attendance/${todayRecord.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          checkOut: nowTime,
-          workHours: '8h 30m',
-        }),
+      await apiClient.patch('/attendance/my-check-out', {
+        checkOut: nowTime,
+        workHours: '8h 30m',
       });
       setOnBreak(false);
       await loadToday();

@@ -11,9 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { Button, HelperText, Surface, Text } from 'react-native-paper';
 import { colors, radius } from '../../theme/tokens';
-
-const API_BASE =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 export default function OtpVerificationScreen({
   onBack,
@@ -55,13 +53,9 @@ export default function OtpVerificationScreen({
     setResendMsg('');
     setResending(true);
     try {
-      const res = await fetch(`${API_BASE}/account/employee-forgot-password`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
+      const res = await apiClient.post('/account/employee-forgot-password', { email });
+      const data = res.data;
+      if (!data?.success) {
         throw new Error(data?.message || 'Unable to resend OTP');
       }
       setDigits(['', '', '', '', '', '']);
@@ -83,13 +77,9 @@ export default function OtpVerificationScreen({
     }
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/account/employee-verify-otp`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, otp }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data?.success) {
+      const res = await apiClient.post('/account/employee-verify-otp', { email, otp });
+      const data = res.data;
+      if (!data?.success) {
         throw new Error(data?.message || 'Invalid or expired OTP');
       }
       setVerified(true);

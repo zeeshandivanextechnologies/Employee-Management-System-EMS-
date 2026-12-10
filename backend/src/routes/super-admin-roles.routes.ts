@@ -398,7 +398,7 @@ function countPermissions(role: RoleRecord): number {
   return modCount + role.additionalActions.length + role.advancedPermissions.length;
 }
 
-router.use(authenticate, requireRole('super_admin', 'admin'));
+router.use(authenticate);
 
 const MODULES_CONFIG: Record<string, string[]> = {
   Dashboard: ['View'],

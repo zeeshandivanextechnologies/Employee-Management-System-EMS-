@@ -6,9 +6,8 @@ import { ActivityIndicator, Button, Chip, Dialog, Divider, Portal, Switch, Text,
 import { Card, ScreenShell, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { setAppLanguage } from '../../theme/i18n';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { useLanguage } from '../../context/LanguageContext';
+import { API_BASE as BASE_URL, getEmployeeCode } from '../../config/api';
 
 export default function SettingsScreen({
   onBack,
@@ -17,7 +16,8 @@ export default function SettingsScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
-  const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const empCode = getEmployeeCode();
+  const { fontScale, setFontScale, setLanguage: setCtxLanguage } = useLanguage();
   const [push, setPush] = useState(false);
   const [emailAlerts, setEmailAlerts] = useState(false);
   const [twoFa, setTwoFa] = useState(false);
@@ -41,12 +41,12 @@ export default function SettingsScreen({
   const isHindi = language.includes('Hindi') || language.includes('हिन्दी');
 
   const handleSelectLanguage = async (lang: string) => {
-    const prev = language;
     setLanguage(lang);
     setShowLangModal(false);
     setAppLanguage(lang);
+    setCtxLanguage(lang.includes('Hindi') || lang.includes('हिन्दी') ? 'hi' : 'en');
     try {
-      const res = await fetch(`${BASE_URL}/account/employee-settings`, {
+      await fetch(`${BASE_URL}/account/employee-settings`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -54,9 +54,8 @@ export default function SettingsScreen({
           settings: { push, emailAlerts, twoFa, biometric, language: lang },
         }),
       });
-      if (!res.ok) throw new Error('Failed to save language');
     } catch {
-      setLanguage(prev);
+      // keep local selection
     }
   };
 
@@ -178,8 +177,10 @@ export default function SettingsScreen({
         return;
       }
       const res = await LocalAuthentication.authenticateAsync({
-        promptMessage: 'Verify fingerprint or Face ID to enable App Lock',
+        promptMessage: 'Verify Fingerprint or Face Unlock to enable App Lock',
         fallbackLabel: 'Use Device PIN',
+        cancelLabel: 'Cancel',
+        disableDeviceFallback: false,
       });
       if (res.success) {
         (globalThis as any).__emsBiometricLock = true;
@@ -481,6 +482,31 @@ export default function SettingsScreen({
             {language}
           </Chip>
         </TouchableOpacity>
+        <Divider />
+        <View style={styles.switchRow}>
+          <View style={{ flex: 1 }}>
+            <Text variant="titleSmall" style={styles.title}>
+              {isHindi ? 'फ़ॉन्ट आकार (Font Size)' : 'Font Size (Accessibility)'}
+            </Text>
+            <Text variant="bodySmall" style={styles.meta}>
+              {isHindi ? 'टेक्स्ट का आकार चुनें' : 'Adjust app text readability'}
+            </Text>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 6 }}>
+            {(['small', 'normal', 'large'] as const).map((sz) => (
+              <Chip
+                key={sz}
+                compact
+                selected={fontScale === sz}
+                onPress={() => setFontScale(sz)}
+                style={fontScale === sz ? { backgroundColor: colors.primaryLight } : styles.chip}
+                textStyle={styles.chipText}
+              >
+                {sz === 'small' ? 'A-' : sz === 'large' ? 'A+' : 'A'}
+              </Chip>
+            ))}
+          </View>
+        </View>
       </Card>
 
       <SectionTitle title="Quick Access" />
@@ -496,6 +522,8 @@ export default function SettingsScreen({
         {navRow('book-outline', 'Company Policies', 'Handbook, WFH & IT policies', 'Company Policies')}
         <Divider />
         {navRow('headset-outline', 'Helpdesk & Support', 'Raise IT or HR tickets', 'Helpdesk')}
+        <Divider />
+        {navRow('shield-outline', 'Terms & Privacy', 'Usage terms & data protection', 'Terms & Privacy')}
       </Card>
 
       <Button
