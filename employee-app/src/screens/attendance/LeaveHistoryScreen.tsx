@@ -3,10 +3,14 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors } from '../../theme/tokens';
+import { useAppTheme } from '../../context/ThemeContext';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function LeaveHistoryScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const { isDark } = useAppTheme();
+  const dk = useDarkOverrides();
   const [leaves, setLeaves] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
@@ -62,7 +66,7 @@ export default function LeaveHistoryScreen({ onBack }: { onBack?: () => void }) 
         </View>
       ) : filtered.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Text variant="titleSmall" style={styles.type}>
+          <Text variant="titleSmall" style={[styles.type, dk.text]}>
             No leave requests found
           </Text>
         </Card>
@@ -84,23 +88,29 @@ export default function LeaveHistoryScreen({ onBack }: { onBack?: () => void }) 
           return (
             <Card key={item.id || idx} style={styles.card}>
               <View style={styles.row}>
-                <Text variant="titleSmall" style={styles.type}>
+                  <Text variant="titleSmall" style={[styles.type, dk.text]}>
                   {item.leaveType || item.leave_type || 'Leave'}
                 </Text>
                 <Chip
                   compact
-                  style={{ backgroundColor: bg }}
-                  textStyle={{ fontSize: 11, fontWeight: '700', color: fg }}
+                  style={{ backgroundColor: isDark ? '#1E293B' : bg }}
+                  textStyle={{
+                    fontSize: 11,
+                    fontWeight: '700',
+                    color: isDark
+                      ? isApproved ? '#6EE7B7' : isRejected ? '#FCA5A5' : '#FCD34D'
+                      : fg,
+                  }}
                 >
                   {item.status || 'Pending'}
                 </Chip>
               </View>
-              <Text variant="bodySmall" style={styles.meta}>
+              <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                 {String(item.fromDate || item.from_date || item.start_date || '').slice(0, 10)} →{' '}
                 {String(item.toDate || item.to_date || item.end_date || '').slice(0, 10)}
               </Text>
               {item.reason ? (
-                <Text variant="bodySmall" style={styles.reason} numberOfLines={2}>
+                <Text variant="bodySmall" style={[styles.reason, dk.muted]} numberOfLines={2}>
                   {item.reason}
                 </Text>
               ) : null}

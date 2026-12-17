@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, ProgressBar, SegmentedButtons, Surface, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 interface ProjectItem {
@@ -34,6 +35,7 @@ function getStatusMeta(status?: string) {
 }
 
 export default function MyProjectsScreen({ onBack, onNavigate }: Props) {
+  const dk = useDarkOverrides();
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [filter, setFilter] = useState('All');
   const [loading, setLoading] = useState(true);
@@ -93,20 +95,20 @@ export default function MyProjectsScreen({ onBack, onNavigate }: Props) {
       {loading ? (
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading projects...</Text>
+          <Text style={[styles.mutedText, dk.muted]}>Loading projects...</Text>
         </View>
       ) : error ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="alert-circle-outline" size={34} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : projects.length === 0 ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="folder-open-outline" size={38} color={colors.textMuted} />
-          <Text variant="titleSmall" style={styles.emptyTitle}>
+          <Text variant="titleSmall" style={[styles.emptyTitle, dk.text]}>
             No Projects Assigned
           </Text>
-          <Text style={styles.mutedText}>
+          <Text style={[styles.mutedText, dk.muted]}>
             Your assigned projects will appear here once added.
           </Text>
         </Card>
@@ -171,7 +173,7 @@ export default function MyProjectsScreen({ onBack, onNavigate }: Props) {
 
           {filteredProjects.length === 0 ? (
             <Card style={styles.emptyCard}>
-              <Text style={styles.mutedText}>No {filter.toLowerCase()} projects found.</Text>
+              <Text style={[styles.mutedText, dk.muted]}>No {filter.toLowerCase()} projects found.</Text>
             </Card>
           ) : (
             filteredProjects.map((project, index) => {
@@ -192,13 +194,13 @@ export default function MyProjectsScreen({ onBack, onNavigate }: Props) {
                   activeOpacity={0.85}
                   onPress={() => onNavigate?.('Project Details')}
                 >
-                  <Surface elevation={1} style={[styles.projectCard, { borderLeftColor: meta.accent }]}>
+                  <Surface elevation={1} style={[styles.projectCard, dk.card, { borderLeftColor: meta.accent }]}>
                     <View style={styles.rowBetween}>
                       <View style={styles.titleRow}>
                         <View style={[styles.iconBox, { backgroundColor: meta.bg }]}>
                           <Ionicons name="briefcase-outline" size={18} color={meta.fg} />
                         </View>
-                        <Text variant="titleMedium" style={styles.title} numberOfLines={2}>
+                        <Text variant="titleMedium" style={[styles.title, dk.text]} numberOfLines={2}>
                           {name}
                         </Text>
                       </View>
@@ -213,39 +215,39 @@ export default function MyProjectsScreen({ onBack, onNavigate }: Props) {
 
                     <View style={styles.metaPills}>
                       {project.clientName ? (
-                        <View style={styles.metaPill}>
+                        <View style={[styles.metaPill, dk.soft]}>
                           <Ionicons name="business-outline" size={13} color={colors.textMuted} />
-                          <Text style={styles.metaText}>{project.clientName}</Text>
+                          <Text style={[styles.metaText, dk.muted]}>{project.clientName}</Text>
                         </View>
                       ) : null}
                       {project.department ? (
-                        <View style={styles.metaPill}>
+                        <View style={[styles.metaPill, dk.soft]}>
                           <Ionicons name="layers-outline" size={13} color={colors.textMuted} />
-                          <Text style={styles.metaText}>{project.department}</Text>
+                          <Text style={[styles.metaText, dk.muted]}>{project.department}</Text>
                         </View>
                       ) : null}
                       {project.deadline ? (
-                        <View style={styles.metaPill}>
+                        <View style={[styles.metaPill, dk.soft]}>
                           <Ionicons name="calendar-outline" size={13} color={colors.textMuted} />
-                          <Text style={styles.metaText}>{project.deadline}</Text>
+                          <Text style={[styles.metaText, dk.muted]}>{project.deadline}</Text>
                         </View>
                       ) : null}
                     </View>
 
                     <View style={styles.progressWrap}>
                       <View style={styles.rowBetween}>
-                        <Text style={styles.progressLabel}>Completion</Text>
+                        <Text style={[styles.progressLabel, dk.muted]}>Completion</Text>
                         <Text style={[styles.progressPct, { color: meta.fg }]}>{pct}%</Text>
                       </View>
                       <ProgressBar
                         progress={progressValue}
                         color={meta.accent}
-                        style={styles.progressBar}
+                        style={[styles.progressBar, dk.track]}
                       />
                     </View>
 
-                    <View style={styles.cardFooter}>
-                      <Text style={styles.footerHint}>Tap to view milestones & tasks</Text>
+                    <View style={[styles.cardFooter, dk.soft && { borderTopColor: '#1E293B' }]}>
+                      <Text style={[styles.footerHint, dk.primary]}>Tap to view milestones & tasks</Text>
                       <Ionicons name="arrow-forward" size={15} color={colors.primary} />
                     </View>
                   </Surface>

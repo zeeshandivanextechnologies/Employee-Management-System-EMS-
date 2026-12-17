@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { FileWarning, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, FileWarning, RotateCcw, X } from 'lucide-react';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -147,13 +147,19 @@ export default function AttendanceCorrectionFormPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          {editId ? `Edit Correction (${editId})` : 'Attendance Correction Request'}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Submit or update missed punch, check-in/out, or status correction details.
-        </p>
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => navigate('/attendance-corrections')} className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer">
+          <ArrowLeft size={16} />
+        </button>
+
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {editId ? `Edit Correction (${editId})` : 'Attendance Correction Request'}
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Submit or update missed punch, check-in/out, or status correction details.
+          </p>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6 w-full">

@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, ProgressBar, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 interface CourseItem {
@@ -14,6 +15,7 @@ interface CourseItem {
 }
 
 export default function TrainingCoursesScreen({ onBack }: { onBack?: () => void }) {
+  const dk = useDarkOverrides();
   const [courses, setCourses] = useState<CourseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,16 +61,16 @@ export default function TrainingCoursesScreen({ onBack }: { onBack?: () => void 
     <ScreenShell title="Training & Courses" subtitle="Assigned learning & certifications" onBack={onBack}>
       {loading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading courses...</Text>
+          <ActivityIndicator size="large" color={dk.primary ? '#93C5FD' : colors.primary} />
+          <Text style={[styles.mutedText, dk.muted]}>Loading courses...</Text>
         </View>
       ) : error ? (
         <Card style={styles.card}>
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : courses.length === 0 ? (
         <Card style={styles.card}>
-          <Text style={styles.mutedText}>No training courses assigned.</Text>
+          <Text style={[styles.mutedText, dk.muted]}>No training courses assigned.</Text>
         </Card>
       ) : (
         courses.map((c, index) => {
@@ -85,16 +87,22 @@ export default function TrainingCoursesScreen({ onBack }: { onBack?: () => void 
           return (
             <Card key={c.id || `${title}-${index}`} style={styles.card}>
               <View style={styles.row}>
-                <Text variant="titleSmall" style={styles.title}>
+                <Text variant="titleSmall" style={[styles.title, dk.text]}>
                   {title}
                 </Text>
                 <Chip
                   compact
-                  style={{ backgroundColor: isDone ? colors.successLight : colors.primaryLight }}
+                  style={{
+                    backgroundColor: dk.soft
+                      ? isDone ? '#064E3B' : '#1E293B'
+                      : isDone ? colors.successLight : colors.primaryLight,
+                  }}
                   textStyle={{
                     fontSize: 11,
                     fontWeight: '700',
-                    color: isDone ? colors.success : colors.primary,
+                    color: dk.soft
+                      ? isDone ? '#6EE7B7' : '#93C5FD'
+                      : isDone ? colors.success : colors.primary,
                   }}
                 >
                   {status}
@@ -102,8 +110,8 @@ export default function TrainingCoursesScreen({ onBack }: { onBack?: () => void 
               </View>
               <ProgressBar
                 progress={progressValue}
-                color={isDone ? colors.success : colors.primary}
-                style={styles.progress}
+                color={dk.soft ? (isDone ? '#6EE7B7' : '#93C5FD') : (isDone ? colors.success : colors.primary)}
+                style={[styles.progress, dk.track]}
               />
             </Card>
           );

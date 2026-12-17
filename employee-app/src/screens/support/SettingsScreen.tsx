@@ -7,6 +7,7 @@ import { Card, ScreenShell, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { setAppLanguage } from '../../theme/i18n';
 import { useLanguage } from '../../context/LanguageContext';
+import { useAppTheme } from '../../context/ThemeContext';
 import { API_BASE as BASE_URL, getEmployeeCode } from '../../config/api';
 
 export default function SettingsScreen({
@@ -17,10 +18,19 @@ export default function SettingsScreen({
   onNavigate?: (s: string) => void;
 }) {
   const empCode = getEmployeeCode();
-  const { fontScale, setFontScale, setLanguage: setCtxLanguage } = useLanguage();
+  const { fontScale, setFontScale, setLanguage: setCtxLanguage, language: ctxLang } = useLanguage();
+  const isHi = String(ctxLang || '').toLowerCase().includes('hi') || String(ctxLang || '').includes('हिन्दी');
+  const { themeMode, setThemeMode, isDark } = useAppTheme();
   const [push, setPush] = useState(false);
   const [emailAlerts, setEmailAlerts] = useState(false);
   const [twoFa, setTwoFa] = useState(false);
+  const [biometricLock, setBiometricLock] = useState<boolean>(() => {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem('ems_biometric_lock_enabled') === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [biometric, setBiometric] = useState(false);
   const [language, setLanguage] = useState('—');
   const [loading, setLoading] = useState(true);
@@ -38,7 +48,6 @@ export default function SettingsScreen({
   const [showLangModal, setShowLangModal] = useState(false);
 
   const LANGUAGES = ['English (IN)', 'हिन्दी (Hindi)', 'मराठी (Marathi)', 'தமிழ் (Tamil)'];
-  const isHindi = language.includes('Hindi') || language.includes('हिन्दी');
 
   const handleSelectLanguage = async (lang: string) => {
     setLanguage(lang);
@@ -70,6 +79,11 @@ export default function SettingsScreen({
       }
       (globalThis as any).__emsSessionId = null;
       (globalThis as any).__emsEmployeeCode = null;
+      try {
+        if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
+          localStorage.removeItem('ems_employee_code');
+        }
+      } catch {}
       setShowLogoutModal(false);
       onNavigate?.('Login');
     } finally {
@@ -247,6 +261,32 @@ export default function SettingsScreen({
     }
   };
 
+  const handleAppLockToggle = async (next: boolean) => {
+    if (next && Platform.OS !== 'web') {
+      try {
+        const hasHw = await LocalAuthentication.hasHardwareAsync();
+        const enrolled = await LocalAuthentication.isEnrolledAsync();
+        if (!hasHw || !enrolled) {
+          return;
+        }
+        const res = await LocalAuthentication.authenticateAsync({
+          promptMessage: 'Verify Biometric to enable App Lock',
+          fallbackLabel: 'Use Passcode',
+          biometricsSecurityLevel: 'weak',
+        } as any);
+        if (!res.success) return;
+      } catch {
+        return;
+      }
+    }
+    setBiometricLock(next);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('ems_biometric_lock_enabled', next ? 'true' : 'false');
+      }
+    } catch {}
+  };
+
   const navRow = (
     icon: keyof typeof Ionicons.glyphMap,
     title: string,
@@ -259,26 +299,27 @@ export default function SettingsScreen({
       onPress={() => onNavigate?.(target)}
       activeOpacity={0.75}
     >
-      <View style={styles.iconBox}>
-        <Ionicons name={icon} size={18} color={colors.primary} />
+      <View style={[styles.iconBox, isDark && { backgroundColor: '#1E3A8A' }]}>
+        <Ionicons name={icon} size={18} color={isDark ? '#93C5FD' : colors.primary} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text variant="titleSmall" style={styles.title}>
+        <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
           {title}
         </Text>
-        <Text variant="bodySmall" style={styles.meta}>
+        <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
           {subtitle}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      <Ionicons name="chevron-forward" size={18} color={isDark ? '#64748B' : colors.textMuted} />
     </TouchableOpacity>
   );
 
   return (
     <ScreenShell
-      title={isHindi ? 'सेटिंग्स' : 'Settings'}
+      scrollKey="Settings"
+      title={isHi ? 'सेटिंग्स' : 'Settings'}
       subtitle={
-        isHindi
+        isHi
           ? 'खाता, सुरक्षा, प्राथमिकताएं और शॉर्टकट'
           : 'Account, security, preferences & app shortcuts'
       }
@@ -293,22 +334,77 @@ export default function SettingsScreen({
         {navRow('key-outline', 'Change Password', 'Update your login password', 'Change Password')}
       </Card>
 
-      <SectionTitle title="Security & Privacy" />
+      <SectionTitle title={isHi ? 'दिखावट (Appearance)' : 'Appearance'} />
+      <Card style={styles.card}>
+        <View style={styles.appearanceBlock}>
+          <View style={styles.appearanceHeader}>
+            <View style={[styles.appearanceIconWrap, isDark && { backgroundColor: '#1E3A8A' }]}>
+              <Ionicons name="color-palette-outline" size={20} color={isDark ? '#93C5FD' : colors.primary} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
+                {isHi ? 'ऐप थीम' : 'App Theme'}
+              </Text>
+              <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
+                {isHi ? 'अपनी पसंद का मोड चुनें (लाइट / डिम / डार्क)' : 'Pick your preferred mode: Light, Dim, or Dark'}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.themeRow}>
+            {([
+              { key: 'light' as const, icon: 'sunny-outline' as const, labelEn: 'Light', labelHi: 'लाइट' },
+              { key: 'dark' as const, icon: 'moon' as const, labelEn: 'Dark', labelHi: 'डार्क' },
+            ]).map((t) => {
+              const selected = themeMode === t.key;
+              return (
+                <TouchableOpacity
+                  key={t.key}
+                  style={[
+                    styles.themeOption,
+                    selected && styles.themeOptionActive,
+                    isDark && { backgroundColor: selected ? '#1E3A8A' : '#1E293B', borderColor: selected ? '#60A5FA' : '#334155' },
+                  ]}
+                  onPress={() => setThemeMode(t.key)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={t.icon}
+                    size={20}
+                    color={selected ? (isDark ? '#93C5FD' : colors.primary) : '#64748B'}
+                  />
+                  <Text style={[
+                    styles.themeOptionText,
+                    selected && styles.themeOptionTextActive,
+                    isDark && { color: selected ? '#93C5FD' : '#94A3B8' },
+                  ]}>
+                    {isHi ? t.labelHi : t.labelEn}
+                  </Text>
+                  {selected ? (
+                    <Ionicons name="checkmark-circle" size={16} color={colors.primary} style={styles.themeCheck} />
+                  ) : null}
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
+      </Card>
+
+      <SectionTitle title={isHi ? 'सुरक्षा और गोपनीयता' : 'Security & Privacy'} />
       <Card style={styles.card}>
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
-            <Text variant="titleSmall" style={styles.title}>
-              Two-Factor Authentication (2FA)
+            <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
+              {isHi ? 'टू-फैक्टर ऑथेंटिकेशन (2FA)' : 'Two-Factor Authentication (2FA)'}
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
-              Extra security for employee login
+            <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
+              {isHi ? 'कर्मचारी लॉगिन के लिए अतिरिक्त सुरक्षा' : 'Extra security for employee login'}
             </Text>
           </View>
-          <Switch value={twoFa} onValueChange={handleTwoFaToggle} color={colors.primary} />
+          <Switch value={twoFa} onValueChange={handleTwoFaToggle} color={isDark ? '#93C5FD' : colors.primary} />
         </View>
         {showTwoFaOtp ? (
           <View style={{ paddingHorizontal: 14, paddingBottom: 14, gap: 8 }}>
-            <Text variant="bodySmall" style={{ color: colors.textMuted }}>
+            <Text variant="bodySmall" style={{ color: isDark ? '#94A3B8' : colors.textMuted }}>
               {twoFaEmail
                 ? `Enter 6-digit OTP sent to ${twoFaEmail}`
                 : 'Sending 6-digit OTP to your verified email...'}
@@ -320,10 +416,12 @@ export default function SettingsScreen({
               maxLength={6}
               value={twoFaOtpInput}
               onChangeText={setTwoFaOtpInput}
+              outlineStyle={{ borderColor: isDark ? '#334155' : undefined }}
+              style={{ backgroundColor: isDark ? '#0F172A' : undefined }}
               dense
             />
             {twoFaError ? (
-              <Text variant="bodySmall" style={{ color: colors.danger }}>
+              <Text variant="bodySmall" style={{ color: isDark ? '#FCA5A5' : colors.danger }}>
                 {twoFaError}
               </Text>
             ) : null}
@@ -347,14 +445,14 @@ export default function SettingsScreen({
         <Divider />
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
-            <Text variant="titleSmall" style={styles.title}>
+            <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
               Biometric / App Lock
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
               Require fingerprint or Face ID
             </Text>
           </View>
-          <Switch value={biometric} onValueChange={handleBiometricToggle} color={colors.primary} />
+          <Switch value={biometric} onValueChange={handleBiometricToggle} color={isDark ? '#93C5FD' : colors.primary} />
         </View>
         <Divider />
         <TouchableOpacity
@@ -363,16 +461,16 @@ export default function SettingsScreen({
           activeOpacity={0.75}
         >
           <View style={{ flex: 1 }}>
-            <Text variant="titleSmall" style={styles.title}>
+            <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
               Active Sessions &amp; Login History
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
               {loginHistory[0]?.createdAt
                 ? `Last login: ${new Date(loginHistory[0].createdAt).toLocaleString()}`
                 : 'Tap to view active devices & login history'}
             </Text>
           </View>
-          <Chip compact style={styles.chip} textStyle={styles.chipText}>
+          <Chip compact style={[styles.chip, isDark && { backgroundColor: '#1E3A8A' }]} textStyle={[styles.chipText, isDark && { color: '#93C5FD' }]}>
             {sessions.length} {sessions.length === 1 ? 'Device' : 'Devices'}
           </Chip>
         </TouchableOpacity>
@@ -384,7 +482,7 @@ export default function SettingsScreen({
               </Button>
             ) : null}
             {sessions.length === 0 ? (
-              <Text variant="bodySmall" style={styles.meta}>
+              <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
                 No active sessions recorded yet.
               </Text>
             ) : (
@@ -395,17 +493,17 @@ export default function SettingsScreen({
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    backgroundColor: '#F8FAFC',
+                    backgroundColor: isDark ? '#1E293B' : '#F8FAFC',
                     padding: 10,
                     borderRadius: radius.sm,
                     gap: 8,
                   }}
                 >
                   <View style={{ flex: 1 }}>
-                    <Text variant="labelMedium" style={{ color: colors.text, fontWeight: '700' }}>
+                    <Text variant="labelMedium" style={{ color: isDark ? '#E2E8F0' : colors.text, fontWeight: '700' }}>
                       {s.deviceName}
                     </Text>
-                    <Text variant="bodySmall" style={styles.meta}>
+                    <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
                       {s.ipAddress} • {new Date(s.createdAt).toLocaleTimeString()}
                     </Text>
                   </View>
@@ -417,12 +515,12 @@ export default function SettingsScreen({
             )}
             {loginHistory.length > 0 ? (
               <View style={{ gap: 6, marginTop: 4 }}>
-                <Text variant="labelMedium" style={{ color: colors.text, fontWeight: '700' }}>
+                <Text variant="labelMedium" style={{ color: isDark ? '#E2E8F0' : colors.text, fontWeight: '700' }}>
                   Recent Login History
                 </Text>
                 {loginHistory.slice(0, 5).map((h) => (
                   <View key={h.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-                    <Text variant="bodySmall" style={{ flex: 1, color: colors.textMuted }}>
+                    <Text variant="bodySmall" style={{ flex: 1, color: isDark ? '#94A3B8' : colors.textMuted }}>
                       {h.eventType} • {h.deviceInfo}
                     </Text>
                     <Text
@@ -443,26 +541,26 @@ export default function SettingsScreen({
       <Card style={styles.card}>
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
-            <Text variant="titleSmall" style={styles.title}>
+            <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
               Push Notifications
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
               Attendance, leave, task & meeting alerts
             </Text>
           </View>
-          <Switch value={push} onValueChange={(v) => updateSetting('push', v)} color={colors.primary} />
+          <Switch value={push} onValueChange={(v) => updateSetting('push', v)} color={isDark ? '#93C5FD' : colors.primary} />
         </View>
         <Divider />
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
-            <Text variant="titleSmall" style={styles.title}>
+            <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
               Email Digests
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
               Payslips, approvals & HR announcements
             </Text>
           </View>
-          <Switch value={emailAlerts} onValueChange={(v) => updateSetting('emailAlerts', v)} color={colors.primary} />
+          <Switch value={emailAlerts} onValueChange={(v) => updateSetting('emailAlerts', v)} color={isDark ? '#93C5FD' : colors.primary} />
         </View>
         <Divider />
         <TouchableOpacity
@@ -471,40 +569,82 @@ export default function SettingsScreen({
           activeOpacity={0.75}
         >
           <View style={{ flex: 1 }}>
-            <Text variant="titleSmall" style={styles.title}>
-              {isHindi ? 'भाषा (Language)' : 'Language'}
+            <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
+              {isHi ? 'भाषा (Language)' : 'Language'}
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
-              {isHindi ? 'ऐप की भाषा चुनें' : 'App display language'}
+            <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
+              {isHi ? 'ऐप की भाषा चुनें' : 'App display language'}
             </Text>
           </View>
-          <Chip compact style={styles.chip} textStyle={styles.chipText}>
-            {language}
-          </Chip>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 6,
+              paddingVertical: 6,
+              paddingHorizontal: 12,
+              borderRadius: 10,
+              backgroundColor: isDark ? '#1E293B' : '#F1F5F9',
+              borderWidth: 1,
+              borderColor: isDark ? '#334155' : '#E2E8F0',
+            }}
+          >
+            <Text style={{ fontSize: 12, fontWeight: '700', color: isDark ? '#F8FAFC' : colors.text }}>
+              {language}
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color={isDark ? '#94A3B8' : colors.textSecondary} />
+          </View>
         </TouchableOpacity>
         <Divider />
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
-            <Text variant="titleSmall" style={styles.title}>
-              {isHindi ? 'फ़ॉन्ट आकार (Font Size)' : 'Font Size (Accessibility)'}
+            <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
+              {isHi ? 'फ़ॉन्ट आकार (Font Size)' : 'Font Size (Accessibility)'}
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
-              {isHindi ? 'टेक्स्ट का आकार चुनें' : 'Adjust app text readability'}
+            <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
+              {isHi ? 'टेक्स्ट का आकार चुनें' : 'Adjust app text readability'}
             </Text>
           </View>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            {(['small', 'normal', 'large'] as const).map((sz) => (
-              <Chip
-                key={sz}
-                compact
-                selected={fontScale === sz}
-                onPress={() => setFontScale(sz)}
-                style={fontScale === sz ? { backgroundColor: colors.primaryLight } : styles.chip}
-                textStyle={styles.chipText}
-              >
-                {sz === 'small' ? 'A-' : sz === 'large' ? 'A+' : 'A'}
-              </Chip>
-            ))}
+          <View
+            style={{
+              flexDirection: 'row',
+              backgroundColor: isDark ? '#1E293B' : '#F1F5F9',
+              borderRadius: 12,
+              padding: 3,
+              gap: 4,
+              borderWidth: 1,
+              borderColor: isDark ? '#334155' : '#E2E8F0',
+            }}
+          >
+            {(['small', 'normal', 'large'] as const).map((sz) => {
+              const active = fontScale === sz;
+              return (
+                <TouchableOpacity
+                  key={sz}
+                  onPress={() => setFontScale(sz)}
+                  activeOpacity={0.8}
+                  style={{
+                    minWidth: 38,
+                    paddingVertical: 6,
+                    paddingHorizontal: 10,
+                    borderRadius: 9,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: active ? colors.primary : 'transparent',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: sz === 'small' ? 11 : sz === 'large' ? 15 : 13,
+                      fontWeight: '700',
+                      color: active ? '#FFFFFF' : isDark ? '#CBD5E1' : colors.textSecondary,
+                    }}
+                  >
+                    {sz === 'small' ? 'A-' : sz === 'large' ? 'A+' : 'A'}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
         </View>
       </Card>
@@ -588,9 +728,9 @@ export default function SettingsScreen({
         <Dialog
           visible={showLangModal}
           onDismiss={() => setShowLangModal(false)}
-          style={{ borderRadius: radius.lg, backgroundColor: '#FFFFFF' }}
+          style={{ borderRadius: radius.lg, backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }}
         >
-          <Dialog.Title style={{ fontWeight: '700', color: colors.text }}>
+          <Dialog.Title style={{ fontWeight: '700', color: isDark ? '#F8FAFC' : colors.text }}>
             Select Display Language
           </Dialog.Title>
           <Dialog.Content style={{ gap: 8 }}>
@@ -606,19 +746,28 @@ export default function SettingsScreen({
                     justifyContent: 'space-between',
                     padding: 12,
                     borderRadius: radius.md,
-                    backgroundColor: selected ? '#EFF6FF' : '#F8FAFC',
+                    backgroundColor: selected
+                      ? isDark
+                        ? '#1E3A8A'
+                        : '#EFF6FF'
+                      : isDark
+                      ? '#1E293B'
+                      : '#F8FAFC',
                     borderWidth: 1,
-                    borderColor: selected ? colors.primary : '#E2E8F0',
+                    borderColor: selected ? colors.primary : isDark ? '#334155' : '#E2E8F0',
                   }}
                 >
                   <Text
                     variant="titleSmall"
-                    style={{ color: selected ? colors.primary : colors.text, fontWeight: '600' }}
+                    style={{
+                      color: selected ? (isDark ? '#FFFFFF' : colors.primary) : isDark ? '#F8FAFC' : colors.text,
+                      fontWeight: '600',
+                    }}
                   >
                     {lang}
                   </Text>
                   {selected ? (
-                    <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
+                    <Ionicons name="checkmark-circle" size={20} color={isDark ? '#93C5FD' : colors.primary} />
                   ) : null}
                 </TouchableOpacity>
               );
@@ -665,6 +814,38 @@ const styles = StyleSheet.create({
   meta: { color: colors.textSecondary },
   chip: { backgroundColor: colors.primaryLight },
   chipText: { fontSize: 11, fontWeight: '700', color: colors.primary },
+  appearanceBlock: { padding: 14, gap: 14 },
+  appearanceHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  appearanceIconWrap: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  themeRow: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
+  themeOption: {
+    flex: 1,
+    minWidth: 96,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
+  },
+  themeOptionActive: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primaryLight,
+  },
+  themeOptionText: { fontSize: 13, fontWeight: '700', color: '#475569' },
+  themeOptionTextActive: { color: colors.primary },
+  themeCheck: { marginLeft: 2 },
   logoutBtn: { borderRadius: radius.md, marginTop: 6 },
   logoutContent: { height: 48 },
 });

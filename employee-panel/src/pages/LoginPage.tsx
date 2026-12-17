@@ -34,7 +34,33 @@ export default function LoginPage() {
         throw new Error(data?.message || 'Invalid credentials');
       }
       localStorage.setItem('token', data.token);
-      localStorage.setItem('employeeUser', JSON.stringify(data.user));
+      const userToStore = { ...(data.user || {}) };
+      if (typeof userToStore.avatarUrl === 'string' && userToStore.avatarUrl.length > 50000) {
+        userToStore.avatarUrl = '';
+      }
+      if (userToStore.profileData && typeof userToStore.profileData === 'object') {
+        userToStore.profileData = { ...userToStore.profileData };
+        if (typeof userToStore.profileData.profilePhoto === 'string' && userToStore.profileData.profilePhoto.length > 50000) {
+          userToStore.profileData.profilePhoto = '';
+        }
+        if (typeof userToStore.profileData.avatarUrl === 'string' && userToStore.profileData.avatarUrl.length > 50000) {
+          userToStore.profileData.avatarUrl = '';
+        }
+      }
+      try {
+        localStorage.setItem('employeeUser', JSON.stringify(userToStore));
+      } catch {
+        localStorage.setItem(
+          'employeeUser',
+          JSON.stringify({
+            employeeCode: userToStore.employeeCode,
+            fullName: userToStore.fullName,
+            email: userToStore.email,
+            department: userToStore.department,
+            designation: userToStore.designation,
+          })
+        );
+      }
       toast.success(`Welcome back, ${data.user.fullName}`);
       navigate('/');
     } catch (err: any) {

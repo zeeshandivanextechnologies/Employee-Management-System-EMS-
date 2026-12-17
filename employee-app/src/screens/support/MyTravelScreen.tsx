@@ -3,12 +3,14 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Chip, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 
 const BASE_URL =
   Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
 
 export default function MyTravelScreen({ onBack }: { onBack?: () => void }) {
   const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
+  const dk = useDarkOverrides();
   const [trips, setTrips] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [destination, setDestination] = useState('');
@@ -54,12 +56,12 @@ export default function MyTravelScreen({ onBack }: { onBack?: () => void }) {
   return (
     <ScreenShell title="My Travel & Trips" subtitle="Official travel requests & approvals" onBack={onBack}>
       <Card style={styles.card}>
-        <Text variant="titleSmall" style={styles.title}>
+        <Text variant="titleSmall" style={[styles.title, dk.text]}>
           New Travel Request
         </Text>
-        <TextInput mode="outlined" dense label="Destination" value={destination} onChangeText={setDestination} style={styles.input} />
-        <TextInput mode="outlined" dense label="Purpose" value={purpose} onChangeText={setPurpose} style={styles.input} />
-        <TextInput mode="outlined" dense label="Estimated Budget (INR)" keyboardType="numeric" value={budget} onChangeText={setBudget} style={styles.input} />
+        <TextInput mode="outlined" dense label="Destination" value={destination} onChangeText={setDestination} outlineStyle={{ borderColor: dk.soft ? '#334155' : undefined }} style={[styles.input, dk.input]} />
+        <TextInput mode="outlined" dense label="Purpose" value={purpose} onChangeText={setPurpose} outlineStyle={{ borderColor: dk.soft ? '#334155' : undefined }} style={[styles.input, dk.input]} />
+        <TextInput mode="outlined" dense label="Estimated Budget (INR)" keyboardType="numeric" value={budget} onChangeText={setBudget} outlineStyle={{ borderColor: dk.soft ? '#334155' : undefined }} style={[styles.input, dk.input]} />
         <Button mode="contained" onPress={handleSubmit} disabled={!destination.trim() || !purpose.trim()}>
           Submit Travel Request
         </Button>
@@ -67,20 +69,20 @@ export default function MyTravelScreen({ onBack }: { onBack?: () => void }) {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={dk.primary ? '#93C5FD' : colors.primary} />
         </View>
       ) : trips.length === 0 ? (
         <Card style={styles.card}>
-          <Text style={styles.muted}>No travel requests found.</Text>
+          <Text style={[styles.muted, dk.muted]}>No travel requests found.</Text>
         </Card>
       ) : (
         trips.map((t, i) => (
           <Card key={t.id || i} style={styles.card}>
             <View style={styles.row}>
-              <Text variant="titleSmall" style={styles.title}>{t.destination}</Text>
-              <Chip compact style={styles.chip}>{t.status || 'Pending'}</Chip>
+              <Text variant="titleSmall" style={[styles.title, dk.text]}>{t.destination}</Text>
+              <Chip compact style={[styles.chip, dk.soft]} textStyle={dk.primary}>{t.status || 'Pending'}</Chip>
             </View>
-            <Text style={styles.muted}>{t.purpose}</Text>
+            <Text style={[styles.muted, dk.muted]}>{t.purpose}</Text>
           </Card>
         ))
       )}

@@ -84,6 +84,42 @@ export default function ChangePasswordScreen({ onBack }: { onBack?: () => void }
           }
           style={styles.input}
         />
+        {nextPass.length > 0 ? (() => {
+          const rLen = nextPass.length >= 8;
+          const rUpper = /[A-Z]/.test(nextPass);
+          const rNum = /[0-9]/.test(nextPass);
+          const rSpec = /[^A-Za-z0-9]/.test(nextPass);
+          const score = [rLen, rUpper, rNum, rSpec].filter(Boolean).length;
+          const label = score <= 1 ? 'Weak' : score <= 3 ? 'Medium' : 'Strong';
+          const barColor = score <= 1 ? colors.danger : score <= 3 ? colors.warning : colors.success;
+          return (
+            <View style={{ gap: 6, marginBottom: 4 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text variant="labelSmall" style={{ color: colors.textMuted, fontWeight: '600' }}>
+                  Password Strength
+                </Text>
+                <Text variant="labelSmall" style={{ color: barColor, fontWeight: '800' }}>
+                  {label}
+                </Text>
+              </View>
+              <View style={{ height: 5, borderRadius: 3, backgroundColor: '#E2E8F0', overflow: 'hidden' }}>
+                <View style={{ width: `${(score / 4) * 100}%`, height: '100%', backgroundColor: barColor }} />
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {[
+                  { ok: rLen, text: '8+ chars' },
+                  { ok: rUpper, text: 'Uppercase' },
+                  { ok: rNum, text: 'Number' },
+                  { ok: rSpec, text: 'Symbol' },
+                ].map((r) => (
+                  <Text key={r.text} style={{ fontSize: 11, fontWeight: '600', color: r.ok ? colors.success : colors.textMuted }}>
+                    {r.ok ? '✓' : '•'} {r.text}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          );
+        })() : null}
         <TextInput
           mode="outlined"
           label="Confirm New Password"

@@ -3,12 +3,14 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Chip, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 const CATEGORIES = ['IT Support', 'Hardware', 'Software License', 'HR Query'];
 
 export default function RaiseTicketScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [subject, setSubject] = useState('');
   const [desc, setDesc] = useState('');
@@ -38,7 +40,7 @@ export default function RaiseTicketScreen({ onBack }: { onBack?: () => void }) {
   return (
     <ScreenShell title="Raise Ticket" subtitle="Submit IT or HR support request" onBack={onBack}>
       <Card style={styles.card}>
-        <Text variant="titleSmall" style={styles.label}>
+        <Text variant="titleSmall" style={[styles.label, dk.text]}>
           Category
         </Text>
         <View style={styles.chipWrap}>
@@ -47,8 +49,18 @@ export default function RaiseTicketScreen({ onBack }: { onBack?: () => void }) {
               key={c}
               selected={category === c}
               onPress={() => setCategory(c)}
-              style={[styles.chip, category === c && styles.chipActive]}
-              textStyle={[styles.chipText, category === c && styles.chipTextActive]}
+              style={[
+                styles.chip,
+                dk.soft,
+                category === c && styles.chipActive,
+                category === c && dk.soft && { backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#60A5FA' },
+              ]}
+              textStyle={[
+                styles.chipText,
+                dk.muted,
+                category === c && styles.chipTextActive,
+                category === c && dk.primary,
+              ]}
             >
               {c}
             </Chip>
@@ -59,8 +71,8 @@ export default function RaiseTicketScreen({ onBack }: { onBack?: () => void }) {
           label="Subject"
           value={subject}
           onChangeText={setSubject}
-          outlineStyle={styles.outline}
-          style={styles.input}
+          outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+          style={[styles.input, dk.input]}
         />
         <TextInput
           mode="outlined"
@@ -69,12 +81,12 @@ export default function RaiseTicketScreen({ onBack }: { onBack?: () => void }) {
           onChangeText={setDesc}
           multiline
           numberOfLines={3}
-          outlineStyle={styles.outline}
-          style={styles.input}
+          outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+          style={[styles.input, dk.input]}
         />
         {done ? (
-          <View style={styles.successBox}>
-            <Text style={styles.successText}>✓ Support ticket created</Text>
+          <View style={[styles.successBox, dk.soft && { backgroundColor: '#052E2B' }]}>
+            <Text style={[styles.successText, dk.success]}>✓ Support ticket created</Text>
           </View>
         ) : null}
         <Button

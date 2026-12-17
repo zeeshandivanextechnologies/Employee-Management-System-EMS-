@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Chip, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 
 const REQUEST_TYPES = [
   'Salary Certificate',
@@ -30,6 +31,7 @@ const INITIAL_REQUESTS = [
 ];
 
 export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
+  const dk = useDarkOverrides();
   const [tab, setTab] = useState('history');
   const [requests, setRequests] = useState(INITIAL_REQUESTS);
   const [selectedType, setSelectedType] = useState(REQUEST_TYPES[0]);
@@ -70,7 +72,7 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
 
       {tab === 'new' ? (
         <Card style={styles.card}>
-          <Text variant="titleSmall" style={styles.sectionTitle}>
+          <Text variant="titleSmall" style={[styles.sectionTitle, dk.text]}>
             Request Category
           </Text>
           <View style={styles.chipWrap}>
@@ -79,8 +81,18 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
                 key={t}
                 selected={selectedType === t}
                 onPress={() => setSelectedType(t)}
-                style={[styles.chip, selectedType === t && styles.chipActive]}
-                textStyle={[styles.chipText, selectedType === t && styles.chipTextActive]}
+                style={[
+                  styles.chip,
+                  dk.soft,
+                  selectedType === t && styles.chipActive,
+                  selectedType === t && dk.soft && { backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#60A5FA' },
+                ]}
+                textStyle={[
+                  styles.chipText,
+                  dk.muted,
+                  selectedType === t && styles.chipTextActive,
+                  selectedType === t && dk.primary,
+                ]}
               >
                 {t}
               </Chip>
@@ -93,8 +105,8 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
             value={subject}
             onChangeText={setSubject}
             placeholder="e.g., Need salary certificate for home loan"
-            outlineStyle={styles.outline}
-            style={styles.input}
+            outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+            style={[styles.input, dk.input]}
           />
           <TextInput
             mode="outlined"
@@ -104,8 +116,8 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
             multiline
             numberOfLines={3}
             placeholder="Mention any specific format or deadline..."
-            outlineStyle={styles.outline}
-            style={styles.input}
+            outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+            style={[styles.input, dk.input]}
           />
           <Button
             mode="contained"
@@ -120,14 +132,19 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
         requests.map((r) => (
           <Card key={r.id} style={styles.card}>
             <View style={styles.row}>
-              <Text variant="labelSmall" style={styles.code}>
+              <Text variant="labelSmall" style={[styles.code, dk.muted]}>
                 {r.id} • {r.date}
               </Text>
               <Chip
                 compact
                 style={{
-                  backgroundColor:
-                    r.status === 'Approved'
+                  backgroundColor: dk.soft
+                    ? r.status === 'Approved'
+                      ? '#064E3B'
+                      : r.status === 'In Review'
+                      ? '#451A03'
+                      : '#1E293B'
+                    : r.status === 'Approved'
                       ? colors.successLight
                       : r.status === 'In Review'
                       ? colors.warningLight
@@ -136,8 +153,13 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
                 textStyle={{
                   fontSize: 11,
                   fontWeight: '700',
-                  color:
-                    r.status === 'Approved'
+                  color: dk.soft
+                    ? r.status === 'Approved'
+                      ? '#6EE7B7'
+                      : r.status === 'In Review'
+                      ? '#FCD34D'
+                      : '#93C5FD'
+                    : r.status === 'Approved'
                       ? colors.success
                       : r.status === 'In Review'
                       ? colors.warning
@@ -147,10 +169,10 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
                 {r.status}
               </Chip>
             </View>
-            <Text variant="titleMedium" style={styles.title}>
+            <Text variant="titleMedium" style={[styles.title, dk.text]}>
               {r.subject}
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
               Category: {r.type}
             </Text>
           </Card>

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, ProgressBar, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 interface ProjectItem {
@@ -34,6 +35,7 @@ export default function ProjectDetailsScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
+  const dk = useDarkOverrides();
   const [project, setProject] = useState<ProjectItem | null>(null);
   const [tasks, setTasks] = useState<TaskItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,30 +106,30 @@ export default function ProjectDetailsScreen({
       {loading ? (
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading project details...</Text>
+          <Text style={[styles.mutedText, dk.muted]}>Loading project details...</Text>
         </View>
       ) : error ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : !project ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="folder-open-outline" size={36} color={colors.textMuted} />
-          <Text style={styles.mutedText}>No project details found.</Text>
+          <Text style={[styles.mutedText, dk.muted]}>No project details found.</Text>
         </Card>
       ) : (
         <>
           <Card style={styles.card}>
             {project.status ? (
-              <Chip compact style={styles.chip} textStyle={styles.chipText}>
+              <Chip compact style={[styles.chip, dk.primary && { backgroundColor: '#1E293B' }]} textStyle={[styles.chipText, dk.primary]}>
                 {project.status}
               </Chip>
             ) : null}
-            <Text variant="titleLarge" style={styles.title}>
+            <Text variant="titleLarge" style={[styles.title, dk.text]}>
               {projectName}
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
               {[
                 project.clientName ? `Client: ${project.clientName}` : null,
                 project.department ? `Dept: ${project.department}` : null,
@@ -138,36 +140,36 @@ export default function ProjectDetailsScreen({
                 .join(' • ')}
             </Text>
             {project.deadline ? (
-              <Text variant="bodySmall" style={styles.deadline}>
+              <Text variant="bodySmall" style={[styles.deadline, dk.muted]}>
                 Deadline: {project.deadline}
               </Text>
             ) : null}
             {project.description ? (
-              <Text variant="bodyMedium" style={styles.desc}>
+              <Text variant="bodyMedium" style={[styles.desc, dk.text]}>
                 {project.description}
               </Text>
             ) : null}
             <ProgressBar
               progress={progressValue}
               color={colors.primary}
-              style={styles.progressBar}
+              style={[styles.progressBar, dk.track]}
             />
           </Card>
 
           <Card style={styles.card}>
-            <Text variant="titleMedium" style={styles.sectionTitle}>
+            <Text variant="titleMedium" style={[styles.sectionTitle, dk.text]}>
               Project Tasks &amp; Milestones
             </Text>
             {tasks.length === 0 ? (
-              <Text style={styles.mutedText}>No tasks found for this project.</Text>
+              <Text style={[styles.mutedText, dk.muted]}>No tasks found for this project.</Text>
             ) : (
               tasks.map((task, idx) => (
-                <View key={task.id || idx} style={styles.milestoneRow}>
-                  <Text style={styles.milestoneName} numberOfLines={1}>
+                <View key={task.id || idx} style={[styles.milestoneRow, dk.soft && { borderBottomColor: '#1E293B' }]}>
+                  <Text style={[styles.milestoneName, dk.text]} numberOfLines={1}>
                     {task.title || task.taskTitle || `Task ${idx + 1}`}
                   </Text>
                   {task.status ? (
-                    <Chip compact style={styles.taskChip} textStyle={styles.taskChipText}>
+                    <Chip compact style={[styles.taskChip, dk.soft]} textStyle={[styles.taskChipText, dk.text]}>
                       {task.status}
                     </Chip>
                   ) : null}

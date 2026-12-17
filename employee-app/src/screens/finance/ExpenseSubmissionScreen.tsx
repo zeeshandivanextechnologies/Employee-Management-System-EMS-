@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import { Button, Chip, HelperText, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
@@ -14,6 +14,24 @@ export default function ExpenseSubmissionScreen({ onBack }: { onBack?: () => voi
   const [amount, setAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [loading, setLoading] = useState(false);
+  const [receiptUri, setReceiptUri] = useState('');
+
+  const handlePickReceipt = async () => {
+    try {
+      const picker = await import('expo-image-picker');
+      const perm = await picker.requestMediaLibraryPermissionsAsync();
+      if (perm.status !== 'granted') return;
+      const res = await picker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 0.5,
+        base64: true,
+      });
+      if (!res.canceled && res.assets?.[0]) {
+        const a = res.assets[0];
+        setReceiptUri(a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri);
+      }
+    } catch {}
+  };
   const [error, setError] = useState('');
   const [done, setDone] = useState(false);
 
@@ -32,6 +50,7 @@ export default function ExpenseSubmissionScreen({ onBack }: { onBack?: () => voi
         category,
         amount: Number(amount),
         description: notes.trim(),
+        receiptUrl: receiptUri || undefined,
       });
       const data = res.data;
       if (!data?.success) {
@@ -105,6 +124,12 @@ export default function ExpenseSubmissionScreen({ onBack }: { onBack?: () => voi
             <Text style={styles.successText}>✓ Expense claim submitted for approval</Text>
           </View>
         ) : null}
+        {receiptUri ? (
+          <Image source={{ uri: receiptUri }} style={{ width: '100%', height: 110, borderRadius: radius.md, marginBottom: 8 }} resizeMode="cover" />
+        ) : null}
+        <Button mode="outlined" icon="paperclip" onPress={handlePickReceipt} style={{ borderRadius: radius.md, marginBottom: 8 }}>
+          {receiptUri ? 'Change Bill / Receipt' : 'Attach Bill / Receipt'}
+        </Button>
         <Button
           mode="contained"
           loading={loading}

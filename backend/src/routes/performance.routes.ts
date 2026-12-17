@@ -299,4 +299,152 @@ router.delete('/appraisals/:id', async (req, res) => {
   res.json({ success: true, message: 'Appraisal deleted', id: req.params.id });
 });
 
+async function ensureSuperAdminPerfTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS performance_goals (
+      id SERIAL PRIMARY KEY,
+      employee_id VARCHAR(64) NOT NULL,
+      employee_name VARCHAR(120),
+      department VARCHAR(80),
+      goal_title VARCHAR(200) NOT NULL,
+      target_value NUMERIC(10,2) DEFAULT 100,
+      achieved_value NUMERIC(10,2) DEFAULT 0,
+      deadline DATE,
+      status VARCHAR(32) DEFAULT 'In Progress',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS performance_pip (
+      id SERIAL PRIMARY KEY,
+      pip_code VARCHAR(32) NOT NULL,
+      employee_id VARCHAR(64) NOT NULL,
+      employee_name VARCHAR(120),
+      department VARCHAR(80),
+      issue TEXT NOT NULL,
+      improvement_goals TEXT,
+      start_date DATE DEFAULT CURRENT_DATE,
+      end_date DATE,
+      status VARCHAR(32) DEFAULT 'Active',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS performance_feedback (
+      id SERIAL PRIMARY KEY,
+      employee_id VARCHAR(64) NOT NULL,
+      employee_name VARCHAR(120),
+      feedback_by VARCHAR(120) DEFAULT 'Super Admin',
+      feedback_type VARCHAR(64) DEFAULT 'Positive Feedback',
+      category VARCHAR(80) DEFAULT 'Recognition',
+      description TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+}
+
+router.get('/super-admin/overview', async (_req, res) => {
+  try {
+    await ensureSuperAdminPerfTables();
+    const [revRes, appRes, goalRes, pipRes, fbRes, empRes] = await Promise.all([
+      pool.query(`SELECT * FROM performance_reviews ORDER BY created_at DESC LIMIT 100`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM appraisals ORDER BY created_at DESC LIMIT 100`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM performance_goals ORDER BY created_at DESC LIMIT 100`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM performance_pip ORDER BY created_at DESC LIMIT 100`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM performance_feedback ORDER BY created_at DESC LIMIT 100`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT employee_code, full_name, department, designation FROM employees ORDER BY full_name ASC LIMIT 200`).catch(() => ({ rows: [] })),
+    ]);
+
+    const reviews = revRes.rows || [];
+    const appraisals = appRes.rows || [];
+    const pips = pipRes.rows || [];
+    const employees = empRes.rows || [];
+    const completed = reviews.filter((r: any) => String(r.status || '').toLowerCase().includes('complete') || String(r.status || '').toLowerCase() === 'approved').length;
+    const pending = reviews.filter((r: any) => String(r.status || '').toLowerCase().includes('pending')).length;
+    const avgScore = reviews.length
+      ? Number((reviews.reduce((s: number, r: any) => s + Number(r.rating || r.score || 4), 0) / reviews.length).toFixed(1))
+      : 0;
+    const topPerformers = reviews.filter((r: any) => Number(r.rating || r.score || 0) >= 4).length;
+
+    res.json({
+      success: true,
+      data: {
+        stats: {
+          totalEmployees: employees.length,
+          reviewsCompleted: completed,
+          reviewsPending: pending,
+          topPerformers,
+          avgPerformance: avgScore,
+          atRisk: pips.length,
+          appraisalsPending: appraisals.filter((a: any) => String(a.status || '').toLowerCase().includes('pending')).length,
+          activePips: pips.filter((p: any) => String(p.status || '').toLowerCase() === 'active').length,
+        },
+        reviews,
+        appraisals,
+        goals: goalRes.rows || [],
+        pips,
+        feedback: fbRes.rows || [],
+        employees,
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to load performance overview' });
+  }
+});
+
+router.post('/goals', async (req, res) => {
+  try {
+    await ensureSuperAdminPerfTables();
+    const { employeeId, employeeName, department, goalTitle, targetValue, achievedValue, deadline } = req.body || {};
+    if (!employeeId || !goalTitle) {
+      return res.status(400).json({ success: false, message: 'employeeId and goalTitle are required' });
+    }
+    const r = await pool.query(
+      `INSERT INTO performance_goals (employee_id, employee_name, department, goal_title, target_value, achieved_value, deadline)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [employeeId, employeeName || employeeId, department || 'General', goalTitle, Number(targetValue || 100), Number(achievedValue || 0), deadline || null]
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to create goal' });
+  }
+});
+
+router.post('/pip', async (req, res) => {
+  try {
+    await ensureSuperAdminPerfTables();
+    const { employeeId, employeeName, department, issue, improvementGoals, endDate } = req.body || {};
+    if (!employeeId || !issue) {
+      return res.status(400).json({ success: false, message: 'employeeId and issue are required' });
+    }
+    const code = `PIP-${Date.now().toString().slice(-5)}`;
+    const r = await pool.query(
+      `INSERT INTO performance_pip (pip_code, employee_id, employee_name, department, issue, improvement_goals, end_date)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [code, employeeId, employeeName || employeeId, department || 'General', issue, improvementGoals || '', endDate || null]
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to create PIP' });
+  }
+});
+
+router.post('/feedback', async (req, res) => {
+  try {
+    await ensureSuperAdminPerfTables();
+    const { employeeId, employeeName, feedbackType, category, description } = req.body || {};
+    if (!employeeId || !description) {
+      return res.status(400).json({ success: false, message: 'employeeId and description are required' });
+    }
+    const r = await pool.query(
+      `INSERT INTO performance_feedback (employee_id, employee_name, feedback_type, category, description)
+       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [employeeId, employeeName || employeeId, feedbackType || 'Positive Feedback', category || 'Recognition', description]
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to save feedback' });
+  }
+});
+
 export default router;

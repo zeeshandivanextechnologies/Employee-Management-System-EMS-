@@ -185,6 +185,36 @@ router.get('/public-onboarding', (_req, res) => {
   });
 });
 
+router.get('/public-legal', async (_req, res) => {
+  await ensureSettingsLoaded();
+  const legal = (settingsStore as any).legal || {};
+  const defaultSections = [
+    {
+      id: 'terms',
+      title: 'Terms of Use',
+      content:
+        legal.termsOfService ||
+        'By accessing the Employee Management System (EMS), you agree to comply with company IT security, attendance, and confidentiality policies. Unauthorized sharing of company data or credentials is strictly prohibited.',
+    },
+    {
+      id: 'privacy',
+      title: 'Privacy Policy',
+      content:
+        legal.privacyPolicy ||
+        'Your personal, attendance, payroll, and document records are stored securely and accessed strictly on a need-to-know basis by authorized HR, Manager, and Accounts personnel in accordance with applicable data privacy laws.',
+    },
+  ];
+  res.json({
+    success: true,
+    data: {
+      termsOfService: defaultSections[0].content,
+      privacyPolicy: defaultSections[1].content,
+      sections: Array.isArray(legal.sections) && legal.sections.length > 0 ? legal.sections : defaultSections,
+      updatedAt: legal.updatedAt || null,
+    },
+  });
+});
+
 router.use(authenticate, requireRole('super_admin', 'manager', 'admin'));
 
 router.get('/', async (req, res) => {
@@ -229,6 +259,18 @@ router.put('/onboarding', (req: AuthRequest, res) => {
   }
   addAuditLog('Updated Employee App Onboarding', req.user?.email || 'super_admin', 'system');
   res.json({ success: true, settings: settingsStore });
+});
+
+router.put('/legal', (req: AuthRequest, res) => {
+  const { termsOfService, privacyPolicy, sections } = req.body || {};
+  (settingsStore as any).legal = {
+    termsOfService: String(termsOfService || ''),
+    privacyPolicy: String(privacyPolicy || ''),
+    sections: Array.isArray(sections) ? sections : undefined,
+    updatedAt: new Date().toISOString(),
+  };
+  addAuditLog('Updated Terms & Privacy Policy', req.user?.email || 'super_admin', 'system');
+  res.json({ success: true, data: (settingsStore as any).legal });
 });
 
 router.put('/security', (req: AuthRequest, res) => {

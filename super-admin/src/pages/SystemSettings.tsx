@@ -55,7 +55,43 @@ export default function SystemSettings() {
         if (data?.onboardingStartText) setStartText(data.onboardingStartText);
       })
       .catch(() => { });
+    fetch(`${baseUrl}/super-admin/settings/public-legal`)
+      .then((r) => r.json())
+      .then((json) => {
+        if (Array.isArray(json?.data?.sections)) {
+          setLegalSections(json.data.sections);
+        }
+      })
+      .catch(() => { });
   }, []);
+
+  const [legalSections, setLegalSections] = useState<{ id: string; title: string; content: string }[]>([
+    { id: 'terms', title: 'Terms of Use', content: '' },
+    { id: 'privacy', title: 'Privacy Policy', content: '' },
+  ]);
+  const [savingLegal, setSavingLegal] = useState(false);
+
+  const handleSaveLegal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingLegal(true);
+    try {
+      const res = await fetch(`${baseUrl}/super-admin/settings/legal`, {
+        method: 'PUT',
+        headers: getHeaders(),
+        body: JSON.stringify({
+          sections: legalSections,
+          termsOfService: legalSections[0]?.content || '',
+          privacyPolicy: legalSections[1]?.content || '',
+        }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      toast.success('Terms & Privacy Policy saved');
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to save Terms & Privacy');
+    } finally {
+      setSavingLegal(false);
+    }
+  };
 
   const handleSaveOnboarding = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -256,6 +292,75 @@ export default function SystemSettings() {
                   className="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                 />
               </div>
+            </div>
+          ))}
+        </div>
+      </form>
+
+      <form onSubmit={handleSaveLegal} className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900">Terms & Privacy Policy (Employee App)</h2>
+            <p className="text-xs text-slate-500">Add, edit, or delete legal sections shown on TermsPrivacyScreen in the Employee App.</p>
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setLegalSections((prev) => [
+                  ...prev,
+                  { id: `sec-${Date.now()}`, title: 'New Section', content: '' },
+                ])
+              }
+              className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+            >
+              + Add Section
+            </button>
+            <button
+              type="submit"
+              disabled={savingLegal}
+              className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50 cursor-pointer"
+            >
+              {savingLegal ? 'Saving...' : 'Save Legal Content'}
+            </button>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {legalSections.map((sec, idx) => (
+            <div key={sec.id} className="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/50">
+              <div className="flex items-center justify-between gap-2">
+                <input
+                  type="text"
+                  value={sec.title}
+                  placeholder="Section Title"
+                  onChange={(e) => {
+                    const next = [...legalSections];
+                    next[idx] = { ...next[idx], title: e.target.value };
+                    setLegalSections(next);
+                  }}
+                  className="flex-1 border border-slate-200 bg-white rounded-lg px-3 py-1.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500"
+                />
+                {legalSections.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setLegalSections((prev) => prev.filter((_, i) => i !== idx))}
+                    className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-100 cursor-pointer"
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
+              <textarea
+                rows={4}
+                value={sec.content}
+                placeholder="Enter section content..."
+                onChange={(e) => {
+                  const next = [...legalSections];
+                  next[idx] = { ...next[idx], content: e.target.value };
+                  setLegalSections(next);
+                }}
+                className="w-full border border-slate-200 bg-white rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-violet-500/20 focus:border-violet-500"
+              />
             </div>
           ))}
         </div>

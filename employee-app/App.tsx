@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { PaperProvider } from 'react-native-paper';
 import { colors, fonts, radius } from './src/theme/tokens';
 import { t, useAppLang } from './src/theme/i18n';
-import { paperTheme } from './src/theme/paperTheme';
+import { darkPaperTheme, paperTheme } from './src/theme/paperTheme';
+import { ThemeProvider, useAppTheme } from './src/context/ThemeContext';
 import { LanguageProvider, useLanguage } from './src/context/LanguageContext';
 import SplashScreen from './src/screens/auth/SplashScreen';
 import OnboardingScreen from './src/screens/auth/OnboardingScreen';
@@ -230,44 +232,175 @@ function AppContent() {
   };
 
   const { scaleFactor } = useLanguage();
+  const { isDark } = useAppTheme();
+  const [isAppLocked, setIsAppLocked] = React.useState<boolean>(() => {
+    try {
+      if ((globalThis as any).__emsBiometricLock === true) return true;
+      return typeof localStorage !== 'undefined' && localStorage.getItem('ems_biometric_lock_enabled') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  React.useEffect(() => {
+    if (authScreens.has(current)) return;
+    import('./src/config/api').then(({ apiClient }) => {
+      apiClient
+        .get('/account/settings')
+        .then((res) => {
+          const s = res.data?.settings || res.data?.data || res.data || {};
+          if (s.biometric === true) {
+            (globalThis as any).__emsBiometricLock = true;
+            setIsAppLocked(true);
+          }
+        })
+        .catch(() => {});
+    });
+  }, []);
+
+  const handleBiometricUnlock = React.useCallback(async () => {
+    if (Platform.OS === 'web') {
+      setIsAppLocked(false);
+      return;
+    }
+    try {
+      const res = await LocalAuthentication.authenticateAsync({
+        promptMessage: 'Unlock Employee App',
+        fallbackLabel: 'Use Passcode',
+        biometricsSecurityLevel: 'weak',
+      } as any);
+      if (res.success) {
+        setIsAppLocked(false);
+      }
+    } catch {}
+  }, []);
+
+  React.useEffect(() => {
+    if (isAppLocked && !authScreens.has(current) && Platform.OS !== 'web') {
+      handleBiometricUnlock();
+    }
+  }, [isAppLocked, current, handleBiometricUnlock]);
   const scaledTheme = React.useMemo(() => {
+    const baseTheme = isDark ? darkPaperTheme : paperTheme;
     const fontsMap: any = {};
-    for (const [k, v] of Object.entries(paperTheme.fonts || {})) {
+    for (const [k, v] of Object.entries(baseTheme.fonts || {})) {
       const item: any = v;
       fontsMap[k] = item?.fontSize ? { ...item, fontSize: Math.round(item.fontSize * scaleFactor) } : item;
     }
-    return { ...paperTheme, fonts: fontsMap };
-  }, [scaleFactor]);
+    return { ...baseTheme, fonts: fontsMap };
+  }, [scaleFactor, isDark]);
 
   return (
     <PaperProvider theme={scaledTheme}>
-      <View style={styles.root}>
-      <View style={styles.screen}>{renderScreen()}</View>
-      {!authScreens.has(current) && (
+      <View style={[styles.root, isDark && { backgroundColor: '#0B1120' }]}>
+      {isAppLocked && !authScreens.has(current) ? (
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
+          <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="finger-print" size={40} color={colors.primary} />
+          </View>
+          <Text style={{ fontSize: 20, fontWeight: '800', color: isDark ? '#F8FAFC' : colors.navy }}>
+            App Locked
+          </Text>
+          <Text style={{ fontSize: 13, color: isDark ? '#94A3B8' : colors.textSecondary, textAlign: 'center' }}>
+            Verify your Fingerprint to continue
+          </Text>
+          <TouchableOpacity
+            onPress={handleBiometricUnlock}
+            style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, marginTop: 8 }}
+            activeOpacity={0.85}
+          >
+            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
+              Unlock with Biometrics
+            </Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <>
+          <View style={styles.screen}>{renderScreen()}</View>
+          {!authScreens.has(current) && (
         <SafeAreaView style={styles.tabSafe}>
-          <View style={styles.tabBar}>
-            {tabs.map((tabItem) => {
-              const active = current === tabItem.target;
-              return (
-                <TouchableOpacity
-                  key={tabItem.target}
-                  style={[styles.tabItem, active && styles.tabItemActive]}
-                  onPress={() => navigate(tabItem.target)}
-                  activeOpacity={0.75}
-                >
-                  <Ionicons
-                    name={active ? tabItem.activeIcon : tabItem.icon}
-                    size={20}
-                    color={active ? colors.primary : colors.textMuted}
-                  />
-                  <Text style={[styles.tabText, active && styles.tabTextActive]}>
-                    {t(tabItem.label.toLowerCase(), lang)}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+          <View
+            style={[
+              styles.tabFloat,
+              isDark
+                ? {
+                    backgroundColor: '#020617',
+                    borderColor: 'rgba(148,163,184,0.25)',
+                    shadowColor: '#000000',
+                  }
+                : {
+                    backgroundColor: '#2563EB',
+                    borderColor: 'rgba(255,255,255,0.18)',
+                    shadowColor: '#2563EB',
+                  },
+            ]}
+          >
+            <View
+              style={[
+                styles.tabGlow,
+                isDark
+                  ? { backgroundColor: 'rgba(15,23,42,0.8)' }
+                  : { backgroundColor: 'rgba(255,255,255,0.14)' },
+              ]}
+              pointerEvents="none"
+            />
+            <View style={styles.tabBar}>
+              {tabs.map((tabItem) => {
+                const active = current === tabItem.target;
+                return (
+                  <TouchableOpacity
+                    key={tabItem.target}
+                    style={[styles.tabItem, active && styles.tabItemActive]}
+                    onPress={() => navigate(tabItem.target)}
+                    activeOpacity={0.8}
+                  >
+                    <View
+                      style={[
+                        styles.tabIconWrap,
+                        active && styles.tabIconWrapActive,
+                        isDark && active ? { backgroundColor: '#1D4ED8' } : null,
+                      ]}
+                    >
+                      {active ? (
+                        <View
+                          style={[
+                            styles.activeHalo,
+                            isDark ? { backgroundColor: 'rgba(59,130,246,0.45)' } : null,
+                          ]}
+                          pointerEvents="none"
+                        />
+                      ) : null}
+                      <Ionicons
+                        name={active ? tabItem.activeIcon : tabItem.icon}
+                        size={18}
+                        color={
+                          active
+                            ? '#FFFFFF'
+                            : isDark
+                              ? '#9CA3AF'
+                              : 'rgba(255,255,255,0.78)'
+                        }
+                      />
+                      {active ? <View style={styles.activeDot} /> : null}
+                    </View>
+                    <Text
+                      style={[
+                        styles.tabText,
+                        isDark && !active && styles.tabTextDarkInactive,
+                        active && styles.tabTextActive,
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {t(tabItem.label.toLowerCase(), lang)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
           </View>
         </SafeAreaView>
+      )}
+        </>
       )}
       </View>
     </PaperProvider>
@@ -276,9 +409,11 @@ function AppContent() {
 
 export default function App() {
   return (
-    <LanguageProvider>
-      <AppContent />
-    </LanguageProvider>
+    <ThemeProvider>
+      <LanguageProvider>
+        <AppContent />
+      </LanguageProvider>
+    </ThemeProvider>
   );
 }
 
@@ -286,34 +421,86 @@ const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   screen: { flex: 1 },
   tabSafe: {
-    backgroundColor: colors.surface,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingBottom: Platform.OS === 'android' ? 36 : 8,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.06,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: -2 },
-    elevation: 8,
+    backgroundColor: 'transparent',
+    paddingBottom: Platform.OS === 'android' ? 12 : 2,
+    paddingTop: 0,
+  },
+  tabFloat: {
+    borderRadius: 20,
+    marginHorizontal: 16,
+    marginBottom: 2,
+    paddingVertical: 6,
+    paddingHorizontal: 6,
+    borderWidth: 1,
+    overflow: 'hidden',
+    shadowOpacity: 0.32,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 7 },
+    elevation: 14,
+  },
+  tabGlow: {
+    position: 'absolute',
+    top: -16,
+    left: 0,
+    right: 0,
+    height: 42,
+    backgroundColor: 'rgba(255,255,255,0.14)',
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
   },
   tabBar: {
     flexDirection: 'row',
-    backgroundColor: colors.surface,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    gap: 6,
+    backgroundColor: 'transparent',
+    alignItems: 'center',
+    gap: 2,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
-    borderRadius: radius.md,
+    paddingVertical: 2,
+    paddingHorizontal: 2,
     gap: 3,
   },
-  tabItemActive: {
-    backgroundColor: colors.primaryLight,
+  tabItemActive: {},
+  tabIconWrap: {
+    width: 36,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  tabText: { fontFamily: fonts.sans, color: colors.textMuted, fontSize: 11, fontWeight: '600' },
-  tabTextActive: { fontFamily: fonts.sans, color: colors.primary, fontWeight: '800' },
+  tabIconWrapActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.22)',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 4,
+  },
+  activeHalo: {
+    position: 'absolute',
+    width: 46,
+    height: 40,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.16)',
+  },
+  activeDot: {
+    position: 'absolute',
+    bottom: -2,
+    width: 3,
+    height: 3,
+    borderRadius: 1.5,
+    backgroundColor: '#FFFFFF',
+  },
+  tabText: {
+    fontFamily: fonts.sans,
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+  },
+  tabTextDarkInactive: { color: '#9CA3AF' },
+  tabTextActive: { fontFamily: fonts.sans, color: '#FFFFFF', fontWeight: '800' },
 });

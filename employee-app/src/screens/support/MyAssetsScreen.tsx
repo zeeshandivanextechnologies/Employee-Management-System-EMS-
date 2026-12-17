@@ -13,6 +13,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface AssetItem {
@@ -29,6 +30,7 @@ interface AssetItem {
 
 export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [assets, setAssets] = useState<AssetItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -94,21 +96,21 @@ export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
     <ScreenShell title="My Assets" subtitle="Assigned devices, condition & requests" onBack={onBack}>
       {loading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading assigned assets...</Text>
+          <ActivityIndicator size="large" color={dk.primary ? '#93C5FD' : colors.primary} />
+          <Text style={[styles.mutedText, dk.muted]}>Loading assigned assets...</Text>
         </View>
       ) : error ? (
         <Card style={styles.emptyCard}>
-          <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Ionicons name="alert-circle-outline" size={32} color={dk.danger ? '#FCA5A5' : colors.danger} />
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : assets.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Ionicons name="laptop-outline" size={38} color={colors.textMuted} />
-          <Text variant="titleSmall" style={styles.emptyTitle}>
+          <Ionicons name="laptop-outline" size={38} color={dk.muted ? '#94A3B8' : colors.textMuted} />
+          <Text variant="titleSmall" style={[styles.emptyTitle, dk.text]}>
             No Assets Assigned
           </Text>
-          <Text style={styles.mutedText}>
+          <Text style={[styles.mutedText, dk.muted]}>
             Your assigned company assets will appear here once issued by IT/Admin.
           </Text>
         </Card>
@@ -125,23 +127,23 @@ export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
                 setSelected(asset);
               }}
             >
-              <Surface elevation={1} style={styles.card}>
+              <Surface elevation={1} style={[styles.card, dk.card]}>
                 <View style={styles.rowBetween}>
                   <View style={styles.titleRow}>
-                    <View style={styles.iconBox}>
-                      <Ionicons name="laptop-outline" size={20} color={colors.primary} />
+                    <View style={[styles.iconBox, dk.soft]}>
+                      <Ionicons name="laptop-outline" size={20} color={dk.primary ? '#93C5FD' : colors.primary} />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text variant="titleSmall" style={styles.title}>
+                      <Text variant="titleSmall" style={[styles.title, dk.text]}>
                         {name}
                       </Text>
-                      <Text variant="bodySmall" style={styles.meta}>
+                      <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                         {[asset.category, asset.model].filter(Boolean).join(' • ') || 'Company Asset'}
                       </Text>
                     </View>
                   </View>
                   {asset.status ? (
-                    <Chip compact style={styles.chip} textStyle={styles.chipText}>
+                    <Chip compact style={[styles.chip, dk.soft]} textStyle={[styles.chipText, dk.primary]}>
                       {asset.status}
                     </Chip>
                   ) : null}
@@ -149,17 +151,17 @@ export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
 
                 <View style={styles.metaRow}>
                   {asset.serialNumber ? (
-                    <Text variant="bodySmall" style={styles.meta}>
+                    <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                       S/N: {asset.serialNumber}
                     </Text>
                   ) : null}
                   {asset.condition ? (
-                    <Text variant="bodySmall" style={styles.meta}>
+                    <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                       • Condition: {asset.condition}
                     </Text>
                   ) : null}
                   {asset.assignedDate ? (
-                    <Text variant="bodySmall" style={styles.meta}>
+                    <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                       • Assigned: {asset.assignedDate}
                     </Text>
                   ) : null}
@@ -174,24 +176,24 @@ export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
         <Dialog
           visible={Boolean(selected)}
           onDismiss={() => setSelected(null)}
-          style={{ borderRadius: radius.lg, backgroundColor: '#FFFFFF' }}
+          style={{ borderRadius: radius.lg, backgroundColor: dk.soft ? '#0F172A' : '#FFFFFF' }}
         >
-          <Dialog.Title style={{ fontWeight: '700', color: colors.text }}>
+          <Dialog.Title style={[{ fontWeight: '700', color: colors.text }, dk.text]}>
             {selected?.assetName || selected?.name || 'Asset Details'}
           </Dialog.Title>
           <Dialog.Content style={{ gap: 8 }}>
             {selected?.serialNumber ? (
-              <Text variant="bodySmall" style={styles.meta}>
+              <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                 Serial Number: {selected.serialNumber}
               </Text>
             ) : null}
             {selected?.condition ? (
-              <Text variant="bodySmall" style={styles.meta}>
+              <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                 Condition: {selected.condition}
               </Text>
             ) : null}
             {selected?.assignedDate ? (
-              <Text variant="bodySmall" style={styles.meta}>
+              <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                 Assigned Date: {selected.assignedDate}
               </Text>
             ) : null}
@@ -201,10 +203,11 @@ export default function MyAssetsScreen({ onBack }: { onBack?: () => void }) {
               label="Issue / Request Note"
               value={actionNote}
               onChangeText={setActionNote}
-              style={{ backgroundColor: '#FFFFFF', marginTop: 6 }}
+              style={{ backgroundColor: dk.input ? '#0F172A' : '#FFFFFF', marginTop: 6 }}
+              outlineStyle={{ borderColor: dk.soft ? '#334155' : undefined }}
             />
             {actionDone ? (
-              <Text variant="bodySmall" style={{ color: '#059669', fontWeight: '600' }}>
+              <Text variant="bodySmall" style={{ color: dk.success ? '#6EE7B7' : '#059669', fontWeight: '600' }}>
                 {actionDone}
               </Text>
             ) : null}

@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 interface Announcement {
@@ -50,6 +51,7 @@ const FALLBACK_NOTICES: Announcement[] = [
 ];
 
 export default function AnnouncementsScreen({ onBack }: { onBack?: () => void }) {
+  const dk = useDarkOverrides();
   const [notices, setNotices] = useState<Announcement[]>(FALLBACK_NOTICES);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
@@ -105,8 +107,8 @@ export default function AnnouncementsScreen({ onBack }: { onBack?: () => void })
         placeholder="Search announcements..."
         value={search}
         onChangeText={setSearch}
-        style={styles.search}
-        inputStyle={styles.searchInput}
+        style={[styles.search, dk.input]}
+        inputStyle={[styles.searchInput, dk.text]}
       />
 
       <SegmentedButtons
@@ -126,7 +128,7 @@ export default function AnnouncementsScreen({ onBack }: { onBack?: () => void })
         </View>
       ) : filtered.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Text variant="titleSmall" style={styles.title}>
+          <Text variant="titleSmall" style={[styles.title, dk.text]}>
             No announcements found
           </Text>
         </Card>
@@ -135,24 +137,24 @@ export default function AnnouncementsScreen({ onBack }: { onBack?: () => void })
           <Card key={n.id} style={styles.card}>
             <View style={styles.row}>
               <View style={styles.chips}>
-                <Chip compact style={styles.chip} textStyle={styles.chipText}>
+                <Chip compact style={[styles.chip, dk.soft]} textStyle={[styles.chipText, dk.primary]}>
                   {n.category}
                 </Chip>
                 {n.priority === 'High' ? (
-                  <Chip compact style={styles.highChip} textStyle={styles.highText}>
+                  <Chip compact style={[styles.highChip, dk.soft]} textStyle={[styles.highText, dk.danger]}>
                     High Priority
                   </Chip>
                 ) : null}
               </View>
-              <Text variant="labelSmall" style={styles.date}>
+              <Text variant="labelSmall" style={[styles.date, dk.muted]}>
                 {n.isPinned ? '📌 Pinned • ' : ''}
                 {n.publishDate}
               </Text>
             </View>
-            <Text variant="titleMedium" style={styles.title}>
+            <Text variant="titleMedium" style={[styles.title, dk.text]}>
               {n.title}
             </Text>
-            <Text variant="bodySmall" style={styles.body}>
+            <Text variant="bodySmall" style={[styles.body, dk.muted]}>
               {n.body}
             </Text>
           </Card>

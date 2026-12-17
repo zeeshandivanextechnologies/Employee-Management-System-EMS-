@@ -1,8 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, SafeAreaView, StyleSheet, View } from 'react-native';
+import { Platform, SafeAreaView, StatusBar, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Button, Surface, Text } from 'react-native-paper';
-import { colors, radius } from '../../theme/tokens';
+import { ActivityIndicator, Button, Text } from 'react-native-paper';
 import { apiClient } from '../../config/api';
 
 export default function LogoutScreen({ onNavigate }: { onBack?: () => void; onNavigate?: (s: string) => void }) {
@@ -12,93 +11,88 @@ export default function LogoutScreen({ onNavigate }: { onBack?: () => void; onNa
     const empCode = (globalThis as any).__emsEmployeeCode || '';
     (globalThis as any).__emsEmployeeCode = undefined;
     (globalThis as any).__emsResetEmail = undefined;
+    try {
+      if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
+        localStorage.removeItem('ems_employee_code');
+      }
+    } catch {
+      // ignore
+    }
 
     apiClient
       .post('/auth/logout', { employeeCode: empCode })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoggingOut(false));
   }, []);
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.ringLarge} />
-      <View style={styles.ringSmall} />
-
       <View style={styles.container}>
-        <Surface elevation={2} style={styles.card}>
-          <View style={styles.iconRing}>
+        <View style={styles.card}>
+          <View style={styles.iconWrap}>
             {loggingOut ? (
-              <ActivityIndicator size="small" color={colors.danger} />
+              <ActivityIndicator size="small" color="#DC2626" />
             ) : (
-              <Ionicons name="log-out-outline" size={32} color={colors.danger} />
+              <Ionicons name="log-out-outline" size={36} color="#DC2626" />
             )}
           </View>
-          <Text variant="headlineSmall" style={styles.title}>
-            {loggingOut ? 'Signing Out...' : 'Signed Out'}
-          </Text>
-          <Text variant="bodyMedium" style={styles.subtitle}>
+          <Text style={styles.title}>{loggingOut ? 'Signing you out…' : 'Signed out'}</Text>
+          <Text style={styles.subtitle}>
             {loggingOut
-              ? 'Clearing your active session...'
-              : 'You have been safely logged out of your EMS Employee Workspace.'}
+              ? 'Please wait while we clear your session.'
+              : 'You’ve been logged out safely. Sign in again to continue.'}
           </Text>
           <Button
             mode="contained"
             disabled={loggingOut}
             onPress={() => onNavigate?.('Login')}
+            buttonColor="#2563EB"
             style={styles.btn}
             contentStyle={styles.btnContent}
             labelStyle={styles.btnLabel}
           >
-            Sign In Again
+            Sign in again
           </Button>
-        </Surface>
+        </View>
+        <Text style={styles.footerNote}>EMS Employee Workspace</Text>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center', padding: 20, overflow: 'hidden' },
-  ringLarge: {
-    position: 'absolute',
-    top: -120,
-    right: -100,
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-    backgroundColor: colors.primaryLight,
-    opacity: 0.75,
+  safe: {
+    flex: 1,
+    backgroundColor: '#F1F5F9',
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0,
   },
-  ringSmall: {
-    position: 'absolute',
-    bottom: -90,
-    left: -90,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: '#E0F2FE',
-    opacity: 0.65,
-  },
-  container: { width: '100%' },
+  container: { flex: 1, justifyContent: 'center', padding: 24 },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: 26,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 28,
     alignItems: 'center',
-    gap: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 6,
   },
-  iconRing: {
-    width: 68,
-    height: 68,
-    borderRadius: 22,
-    backgroundColor: colors.dangerLight,
+  iconWrap: {
+    width: 72,
+    height: 72,
+    borderRadius: 20,
+    backgroundColor: '#FEF2F2',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: 20,
   },
-  title: { fontWeight: '900', color: colors.navy },
-  subtitle: { color: colors.textSecondary, textAlign: 'center', marginBottom: 6 },
-  btn: { width: '100%', borderRadius: radius.md },
-  btnContent: { height: 50 },
-  btnLabel: { fontSize: 15, fontWeight: '800' },
+  title: { fontSize: 24, fontWeight: '900', color: '#0F172A', letterSpacing: -0.5, textAlign: 'center' },
+  subtitle: { fontSize: 15, lineHeight: 24, color: '#64748B', textAlign: 'center', marginTop: 10, marginBottom: 24 },
+  btn: { width: '100%', borderRadius: 14 },
+  btnContent: { height: 52 },
+  btnLabel: { fontSize: 16, fontWeight: '800' },
+  footerNote: { textAlign: 'center', marginTop: 24, fontSize: 12, color: '#94A3B8', fontWeight: '500' },
 });

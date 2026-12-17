@@ -135,19 +135,152 @@ router.get('/verify/:token', async (req: Request, res: Response) => {
     );
     const emp = empRes.rows[0] || {};
     const isValid = card.card_status === 'Active' && (!card.valid_until || new Date(card.valid_until) >= new Date());
+    const payload = {
+      cardNumber: card.card_number,
+      cardStatus: card.card_status,
+      validUntil: card.valid_until,
+      employeeCode: emp.employee_code || card.employee_id,
+      fullName: emp.full_name || emp.profile_data?.fullName || card.employee_id,
+      department: emp.department || '—',
+      designation: emp.designation || 'Employee',
+      location: emp.profile_data?.branch || card.location || 'Head Office',
+    };
+
+    const wantsHtml = req.query.format !== 'json';
+    if (wantsHtml) {
+      const photo = emp.profile_photo || emp.avatar || emp.profile_data?.profilePhoto || '';
+      const initials = String(payload.fullName)
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((s: string) => s[0]?.toUpperCase() || '')
+        .join('') || 'EM';
+      const joiningDate = emp.joining_date ? String(emp.joining_date).slice(0, 10) : emp.profile_data?.joiningDate || '—';
+      const bloodGroup = card.blood_group || emp.profile_data?.bloodGroup || '—';
+      const workShift = emp.profile_data?.workShift || 'General';
+      const reportingManager = emp.profile_data?.reportingManager || '—';
+      const email = emp.profile_data?.email || '—';
+      const mobile = emp.profile_data?.mobile || emp.profile_data?.phone || '—';
+      const empType = emp.profile_data?.employeeType || 'Full-Time';
+      const emergencyContact = card.emergency_contact || emp.profile_data?.emergencyContact || '—';
+      const validUntilStr = payload.validUntil ? String(payload.validUntil).slice(0, 10) : '—';
+      const badgeBg = isValid ? '#DCFCE7' : '#FEE2E2';
+      const badgeColor = isValid ? '#166534' : '#991B1B';
+      const badgeText = isValid ? 'VERIFIED ACTIVE ID' : 'INACTIVE / EXPIRED ID';
+      res.removeHeader('Content-Security-Policy');
+      return res.status(200).send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital ID - ${payload.fullName}</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+    body { min-height: 100vh; background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .card { width: 100%; max-width: 380px; background: #FFFFFF; border-radius: 22px; overflow: hidden; box-shadow: 0 24px 48px rgba(0,0,0,0.35); border: 1.5px solid #CBD5E1; }
+    .header { background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%); padding: 24px 20px 44px; text-align: center; color: #FFFFFF; position: relative; }
+    .org { font-size: 12px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; opacity: 0.85; }
+    .badge { display: inline-block; margin-top: 10px; padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: 0.6px; background: ${badgeBg}; color: ${badgeColor}; }
+    .avatar-wrap { margin: -36px auto 12px; width: 84px; height: 84px; border-radius: 42px; border: 4px solid #FFFFFF; background: #EEF2FF; display: flex; align-items: center; justify-content: center; overflow: hidden; box-shadow: 0 8px 20px rgba(0,0,0,0.15); position: relative; z-index: 2; }
+    .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+    .initials { font-size: 28px; font-weight: 800; color: #4F46E5; }
+    .body { padding: 0 22px 24px; text-align: center; }
+    .name { font-size: 21px; font-weight: 800; color: #0F172A; }
+    .role { font-size: 14px; color: #64748B; margin-top: 4px; font-weight: 500; }
+    .code { display: inline-block; margin-top: 8px; padding: 4px 10px; border-radius: 8px; background: #F1F5F9; color: #334155; font-size: 12px; font-weight: 700; }
+    .grid { margin-top: 20px; border-top: 1px solid #E2E8F0; padding-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; text-align: left; }
+    .item-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #94A3B8; font-weight: 700; }
+    .item-val { font-size: 13px; color: #1E293B; font-weight: 700; margin-top: 3px; word-break: break-word; }
+    .footer { background: #F8FAFC; padding: 12px 20px; text-align: center; font-size: 11px; color: #64748B; border-top: 1px solid #E2E8F0; }
+    .actions { padding: 14px 20px 18px; background: #F8FAFC; text-align: center; }
+    .pdf-btn { width: 100%; padding: 12px 16px; border: none; border-radius: 12px; background: linear-gradient(135deg, #4F46E5 0%, #7C3AED 100%); color: #FFFFFF; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgba(79,70,229,0.28); }
+    .pdf-btn:active { transform: scale(0.98); }
+    @media print {
+      body { background: #FFFFFF !important; padding: 0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .card { box-shadow: none !important; border: 1px solid #E2E8F0; max-width: 100%; }
+      .actions { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="org">Employee Digital ID</div>
+      <div class="badge">${badgeText}</div>
+    </div>
+    <div class="avatar-wrap">
+      ${photo ? `<img src="${photo}" alt="${payload.fullName}" />` : `<div class="initials">${initials}</div>`}
+    </div>
+    <div class="body">
+      <div class="name">${payload.fullName}</div>
+      <div class="role">${payload.designation}</div>
+      <div class="code">${payload.employeeCode}</div>
+      <div class="grid">
+        <div><div class="item-label">Card Number</div><div class="item-val">${payload.cardNumber || '—'}</div></div>
+        <div><div class="item-label">Status</div><div class="item-val">${payload.cardStatus || '—'}</div></div>
+        <div><div class="item-label">Department</div><div class="item-val">${payload.department}</div></div>
+        <div><div class="item-label">Location</div><div class="item-val">${payload.location}</div></div>
+        <div><div class="item-label">Employment Type</div><div class="item-val">${empType}</div></div>
+        <div><div class="item-label">Work Shift</div><div class="item-val">${workShift}</div></div>
+        <div><div class="item-label">Joining Date</div><div class="item-val">${joiningDate}</div></div>
+        <div><div class="item-label">Valid Until</div><div class="item-val">${validUntilStr}</div></div>
+        <div><div class="item-label">Blood Group</div><div class="item-val">${bloodGroup}</div></div>
+        <div><div class="item-label">Reporting Manager</div><div class="item-val">${reportingManager}</div></div>
+        <div><div class="item-label">Phone</div><div class="item-val">${mobile}</div></div>
+        <div><div class="item-label">Emergency Contact</div><div class="item-val">${emergencyContact}</div></div>
+        <div style="grid-column: 1 / -1;"><div class="item-label">Email</div><div class="item-val">${email}</div></div>
+      </div>
+    </div>
+    <div class="footer">Verified via EMS Digital ID System</div>
+    <div class="actions">
+      <button class="pdf-btn" id="pdfBtn" onclick="downloadPdf()">Download / Save as PDF</button>
+    </div>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    async function downloadPdf() {
+      var btn = document.getElementById('pdfBtn');
+      var actions = document.querySelector('.actions');
+      var card = document.querySelector('.card');
+      if (!window.html2canvas || !window.jspdf) {
+        window.print();
+        return;
+      }
+      try {
+        btn.disabled = true;
+        btn.textContent = 'Generating PDF...';
+        actions.style.display = 'none';
+        var canvas = await window.html2canvas(card, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+        var imgData = canvas.toDataURL('image/png');
+        var pdf = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        var pageWidth = pdf.internal.pageSize.getWidth();
+        var imgWidth = Math.min(120, pageWidth - 20);
+        var imgHeight = (canvas.height * imgWidth) / canvas.width;
+        var x = (pageWidth - imgWidth) / 2;
+        pdf.addImage(imgData, 'PNG', x, 15, imgWidth, imgHeight);
+        pdf.save('${payload.employeeCode}_Digital_ID.pdf');
+        try {
+          var blobUrl = pdf.output('bloburl');
+          if (blobUrl) window.open(blobUrl, '_blank');
+        } catch (_) {}
+      } catch (e) {
+        window.print();
+      } finally {
+        actions.style.display = 'block';
+        btn.disabled = false;
+        btn.textContent = 'Download / Save as PDF';
+      }
+    }
+  </script>
+</body>
+</html>`);
+    }
+
     res.json({
       success: true,
       valid: isValid,
-      data: {
-        cardNumber: card.card_number,
-        cardStatus: card.card_status,
-        validUntil: card.valid_until,
-        employeeCode: emp.employee_code || card.employee_id,
-        fullName: emp.full_name || emp.profile_data?.fullName || card.employee_id,
-        department: emp.department || '—',
-        designation: emp.designation || 'Employee',
-        location: emp.profile_data?.branch || card.location || 'Head Office',
-      },
+      data: payload,
     });
   } catch (err: any) {
     res.status(500).json({ success: false, valid: false, message: err?.message || 'Verification failed' });

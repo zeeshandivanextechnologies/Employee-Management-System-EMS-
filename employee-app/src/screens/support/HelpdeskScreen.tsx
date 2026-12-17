@@ -4,7 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-import { apiClient } from '../../config/api';
+import { useDarkOverrides } from '../../theme/darkStyles';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface TicketItem {
   id: string;
@@ -22,6 +23,7 @@ export default function HelpdeskScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
+  const dk = useDarkOverrides();
   const [tickets, setTickets] = useState<TicketItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,8 @@ export default function HelpdeskScreen({
       try {
         setLoading(true);
         setError(null);
-        const res = await apiClient.get('/support/tickets');
+        const empCode = getEmployeeCode();
+        const res = await apiClient.get(`/support/tickets?employeeCode=${encodeURIComponent(empCode)}`);
         const json = res.data;
         const list: TicketItem[] = Array.isArray(json?.tickets)
           ? json.tickets
@@ -69,37 +72,37 @@ export default function HelpdeskScreen({
 
       {loading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading tickets...</Text>
+          <ActivityIndicator size="large" color={dk.primary ? '#93C5FD' : colors.primary} />
+          <Text style={[styles.mutedText, dk.muted]}>Loading tickets...</Text>
         </View>
       ) : error ? (
         <Card style={styles.emptyCard}>
-          <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Ionicons name="alert-circle-outline" size={32} color={dk.danger ? '#FCA5A5' : colors.danger} />
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : tickets.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Ionicons name="headset-outline" size={36} color={colors.textMuted} />
-          <Text style={styles.mutedText}>No support tickets raised yet.</Text>
+          <Ionicons name="headset-outline" size={36} color={dk.muted ? '#94A3B8' : colors.textMuted} />
+          <Text style={[styles.mutedText, dk.muted]}>No support tickets raised yet.</Text>
         </Card>
       ) : (
         tickets.map((t, index) => (
           <Card key={t.id || index} style={styles.card}>
             <View style={styles.rowBetween}>
-              <Text variant="labelSmall" style={styles.ticketId}>
+              <Text variant="labelSmall" style={[styles.ticketId, dk.primary]}>
                 {t.id}
               </Text>
               {t.status ? (
-                <Chip compact style={styles.chip} textStyle={styles.chipText}>
+                <Chip compact style={[styles.chip, dk.soft]} textStyle={[styles.chipText, dk.primary]}>
                   {t.status}
                 </Chip>
               ) : null}
             </View>
-            <Text variant="titleSmall" style={styles.title}>
+            <Text variant="titleSmall" style={[styles.title, dk.text]}>
               {t.subject || t.title || 'Support Ticket'}
             </Text>
             {t.category ? (
-              <Text variant="bodySmall" style={styles.meta}>
+              <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                 Category: {t.category}
               </Text>
             ) : null}

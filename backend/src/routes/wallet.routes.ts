@@ -151,4 +151,21 @@ router.post('/claims', async (req: Request, res: Response) => {
   }
 });
 
+router.patch('/claims/:id/cancel', async (req: Request, res: Response) => {
+  try {
+    await ensureWalletTables();
+    const id = Number(req.params.id);
+    const r = await query(
+      `UPDATE expense_claims SET status = 'Cancelled' WHERE id = $1 AND status IN ('Submitted', 'Pending', 'Draft') RETURNING *`,
+      [id]
+    );
+    if (!r.rows.length) {
+      return res.status(400).json({ success: false, message: 'Claim cannot be cancelled' });
+    }
+    res.json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err?.message || 'Failed to cancel claim' });
+  }
+});
+
 export default router;

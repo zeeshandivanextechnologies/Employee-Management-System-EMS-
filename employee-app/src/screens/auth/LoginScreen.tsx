@@ -1,16 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import {
+  KeyboardAvoidingView,
   Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, HelperText, Surface, Text, TextInput } from 'react-native-paper';
-import { colors, radius } from '../../theme/tokens';
+import { Button, Text, TextInput } from 'react-native-paper';
 import { apiClient } from '../../config/api';
 
 export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) => void }) {
@@ -37,7 +38,7 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
           setBiometricEnabled(true);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, []);
 
   const handleBiometricLogin = async () => {
@@ -89,7 +90,15 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
       if (!data?.success) {
         throw new Error(data?.message || 'Invalid work email or password');
       }
-      (globalThis as any).__emsEmployeeCode = data.user?.employeeCode || 'EMP001';
+      const code = data.user?.employeeCode || 'EMP001';
+      (globalThis as any).__emsEmployeeCode = code;
+      try {
+        if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
+          localStorage.setItem('ems_employee_code', code);
+        }
+      } catch {
+        // ignore
+      }
       onNavigate?.('Home Dashboard');
     } catch (err: any) {
       setError(
@@ -105,106 +114,133 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.ringLarge} />
-      <View style={styles.ringSmall} />
-
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        <View style={styles.content}>
-          {/* Brand Header */}
+      <KeyboardAvoidingView
+        style={styles.keyboardAvoid}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      >
+        <ScrollView
+          contentContainerStyle={styles.container}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        >
+          {/* Hero header */}
           <View style={styles.hero}>
-            <View style={styles.logoShadow}>
-              <View style={styles.logoBox}>
-                <Ionicons name="layers" size={28} color={colors.white} />
+            <View style={styles.heroTopRow}>
+              <View style={styles.logoPill}>
+                <Ionicons name="layers" size={20} color="#FFFFFF" />
+                <Text style={styles.logoPillText}>EMS</Text>
               </View>
             </View>
-            <Text variant="headlineMedium" style={styles.title}>
-              Welcome back
-            </Text>
-            <Text variant="bodyMedium" style={styles.subtitle}>
-              Sign in to your EMS Employee Workspace
-            </Text>
+            <View style={styles.heroContent}>
+              <Text style={styles.heroTitle}>Sign in to{'\n'}your workspace</Text>
+              <Text style={styles.heroSub}>Attendance, payslips, tasks & approvals — all in one place.</Text>
+            </View>
+            <View style={styles.heroArt}>
+              <View style={[styles.heroCircle, styles.heroCircleLg]} />
+              <View style={[styles.heroCircle, styles.heroCircleSm]} />
+            </View>
           </View>
 
-          {/* Login Card */}
-          <Surface elevation={2} style={styles.formCard}>
-            <TextInput
-              mode="outlined"
-              label="Work Email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="name@company.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              outlineStyle={styles.inputOutline}
-              left={<TextInput.Icon icon="email-outline" color={colors.textSecondary} />}
-              style={styles.input}
-            />
+          {/* Form card */}
+          <View style={styles.formWrap}>
+            <View style={styles.formCard}>
+              <Text style={styles.formTitle}>Welcome back</Text>
+              <Text style={styles.formHint}>Enter your work credentials to continue</Text>
 
-            <TextInput
-              mode="outlined"
-              label="Password"
-              value={password}
-              onChangeText={setPassword}
-              placeholder="Enter your password"
-              secureTextEntry={!showPassword}
-              outlineStyle={styles.inputOutline}
-              left={<TextInput.Icon icon="lock-outline" color={colors.textSecondary} />}
-              right={
-                <TextInput.Icon
-                  icon={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  color={colors.textSecondary}
-                  onPress={() => setShowPassword((p) => !p)}
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Work email</Text>
+                <TextInput
+                  mode="outlined"
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="name@company.com"
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  returnKeyType="next"
+                  outlineColor="#E2E8F0"
+                  activeOutlineColor="#2563EB"
+                  style={styles.input}
+                  contentStyle={styles.inputContent}
+                  left={<TextInput.Icon icon="email-outline" color="#64748B" />}
                 />
-              }
-              style={styles.input}
-            />
+              </View>
 
-            {error ? (
-              <HelperText type="error" visible={Boolean(error)} style={styles.errorText}>
-                {error}
-              </HelperText>
-            ) : null}
+              <View style={styles.inputGroup}>
+                <Text style={styles.inputLabel}>Password</Text>
+                <TextInput
+                  mode="outlined"
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Enter your password"
+                  placeholderTextColor="#94A3B8"
+                  secureTextEntry={!showPassword}
+                  returnKeyType="go"
+                  onSubmitEditing={handleLogin}
+                  outlineColor="#E2E8F0"
+                  activeOutlineColor="#2563EB"
+                  style={styles.input}
+                  contentStyle={styles.inputContent}
+                  left={<TextInput.Icon icon="lock-outline" color="#64748B" />}
+                  right={
+                    <TextInput.Icon
+                      icon={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                      color="#64748B"
+                      onPress={() => setShowPassword((p) => !p)}
+                    />
+                  }
+                />
+              </View>
 
-            <TouchableOpacity
-              onPress={() => onNavigate?.('Forgot Password')}
-              style={styles.forgotBtn}
-            >
-              <Text style={styles.forgotText}>Forgot Password?</Text>
-            </TouchableOpacity>
-
-            <Button
-              mode="contained"
-              onPress={handleLogin}
-              loading={loading}
-              disabled={loading}
-              style={styles.signInBtn}
-              contentStyle={styles.signInContent}
-              labelStyle={styles.signInLabel}
-            >
-              {loading ? 'Signing In...' : 'Sign In'}
-            </Button>
-
-            {biometricEnabled ? (
-              <Button
-                mode="outlined"
-                icon="fingerprint"
-                onPress={handleBiometricLogin}
-                style={{ borderRadius: radius.md, marginTop: 4 }}
+              <TouchableOpacity
+                onPress={() => onNavigate?.('Forgot Password')}
+                style={styles.forgotRow}
+                activeOpacity={0.7}
               >
-                Login with Fingerprint / Face ID
-              </Button>
-            ) : null}
-          </Surface>
+                <Text style={styles.forgotText}>Forgot password?</Text>
+              </TouchableOpacity>
 
-          {/* Footer */}
-          <View style={styles.footer}>
-            <Ionicons name="shield-checkmark-outline" size={14} color={colors.textMuted} />
-            <Text variant="labelSmall" style={styles.footerText}>
-              Protected by Enterprise SSO &amp; Encryption
+              {error ? (
+                <View style={styles.errorBox}>
+                  <Ionicons name="alert-circle" size={18} color="#DC2626" />
+                  <Text style={styles.errorText}>{error}</Text>
+                </View>
+              ) : null}
+
+              <Button
+                mode="contained"
+                onPress={handleLogin}
+                loading={loading}
+                disabled={loading}
+                buttonColor="#2563EB"
+                style={styles.signInBtn}
+                contentStyle={styles.signInBtnContent}
+                labelStyle={styles.signInBtnLabel}
+              >
+                {loading ? 'Signing in…' : 'Sign in'}
+              </Button>
+
+              {biometricEnabled ? (
+                <TouchableOpacity
+                  onPress={handleBiometricLogin}
+                  style={styles.biometricBtn}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons name="finger-print-outline" size={22} color="#2563EB" />
+                  <Text style={styles.biometricText}>Use fingerprint or face ID</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            <Text style={styles.trustNote}>
+              <Ionicons name="shield-checkmark" size={14} color="#64748B" />  Secured by your organization
             </Text>
           </View>
-        </View>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -212,113 +248,93 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
 const styles = StyleSheet.create({
   safe: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: '#F1F5F9',
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0,
+  },
+  keyboardAvoid: { flex: 1 },
+  container: { flexGrow: 1, paddingBottom: 24 },
+  hero: {
+    backgroundColor: '#1E3A8A',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 56,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
     overflow: 'hidden',
   },
-  ringLarge: {
-    position: 'absolute',
-    top: -120,
-    right: -100,
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-    backgroundColor: colors.primaryLight,
-    opacity: 0.75,
-  },
-  ringSmall: {
-    position: 'absolute',
-    bottom: -90,
-    left: -90,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: '#E0F2FE',
-    opacity: 0.65,
-  },
-  container: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  content: {
-    gap: 22,
-  },
-  hero: {
+  heroTopRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 28 },
+  logoPill: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
-  logoShadow: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: colors.primaryLight,
-    padding: 5,
-    marginBottom: 8,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.2,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  logoBox: {
-    flex: 1,
-    borderRadius: 15,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  title: {
-    fontWeight: '900',
-    color: colors.navy,
-    letterSpacing: -0.5,
-  },
-  subtitle: {
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
+  logoPillText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
+  heroContent: { maxWidth: 320 },
+  heroTitle: { fontSize: 32, lineHeight: 40, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.8 },
+  heroSub: { fontSize: 15, lineHeight: 24, color: 'rgba(255,255,255,0.75)', marginTop: 12 },
+  heroArt: { position: 'absolute', right: -20, top: 20 },
+  heroCircle: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)' },
+  heroCircleLg: { width: 200, height: 200, right: 0, top: 10 },
+  heroCircleSm: { width: 120, height: 120, right: 80, top: 100 },
+  formWrap: { paddingHorizontal: 20, marginTop: -28 },
   formCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.xl,
-    padding: 22,
-    gap: 14,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 24,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.1,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
-  input: {
-    backgroundColor: colors.surface,
+  formTitle: { fontSize: 22, fontWeight: '800', color: '#0F172A', letterSpacing: -0.4 },
+  formHint: { fontSize: 14, color: '#64748B', marginTop: 6, marginBottom: 24, lineHeight: 20 },
+  inputGroup: { marginBottom: 18 },
+  inputLabel: { fontSize: 13, fontWeight: '700', color: '#334155', marginBottom: 8 },
+  input: { backgroundColor: '#FFFFFF' },
+  inputContent: { minHeight: 52 },
+  forgotRow: { alignSelf: 'flex-end', marginBottom: 20 },
+  forgotText: { fontSize: 14, fontWeight: '700', color: '#2563EB' },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEF2F2',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
   },
-  inputOutline: {
-    borderRadius: radius.md,
-  },
-  errorText: {
-    paddingHorizontal: 0,
-  },
-  forgotBtn: {
-    alignSelf: 'flex-end',
-    paddingVertical: 2,
-  },
-  forgotText: {
-    color: colors.primary,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  signInBtn: {
-    borderRadius: radius.md,
-    marginTop: 4,
-  },
-  signInContent: {
-    height: 50,
-  },
-  signInLabel: {
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  footer: {
+  errorText: { flex: 1, color: '#B91C1C', fontSize: 14, lineHeight: 20 },
+  signInBtn: { borderRadius: 14 },
+  signInBtnContent: { height: 52 },
+  signInBtnLabel: { fontSize: 16, fontWeight: '800' },
+  biometricBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 10,
+    marginTop: 20,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#F8FAFC',
   },
-  footerText: {
-    color: colors.textMuted,
-    fontWeight: '600',
+  biometricText: { fontSize: 15, fontWeight: '600', color: '#334155' },
+  trustNote: {
+    textAlign: 'center',
+    marginTop: 24,
+    marginBottom: 32,
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '500',
   },
 });

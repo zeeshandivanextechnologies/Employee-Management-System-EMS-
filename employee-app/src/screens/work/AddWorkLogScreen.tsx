@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Switch, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 export default function AddWorkLogScreen({
@@ -14,6 +15,7 @@ export default function AddWorkLogScreen({
   employeeId?: string;
   employeeName?: string;
 }) {
+  const dk = useDarkOverrides();
   const [project, setProject] = useState('');
   const [task, setTask] = useState('');
   const [hours, setHours] = useState('');
@@ -60,8 +62,8 @@ export default function AddWorkLogScreen({
           label="Project"
           value={project}
           onChangeText={setProject}
-          outlineStyle={styles.outline}
-          style={styles.input}
+          outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+          style={[styles.input, dk.input]}
         />
         <TextInput
           mode="outlined"
@@ -69,8 +71,8 @@ export default function AddWorkLogScreen({
           value={task}
           onChangeText={setTask}
           placeholder="e.g., Upgraded Attendance & Work screens"
-          outlineStyle={styles.outline}
-          style={styles.input}
+          outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+          style={[styles.input, dk.input]}
         />
         <TextInput
           mode="outlined"
@@ -78,26 +80,26 @@ export default function AddWorkLogScreen({
           value={hours}
           onChangeText={setHours}
           keyboardType="decimal-pad"
-          outlineStyle={styles.outline}
-          style={styles.input}
+          outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+          style={[styles.input, dk.input]}
         />
 
         <View style={styles.switchRow}>
-          <Text variant="titleSmall" style={styles.switchLabel}>
+          <Text variant="titleSmall" style={[styles.switchLabel, dk.text]}>
             Billable Hours
           </Text>
           <Switch value={billable} onValueChange={setBillable} color={colors.primary} />
         </View>
 
         {error ? (
-          <View style={[styles.successBox, { backgroundColor: '#FEF2F2' }]}>
-            <Text style={[styles.successText, { color: '#DC2626' }]}>{error}</Text>
+          <View style={[styles.successBox, dk.soft && { backgroundColor: '#450A0A' }]}>
+            <Text style={[styles.successText, dk.danger]}>{error}</Text>
           </View>
         ) : null}
 
         {saved ? (
-          <View style={styles.successBox}>
-            <Text style={styles.successText}>✓ Work log added ({hours}h)</Text>
+          <View style={[styles.successBox, dk.soft && { backgroundColor: '#052E2B' }]}>
+            <Text style={[styles.successText, dk.success]}>✓ Work log added ({hours}h)</Text>
           </View>
         ) : null}
 

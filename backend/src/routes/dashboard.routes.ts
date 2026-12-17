@@ -1,4 +1,4 @@
-import { Router } from 'express';
+﻿import { Router } from 'express';
 import { pool } from '../config/db';
 
 const router = Router();
@@ -11,6 +11,67 @@ async function safeQuery(sql: string, params: any[] = []) {
     return [];
   }
 }
+
+// GET /api/v1/dashboard/hr-layout
+router.get('/hr-layout', async (_req, res) => {
+  try {
+    // Pull display name/email from account settings when available, but never fail layout.
+    const accountRows = await safeQuery(`SELECT full_name, email, avatar_url, designation, department FROM account_settings WHERE id = 1 LIMIT 1`);
+    const account = accountRows[0] || {};
+
+    res.json({
+      success: true,
+      data: {
+        brand: {
+          shortName: 'EM',
+          name: 'EMS People',
+          panelLabel: 'HR Panel',
+        },
+        headerTitle: 'Human Resources & People Operations',
+        defaultAccount: {
+          fullName: account.full_name || 'HR Manager',
+          email: account.email || 'hr@company.com',
+          avatarUrl: account.avatar_url || '',
+          designation: account.designation || 'HR Manager',
+        },
+        navItems: [
+          { label: 'Dashboard', path: '/', icon: 'LayoutDashboard' },
+          { label: 'Add Employee', path: '/add-employee', icon: 'UserPlus' },
+          { label: 'Employee List', path: '/employees', icon: 'Users' },
+          { label: 'Recruitment', path: '/recruitment', icon: 'Briefcase' },
+          { label: 'Candidates', path: '/candidates', icon: 'UserSearch' },
+          { label: 'Interviews', path: '/interviews', icon: 'CalendarClock' },
+          { label: 'Onboarding', path: '/onboarding', icon: 'ClipboardCheck' },
+          { label: 'Employee Documents', path: '/documents', icon: 'FolderOpen' },
+          { label: 'Attendance', path: '/attendance', icon: 'Clock' },
+          { label: 'Attendance Corrections', path: '/attendance-corrections', icon: 'FileWarning' },
+          { label: 'Leave Requests', path: '/leave-requests', icon: 'CalendarDays' },
+          { label: 'Leave Policies', path: '/leave-policies', icon: 'ShieldCheck' },
+          { label: 'Shift Management', path: '/shifts', icon: 'Clock4' },
+          { label: 'Holiday Calendar', path: '/holidays', icon: 'Calendar' },
+          { label: 'Payroll Preparation', path: '/payroll-prep', icon: 'Wallet' },
+          { label: 'Performance Reviews', path: '/performance', icon: 'Award' },
+          { label: 'Appraisals', path: '/appraisals', icon: 'TrendingUp' },
+          { label: 'Training', path: '/training', icon: 'GraduationCap' },
+          { label: 'Tasks', path: '/tasks', icon: 'CheckSquare' },
+          { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
+          { label: 'Salary', path: '/salary', icon: 'Wallet' },
+          { label: 'Announcements', path: '/announcements', icon: 'Megaphone' },
+          { label: 'Meetings', path: '/meetings', icon: 'Video' },
+          { label: 'Helpdesk', path: '/helpdesk', icon: 'ShieldCheck' },
+          { label: 'Assets', path: '/assets', icon: 'FolderKanban' },
+          { label: 'Expenses', path: '/expenses', icon: 'Wallet' },
+          { label: 'Travel', path: '/travel', icon: 'CalendarDays' },
+          { label: 'Resignation Requests', path: '/resignations', icon: 'UserMinus' },
+          { label: 'Exit Management', path: '/exit-management', icon: 'DoorOpen' },
+          { label: 'HR Reports', path: '/reports', icon: 'BarChart3' },
+        ],
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to load HR layout' });
+  }
+});
 
 // GET /api/v1/dashboard/hr-summary
 router.get('/hr-summary', async (_req, res) => {
@@ -279,3 +340,5 @@ router.get('/employee-notifications', async (req, res) => {
 });
 
 export default router;
+
+

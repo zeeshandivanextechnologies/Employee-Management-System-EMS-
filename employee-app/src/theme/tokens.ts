@@ -6,10 +6,10 @@ export const colors = {
   surfaceAlt: '#F8FAFC',
   navy: '#0F172A',
   navyLight: '#1E293B',
-  primary: '#2563EB',
-  primaryDark: '#1D4ED8',
-  primaryLight: '#EFF6FF',
-  accent: '#0EA5E9',
+  primary: '#4F46E5',
+  primaryDark: '#4338CA',
+  primaryLight: '#EEF2FF',
+  accent: '#06B6D4',
   success: '#059669',
   successLight: '#ECFDF5',
   warning: '#D97706',
@@ -27,7 +27,7 @@ export const colors = {
 
 export const fonts = {
   sans: Platform.select({
-    web: '"Poppins", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    web: '"Poppins", "Inter", Roboto, sans-serif',
     default: 'Poppins',
   }),
 };

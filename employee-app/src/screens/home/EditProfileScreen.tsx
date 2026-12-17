@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ImageBackground, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { ActivityIndicator, Avatar, Button, Chip, HelperText, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useAppTheme } from '../../context/ThemeContext';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 type Perm = 'edit' | 'request' | 'none';
@@ -17,10 +18,12 @@ interface FieldSpec {
 }
 
 export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
+  const { isDark } = useAppTheme();
   const empCode = getEmployeeCode();
 
   const [fullName, setFullName] = useState('Employee');
   const [avatarUrl, setAvatarUrl] = useState('');
+  const [coverImage, setCoverImage] = useState('');
   const [form, setForm] = useState<Record<string, string>>({
     employeeCode: empCode,
     fullName: '',
@@ -72,6 +75,7 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
         const pd = u.profileData || {};
         setFullName(u.fullName || 'Employee');
         setAvatarUrl(u.avatarUrl || pd.avatarUrl || pd.profilePhoto || '');
+        setCoverImage(pd.coverImage || '');
         setForm({
           employeeCode: u.employeeCode || empCode,
           fullName: u.fullName || '',
@@ -107,7 +111,7 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
           portalAccess: u.status === 'Inactive' ? 'Disabled' : 'Enabled',
         });
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -163,6 +167,7 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
           previousCompany: form.previousCompany.trim(),
           bankName: form.bankName.trim(),
           ifscCode: form.ifscCode.trim(),
+          coverImage: coverImage.trim(),
         },
       });
       const data = res.data;
@@ -238,60 +243,105 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
   ];
 
   const badgeFor = (perm: Perm) => {
-    if (perm === 'edit') return { text: 'Editable', bg: colors.successLight, fg: colors.success };
-    if (perm === 'request') return { text: 'HR Approval', bg: colors.warningLight, fg: colors.warning };
-    return { text: 'Restricted', bg: colors.surfaceAlt, fg: colors.textMuted };
+    if (perm === 'edit') {
+      return { text: 'Editable', bg: isDark ? '#064E3B' : '#ECFDF5', fg: isDark ? '#6EE7B7' : '#059669' };
+    }
+    if (perm === 'request') {
+      return { text: 'HR Approval', bg: isDark ? '#78350F' : '#FFFBEB', fg: isDark ? '#FCD34D' : '#D97706' };
+    }
+    return { text: 'Restricted', bg: isDark ? '#1E293B' : '#F1F5F9', fg: isDark ? '#94A3B8' : '#64748B' };
   };
 
   return (
-    <ScreenShell title="Edit Profile" subtitle="Permitted fields are editable" onBack={onBack}>
+    <ScreenShell title="Edit Profile" subtitle="Only editable fields can be changed here" onBack={onBack}>
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={styles.loadingText}>Loading profile...</Text>
         </View>
       ) : (
         <>
-          <Card style={styles.avatarCard}>
-            <View style={styles.avatarWrap}>
-              {avatarUrl.trim() ? (
-                <Avatar.Image size={80} source={{ uri: avatarUrl.trim() }} />
-              ) : (
-                <Avatar.Text
-                  size={80}
-                  label={(fullName || 'EM').slice(0, 2).toUpperCase()}
-                  style={{ backgroundColor: colors.primary }}
-                />
-              )}
-              <TouchableOpacity
-                style={styles.pencilBtn}
-                onPress={handlePickAvatar}
-                activeOpacity={0.8}
-              >
-                <Ionicons name="pencil" size={14} color={colors.white} />
-              </TouchableOpacity>
+          {/* Profile hero card */}
+          <View style={[styles.profileCard, isDark && { backgroundColor: '#111827', borderColor: '#1E293B' }]}>
+            <ImageBackground
+              source={coverImage ? { uri: coverImage } : undefined}
+              style={styles.cover}
+              imageStyle={styles.coverImage}
+            >
+              {!coverImage ? <View style={styles.coverFallback} pointerEvents="none" /> : null}
+              <View style={styles.coverGlow} pointerEvents="none" />
+              <View style={styles.coverActions}>
+                <TouchableOpacity
+                  onPress={async () => {
+                    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+                    if (status !== 'granted') return;
+                    const result = await ImagePicker.launchImageLibraryAsync({
+                      mediaTypes: ['images'],
+                      allowsEditing: true,
+                      aspect: [16, 9],
+                      quality: 0.6,
+                      base64: true,
+                    });
+                    if (!result.canceled && result.assets?.[0]) {
+                      const a = result.assets[0];
+                      setCoverImage(a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri);
+                    }
+                  }}
+                  style={styles.coverBtn}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons name="camera-outline" size={16} color="#FFFFFF" />
+                  <Text style={styles.coverBtnText}>Cover</Text>
+                </TouchableOpacity>
+                {coverImage ? (
+                  <TouchableOpacity
+                    onPress={() => setCoverImage('')}
+                    style={[styles.coverBtn, styles.coverBtnDanger]}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons name="trash-outline" size={16} color="#FFFFFF" />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            </ImageBackground>
+            <View style={styles.avatarSection}>
+              <View style={styles.avatarWrap}>
+                {avatarUrl.trim() ? (
+                  <Avatar.Image size={88} source={{ uri: avatarUrl.trim() }} style={styles.avatar} />
+                ) : (
+                  <Avatar.Text
+                    size={88}
+                    label={(fullName || 'EM').slice(0, 2).toUpperCase()}
+                    style={styles.avatar}
+                    labelStyle={styles.avatarLabel}
+                  />
+                )}
+                <TouchableOpacity style={styles.pencilBtn} onPress={handlePickAvatar} activeOpacity={0.8}>
+                  <Ionicons name="pencil" size={14} color="#FFFFFF" />
+                </TouchableOpacity>
+              </View>
+              <Text style={[styles.profileName, isDark && { color: '#F8FAFC' }]}>{fullName || 'Employee'}</Text>
+              <Text style={styles.profileCode}>{form.employeeCode || empCode}</Text>
             </View>
-          </Card>
+          </View>
 
           {sections.map((sec) => (
-            <React.Fragment key={sec.title}>
-              <SectionTitle title={sec.title} />
-              <Card style={styles.card}>
-                {sec.fields.map((f) => {
+            <View key={sec.title} style={styles.sectionBlock}>
+              <View style={styles.sectionHead}>
+                <View style={styles.sectionBar} />
+                <Text style={[styles.sectionTitleText, isDark && { color: '#F8FAFC' }]}>{sec.title.replace(/^\d+\.\s*/, '')}</Text>
+              </View>
+              <View style={[styles.card, isDark && { backgroundColor: '#111827', borderColor: '#1E293B' }]}>
+                {sec.fields.map((f, idx) => {
                   const isEditable = f.perm === 'edit';
                   const badge = badgeFor(f.perm);
                   return (
-                    <View key={f.key} style={styles.fieldWrap}>
+                    <View key={f.key} style={[styles.fieldWrap, idx === sec.fields.length - 1 && styles.fieldWrapLast]}>
                       <View style={styles.fieldHead}>
-                        <Text variant="labelSmall" style={styles.fieldLabel}>
-                          {f.label}
-                        </Text>
-                        <Chip
-                          compact
-                          style={{ backgroundColor: badge.bg }}
-                          textStyle={{ fontSize: 10, fontWeight: '700', color: badge.fg }}
-                        >
-                          {badge.text}
-                        </Chip>
+                        <Text style={[styles.fieldLabel, isDark && { color: '#CBD5E1' }]}>{f.label}</Text>
+                        <View style={[styles.permChip, { backgroundColor: badge.bg }]}>
+                          <Text style={[styles.permChipText, { color: badge.fg }]}>{badge.text}</Text>
+                        </View>
                       </View>
                       <TextInput
                         mode="outlined"
@@ -301,24 +351,31 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
                         onChangeText={(val) => setForm({ ...form, [f.key]: val })}
                         keyboardType={f.keyboardType || 'default'}
                         outlineStyle={styles.outline}
-                        style={[styles.input, !isEditable && styles.disabledInput]}
+                        style={[
+                          styles.input,
+                          isDark && { backgroundColor: '#1E293B', borderColor: '#334155', color: '#F8FAFC' },
+                          !isEditable && styles.disabledInput,
+                          !isEditable && isDark && { backgroundColor: '#0F172A', color: '#94A3B8' },
+                        ]}
+                        textColor={isEditable ? '#0F172A' : '#64748B'}
                       />
                     </View>
                   );
                 })}
-              </Card>
-            </React.Fragment>
+              </View>
+            </View>
           ))}
 
           {error ? (
-            <HelperText type="error" visible={Boolean(error)} style={{ paddingHorizontal: 0 }}>
+            <HelperText type="error" visible={Boolean(error)} style={styles.helper}>
               {error}
             </HelperText>
           ) : null}
 
           {saved ? (
             <View style={styles.successBox}>
-              <Text style={styles.successText}>✓ Profile updated in database</Text>
+              <Ionicons name="checkmark-circle" size={20} color="#059669" />
+              <Text style={styles.successText}>Profile updated in database</Text>
             </View>
           ) : null}
 
@@ -327,11 +384,14 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
             onPress={handleSave}
             loading={saving}
             disabled={saving}
+            buttonColor="#2563EB"
             style={styles.btn}
             contentStyle={styles.btnContent}
+            labelStyle={styles.btnLabel}
           >
             {saving ? 'Saving...' : 'Save Changes'}
           </Button>
+          <View style={{ height: 24 }} />
         </>
       )}
     </ScreenShell>
@@ -339,32 +399,107 @@ export default function EditProfileScreen({ onBack }: { onBack?: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  center: { paddingVertical: 32, alignItems: 'center' },
-  avatarCard: { alignItems: 'center', gap: 10, paddingVertical: 18 },
+  center: { paddingVertical: 40, alignItems: 'center', gap: 10 },
+  loadingText: { color: '#64748B', fontSize: 13, fontWeight: '600' },
+  profileCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 5,
+    marginBottom: 8,
+  },
+  cover: {
+    width: '100%',
+    height: 120,
+    backgroundColor: '#1D4ED8',
+    justifyContent: 'flex-start',
+    alignItems: 'flex-end',
+    padding: 12,
+  },
+  coverImage: { opacity: 0.85, resizeMode: 'cover' },
+  coverFallback: { ...StyleSheet.absoluteFill, backgroundColor: '#1D4ED8' },
+  coverGlow: {
+    position: 'absolute',
+    top: -40,
+    right: -20,
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+  },
+  coverActions: { flexDirection: 'row', gap: 8, zIndex: 1 },
+  coverBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(15,23,42,0.55)',
+  },
+  coverBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
+  coverBtnDanger: { paddingHorizontal: 10, backgroundColor: 'rgba(220,38,38,0.8)' },
+  avatarSection: { alignItems: 'center', paddingBottom: 20, marginTop: -44 },
   avatarWrap: { position: 'relative' },
+  avatar: { backgroundColor: '#2563EB', borderWidth: 4, borderColor: '#FFFFFF' },
+  avatarLabel: { fontWeight: '800', color: '#FFFFFF' },
   pencilBtn: {
     position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.primary,
+    right: -2,
+    bottom: -2,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#2563EB',
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 10,
   },
-  card: { gap: 12 },
-  fieldWrap: { gap: 4 },
-  fieldHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  fieldLabel: { color: colors.textSecondary, fontWeight: '700' },
-  input: { backgroundColor: colors.surface, height: 42, fontSize: 14 },
-  disabledInput: { backgroundColor: colors.surfaceAlt },
-  outline: { borderRadius: radius.md },
-  successBox: { backgroundColor: colors.successLight, padding: 12, borderRadius: radius.md },
-  successText: { color: colors.success, fontWeight: '800', fontSize: 13 },
-  btn: { borderRadius: radius.md, marginTop: 4 },
-  btnContent: { height: 48 },
+  profileName: { marginTop: 12, fontSize: 20, fontWeight: '900', color: '#0F172A', letterSpacing: -0.4 },
+  profileCode: { marginTop: 4, fontSize: 13, fontWeight: '600', color: '#64748B' },
+  sectionBlock: { marginTop: 16 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10, paddingHorizontal: 2 },
+  sectionBar: { width: 4, height: 18, borderRadius: 2, backgroundColor: '#2563EB' },
+  sectionTitleText: { fontSize: 16, fontWeight: '800', color: '#0F172A', letterSpacing: -0.2 },
+  card: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    padding: 16,
+    gap: 0,
+  },
+  fieldWrap: { paddingBottom: 16, marginBottom: 16, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
+  fieldWrapLast: { paddingBottom: 0, marginBottom: 0, borderBottomWidth: 0 },
+  fieldHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
+  fieldLabel: { color: '#334155', fontWeight: '700', fontSize: 13 },
+  permChip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  permChipText: { fontSize: 10, fontWeight: '800' },
+  input: { backgroundColor: '#FFFFFF', height: 44, fontSize: 14 },
+  disabledInput: { backgroundColor: '#F8FAFC' },
+  outline: { borderRadius: 12, borderColor: '#E2E8F0' },
+  helper: { paddingHorizontal: 0 },
+  successBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#ECFDF5',
+    padding: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
+    marginTop: 8,
+  },
+  successText: { color: '#065F46', fontWeight: '800', fontSize: 13 },
+  btn: { borderRadius: 14, marginTop: 20 },
+  btnContent: { height: 52 },
+  btnLabel: { fontSize: 16, fontWeight: '800' },
 });

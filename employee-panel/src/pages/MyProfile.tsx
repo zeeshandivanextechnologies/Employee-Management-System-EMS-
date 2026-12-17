@@ -53,9 +53,8 @@ function DocBadge({ label, uploaded }: { label: string; uploaded?: boolean }) {
     <div className="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-0 text-sm">
       <span className="text-slate-600">{label}</span>
       <span
-        className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${
-          uploaded ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
-        }`}
+        className={`inline-flex px-2 py-0.5 rounded-full text-xs font-semibold ${uploaded ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+          }`}
       >
         {uploaded ? 'Uploaded' : 'Not Uploaded'}
       </span>
@@ -219,7 +218,10 @@ export default function MyProfile() {
       </div>
 
       {loading ? (
-        <div className="p-6 text-sm text-slate-500">Loading profile...</div>
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-12 flex flex-col items-center justify-center gap-3">
+          <div className="h-9 w-9 rounded-full border-[3px] border-indigo-100 border-t-indigo-600 animate-spin" />
+          <p className="text-sm font-medium text-slate-600">Loading profile...</p>
+        </div>
       ) : (
         <>
           {/* Profile Summary Banner */}
@@ -397,13 +399,12 @@ export default function MyProfile() {
                     <td className="py-3 px-4 text-slate-500">{r.hrRemarks || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          r.status === 'Approved'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'Rejected'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.status === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : r.status === 'Rejected'
                             ? 'bg-rose-50 text-rose-700'
                             : 'bg-amber-50 text-amber-700'
-                        }`}
+                          }`}
                       >
                         {r.status}
                       </span>

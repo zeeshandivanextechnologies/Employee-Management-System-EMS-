@@ -1,11 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Chip, Divider, Text } from 'react-native-paper';
+import { ActivityIndicator, Button, Chip, Divider, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors } from '../../theme/tokens';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
-export default function SalaryDetailsScreen({ onBack }: { onBack?: () => void }) {
+export default function SalaryDetailsScreen({
+  onBack,
+  onNavigate,
+}: {
+  onBack?: () => void;
+  onNavigate?: (s: string) => void;
+}) {
   const empCode = getEmployeeCode();
   const [salary, setSalary] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -97,6 +103,45 @@ export default function SalaryDetailsScreen({ onBack }: { onBack?: () => void })
           </Card>
         </>
       )}
+      {salary ? (
+        <Card style={{ padding: 14, gap: 8 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+            <Text variant="labelMedium" style={{ fontWeight: '700', color: colors.navy }}>
+              Earnings vs Deductions
+            </Text>
+            <Text variant="labelSmall" style={{ color: colors.textMuted, fontWeight: '600' }}>
+              Net Ratio
+            </Text>
+          </View>
+          {(() => {
+            const gross = Number(salary.grossSalary || salary.gross_salary || salary.basicSalary || 0);
+            const ded = Number(salary.totalDeductions || salary.deductions || 0);
+            const total = Math.max(1, gross + ded);
+            const earnPct = Math.round((gross / total) * 100);
+            const dedPct = 100 - earnPct;
+            return (
+              <>
+                <View style={{ flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', backgroundColor: '#E2E8F0' }}>
+                  <View style={{ width: `${earnPct}%`, backgroundColor: colors.success }} />
+                  <View style={{ width: `${dedPct}%`, backgroundColor: colors.danger }} />
+                </View>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                  <Text variant="labelSmall" style={{ color: colors.success, fontWeight: '700' }}>
+                    Earnings: {earnPct}%
+                  </Text>
+                  <Text variant="labelSmall" style={{ color: colors.danger, fontWeight: '700' }}>
+                    Deductions: {dedPct}%
+                  </Text>
+                </View>
+              </>
+            );
+          })()}
+        </Card>
+      ) : null}
+
+      <Button mode="outlined" icon="file-document-outline" onPress={() => onNavigate?.('My Documents')} style={{ borderRadius: 10 }}>
+        Form 16 & Tax Documents
+      </Button>
     </ScreenShell>
   );
 }

@@ -3,6 +3,7 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Button, Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 interface Meeting {
@@ -22,6 +23,7 @@ interface Meeting {
 }
 
 export default function MeetingsScreen({ onBack }: { onBack?: () => void }) {
+  const dk = useDarkOverrides();
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('upcoming');
@@ -53,10 +55,23 @@ export default function MeetingsScreen({ onBack }: { onBack?: () => void }) {
     });
   }, [meetings, tab]);
 
-  const handleJoin = (link: string) => {
-    if (link) {
-      Linking.openURL(link).catch(() => {});
+  const isExpired = (m: Meeting) => {
+    const st = String(m.status || '').toLowerCase();
+    if (st === 'completed' || st === 'cancelled') return true;
+    const dateStr = String(m.meetingDate || '').slice(0, 10);
+    if (!dateStr) return false;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    if (dateStr < todayStr) return true;
+    if (dateStr === todayStr && m.endTime) {
+      const end = new Date(`${dateStr}T${m.endTime}`);
+      if (!isNaN(end.getTime()) && new Date() > end) return true;
     }
+    return false;
+  };
+
+  const handleJoin = (m: Meeting) => {
+    if (isExpired(m) || !m.meetingLink) return;
+    Linking.openURL(m.meetingLink).catch(() => {});
   };
 
   return (
@@ -74,17 +89,17 @@ export default function MeetingsScreen({ onBack }: { onBack?: () => void }) {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text variant="bodySmall" style={styles.muted}>
+          <ActivityIndicator size="small" color={dk.primary ? '#93C5FD' : colors.primary} />
+          <Text variant="bodySmall" style={[styles.muted, dk.muted]}>
             Loading meetings...
           </Text>
         </View>
       ) : filtered.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Text variant="titleSmall" style={styles.title}>
+          <Text variant="titleSmall" style={[styles.title, dk.text]}>
             No meetings found
           </Text>
-          <Text variant="bodySmall" style={styles.muted}>
+          <Text variant="bodySmall" style={[styles.muted, dk.muted]}>
             Meetings scheduled by HR/Managers will appear here.
           </Text>
         </Card>
@@ -92,34 +107,38 @@ export default function MeetingsScreen({ onBack }: { onBack?: () => void }) {
         filtered.map((m) => (
           <Card key={m.id} style={styles.card}>
             <View style={styles.top}>
-              <Chip compact mode="flat" style={styles.chip} textStyle={styles.chipText}>
+              <Chip compact mode="flat" style={[styles.chip, dk.soft]} textStyle={[styles.chipText, dk.primary]}>
                 {m.location || m.meetingType}
               </Chip>
-              {m.meetingLink ? (
+              {m.meetingLink && !isExpired(m) ? (
                 <Button
                   mode="contained"
                   compact
-                  onPress={() => handleJoin(m.meetingLink)}
+                  onPress={() => handleJoin(m)}
                   style={styles.joinBtn}
                   labelStyle={styles.joinLabel}
                 >
                   Join
                 </Button>
+              ) : m.meetingLink && isExpired(m) ? (
+                <Chip compact mode="outlined" textStyle={[styles.statusText, dk.danger]}>
+                  Link Expired
+                </Chip>
               ) : (
-                <Chip compact mode="outlined" textStyle={styles.statusText}>
+                <Chip compact mode="outlined" textStyle={[styles.statusText, dk.muted]}>
                   {m.status}
                 </Chip>
               )}
             </View>
-            <Text variant="titleMedium" style={styles.title}>
+            <Text variant="titleMedium" style={[styles.title, dk.text]}>
               {m.title}
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
               {m.meetingDate} • {m.startTime}
               {m.endTime ? ` - ${m.endTime}` : ''} • Host: {m.organizerName}
             </Text>
             {m.agenda ? (
-              <Text variant="bodySmall" style={styles.agenda} numberOfLines={2}>
+              <Text variant="bodySmall" style={[styles.agenda, dk.muted]} numberOfLines={2}>
                 {m.agenda}
               </Text>
             ) : null}

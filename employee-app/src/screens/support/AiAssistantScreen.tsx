@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, IconButton, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { API_BASE as BASE_URL, getEmployeeCode } from '../../config/api';
 
 const QUICK_SUGGESTIONS = [
@@ -19,6 +20,7 @@ const QUICK_SUGGESTIONS = [
 
 export default function AiAssistantScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [messages, setMessages] = useState<any[]>([
     {
@@ -160,7 +162,7 @@ export default function AiAssistantScreen({ onBack }: { onBack?: () => void }) {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestRow}>
         {QUICK_SUGGESTIONS.map((s) => (
-          <Chip key={s} compact style={styles.suggestChip} textStyle={{ fontSize: 11, color: colors.primary, fontWeight: '600' }} onPress={() => sendMessage(s)}>
+          <Chip key={s} compact style={[styles.suggestChip, dk.soft]} textStyle={[{ fontSize: 11, color: colors.primary, fontWeight: '600' }, dk.primary]} onPress={() => sendMessage(s)}>
             {s}
           </Chip>
         ))}
@@ -178,30 +180,30 @@ export default function AiAssistantScreen({ onBack }: { onBack?: () => void }) {
           const fb = feedbackMap[String(m.id)];
           return (
             <View key={m.id} style={[styles.msgWrap, isUser ? styles.msgUserWrap : styles.msgAiWrap]}>
-              <Card style={isUser ? styles.userBubble : styles.aiBubble}>
+              <Card style={(isUser ? styles.userBubble : [styles.aiBubble, dk.card]) as any}>
                 {!isUser ? (
                   <View style={styles.aiHeader}>
-                    <Ionicons name="sparkles" size={14} color={colors.primary} />
-                    <Text variant="labelSmall" style={styles.aiTag}>
+                    <Ionicons name="sparkles" size={14} color={dk.primary ? '#93C5FD' : colors.primary} />
+                    <Text variant="labelSmall" style={[styles.aiTag, dk.primary]}>
                       AI Assistant
                     </Text>
                   </View>
                 ) : null}
-                <Text style={isUser ? styles.userText : styles.aiText}>{m.content}</Text>
+                <Text style={isUser ? styles.userText : [styles.aiText, dk.text]}>{m.content}</Text>
                 {!isUser && typeof m.id === 'number' ? (
                   <View style={styles.fbRow}>
                     <TouchableOpacity onPress={() => sendFeedback(m.id, 'helpful')} style={styles.fbBtn}>
                       <Ionicons
                         name={fb === 'helpful' ? 'thumbs-up' : 'thumbs-up-outline'}
                         size={14}
-                        color={fb === 'helpful' ? colors.success : colors.textMuted}
+                        color={fb === 'helpful' ? (dk.success ? '#6EE7B7' : colors.success) : colors.textMuted}
                       />
                     </TouchableOpacity>
                     <TouchableOpacity onPress={() => sendFeedback(m.id, 'not_helpful')} style={styles.fbBtn}>
                       <Ionicons
                         name={fb === 'not_helpful' ? 'thumbs-down' : 'thumbs-down-outline'}
                         size={14}
-                        color={fb === 'not_helpful' ? colors.danger : colors.textMuted}
+                        color={fb === 'not_helpful' ? (dk.danger ? '#FCA5A5' : colors.danger) : colors.textMuted}
                       />
                     </TouchableOpacity>
                   </View>
@@ -213,7 +215,7 @@ export default function AiAssistantScreen({ onBack }: { onBack?: () => void }) {
         {sending ? (
           <View style={styles.typingRow}>
             <ActivityIndicator size="small" color={colors.primary} />
-            <Text variant="bodySmall" style={styles.muted}>
+            <Text variant="bodySmall" style={[styles.muted, dk.muted]}>
               Thinking...
             </Text>
           </View>
@@ -227,7 +229,7 @@ export default function AiAssistantScreen({ onBack }: { onBack?: () => void }) {
           value={input}
           onChangeText={setInput}
           onSubmitEditing={() => sendMessage()}
-          style={styles.input}
+          style={[styles.input, dk.input]}
           dense
         />
         <IconButton
@@ -242,9 +244,9 @@ export default function AiAssistantScreen({ onBack }: { onBack?: () => void }) {
 
       <Modal visible={historyModal} transparent animationType="slide" onRequestClose={() => setHistoryModal(false)}>
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalBox}>
+          <View style={[styles.modalBox, dk.soft && { backgroundColor: '#0F172A' }]}>
             <View style={styles.rowBetween}>
-              <Text variant="titleMedium" style={{ fontWeight: '700', color: colors.navy }}>
+              <Text variant="titleMedium" style={[{ fontWeight: '700', color: colors.navy }, dk.text]}>
                 Chat History
               </Text>
               <Button compact onPress={() => setHistoryModal(false)}>
@@ -253,14 +255,14 @@ export default function AiAssistantScreen({ onBack }: { onBack?: () => void }) {
             </View>
             <ScrollView style={{ maxHeight: 300 }}>
               {conversations.length === 0 ? (
-                <Text style={styles.muted}>No previous conversations yet.</Text>
+                <Text style={[styles.muted, dk.muted]}>No previous conversations yet.</Text>
               ) : (
                 conversations.map((c) => (
                   <TouchableOpacity key={c.id} style={styles.histItem} onPress={() => openConversation(c.id)}>
-                    <Text variant="titleSmall" style={{ color: colors.navy, fontWeight: '600' }} numberOfLines={1}>
+                    <Text variant="titleSmall" style={[{ color: colors.navy, fontWeight: '600' }, dk.text]} numberOfLines={1}>
                       {c.title}
                     </Text>
-                    <Text variant="labelSmall" style={styles.muted}>
+                    <Text variant="labelSmall" style={[styles.muted, dk.muted]}>
                       {String(c.updated_at || c.created_at || '').slice(0, 10)}
                     </Text>
                   </TouchableOpacity>

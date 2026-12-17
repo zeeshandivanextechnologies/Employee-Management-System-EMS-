@@ -4,10 +4,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Chip, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useAppTheme } from '../../context/ThemeContext';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const { isDark } = useAppTheme();
+  const dk = useDarkOverrides();
   const [monthOffset, setMonthOffset] = useState(0);
   const now = new Date();
   const viewDate = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
@@ -18,6 +22,7 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
 
   const [attendance, setAttendance] = useState<any[]>([]);
   const [holidays, setHolidays] = useState<any[]>([]);
+  const [leaves, setLeaves] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedDay, setSelectedDay] = useState<number | null>(now.getDate());
 
@@ -26,14 +31,19 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
     Promise.allSettled([
       apiClient.get(`/attendance/my-records?employeeId=${encodeURIComponent(empCode)}`).then((r) => r.data),
       apiClient.get('/holidays').then((r) => r.data),
+      apiClient.get('/leaves').then((r) => r.data),
     ])
-      .then(([aRes, hRes]) => {
+      .then(([aRes, hRes, lRes]) => {
         if (!active) return;
         if (aRes.status === 'fulfilled') {
           setAttendance(aRes.value?.records || aRes.value?.data || aRes.value?.attendance || []);
         }
         if (hRes.status === 'fulfilled') {
           setHolidays(hRes.value?.data || hRes.value?.holidays || []);
+        }
+        if (lRes.status === 'fulfilled') {
+          const allLeaves = lRes.value?.data || lRes.value?.leaves || [];
+          setLeaves(allLeaves.filter((l: any) => (!l.employee_id && !l.employeeId) || (l.employee_id || l.employeeId) === empCode));
         }
       })
       .finally(() => {
@@ -54,12 +64,20 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const att = attendance.find((a) => String(a.attendance_date || a.date || '').slice(0, 10) === dateStr);
       const hol = holidays.find((h) => String(h.date || h.holiday_date || '').slice(0, 10) === dateStr);
+      const lv = leaves.find((l) => {
+        const f = String(l.from_date || l.fromDate || '').slice(0, 10);
+        const t = String(l.to_date || l.toDate || '').slice(0, 10);
+        return l.status === 'Approved' && f && t && dateStr >= f && dateStr <= t;
+      });
       const weekday = new Date(year, month, d).getDay();
 
       let status = '-';
       if (att) {
         const st = String(att.attendance_type || att.status || '');
-        status = st === 'Late' ? 'L' : 'P';
+        const hrs = parseFloat(String(att.total_hours || att.workHours || '0')) || 0;
+        status = hrs > 8 ? 'OT' : st === 'Late' ? 'L' : 'P';
+      } else if (lv) {
+        status = 'LV';
       } else if (hol) {
         status = 'H';
       } else if (weekday === 0 || weekday === 6) {
@@ -68,10 +86,21 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
       list.push({ day: d, status });
     }
     return list;
-  }, [attendance, holidays, year, month, daysInMonth, firstDayOffset]);
+  }, [attendance, holidays, leaves, year, month, daysInMonth, firstDayOffset]);
 
   const getColors = (s: string) => {
+    if (isDark) {
+      if (s === 'P') return { bg: '#064E3B', fg: '#6EE7B7' };
+      if (s === 'OT') return { bg: '#1E293B', fg: '#93C5FD' };
+      if (s === 'LV') return { bg: '#450A0A', fg: '#FCA5A5' };
+      if (s === 'L') return { bg: '#451A03', fg: '#FCD34D' };
+      if (s === 'H') return { bg: '#2E1065', fg: '#C4B5FD' };
+      if (s === 'W') return { bg: '#1E293B', fg: '#94A3B8' };
+      return { bg: '#0F172A', fg: '#E2E8F0' };
+    }
     if (s === 'P') return { bg: colors.successLight, fg: colors.success };
+    if (s === 'OT') return { bg: colors.primaryLight, fg: colors.primary };
+    if (s === 'LV') return { bg: colors.dangerLight, fg: colors.danger };
     if (s === 'L') return { bg: colors.warningLight, fg: colors.warning };
     if (s === 'H') return { bg: colors.purpleLight, fg: colors.purple };
     if (s === 'W') return { bg: colors.surfaceAlt, fg: colors.textMuted };
@@ -86,16 +115,16 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
     >
       <Card style={styles.legendCard}>
         <View style={styles.legendRow}>
-          <Chip compact style={{ backgroundColor: colors.successLight }} textStyle={{ color: colors.success, fontSize: 11, fontWeight: '700' }}>
+          <Chip compact style={{ backgroundColor: isDark ? '#064E3B' : colors.successLight }} textStyle={{ color: isDark ? '#6EE7B7' : colors.success, fontSize: 11, fontWeight: '700' }}>
             P: Present
           </Chip>
-          <Chip compact style={{ backgroundColor: colors.warningLight }} textStyle={{ color: colors.warning, fontSize: 11, fontWeight: '700' }}>
+          <Chip compact style={{ backgroundColor: isDark ? '#451A03' : colors.warningLight }} textStyle={{ color: isDark ? '#FCD34D' : colors.warning, fontSize: 11, fontWeight: '700' }}>
             L: Late
           </Chip>
-          <Chip compact style={{ backgroundColor: colors.purpleLight }} textStyle={{ color: colors.purple, fontSize: 11, fontWeight: '700' }}>
+          <Chip compact style={{ backgroundColor: isDark ? '#2E1065' : colors.purpleLight }} textStyle={{ color: isDark ? '#C4B5FD' : colors.purple, fontSize: 11, fontWeight: '700' }}>
             H: Holiday
           </Chip>
-          <Chip compact style={{ backgroundColor: colors.surfaceAlt }} textStyle={{ color: colors.textMuted, fontSize: 11, fontWeight: '700' }}>
+          <Chip compact style={{ backgroundColor: isDark ? '#1E293B' : colors.surfaceAlt }} textStyle={{ color: isDark ? '#94A3B8' : colors.textMuted, fontSize: 11, fontWeight: '700' }}>
             W: Weekoff
           </Chip>
         </View>
@@ -105,20 +134,20 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
         <View style={styles.monthBar}>
           <TouchableOpacity
             onPress={() => setMonthOffset((m) => m - 1)}
-            style={styles.monthBtn}
+            style={[styles.monthBtn, dk.soft && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
             activeOpacity={0.75}
           >
-            <Ionicons name="chevron-back" size={18} color={colors.navy} />
+            <Ionicons name="chevron-back" size={18} color={isDark ? '#E2E8F0' : colors.navy} />
           </TouchableOpacity>
-          <Text variant="titleMedium" style={styles.monthTitle}>
+          <Text variant="titleMedium" style={[styles.monthTitle, dk.text]}>
             {monthLabel}
           </Text>
           <TouchableOpacity
             onPress={() => setMonthOffset((m) => m + 1)}
-            style={styles.monthBtn}
+            style={[styles.monthBtn, dk.soft && { backgroundColor: '#1E293B', borderColor: '#334155' }]}
             activeOpacity={0.75}
           >
-            <Ionicons name="chevron-forward" size={18} color={colors.navy} />
+            <Ionicons name="chevron-forward" size={18} color={isDark ? '#E2E8F0' : colors.navy} />
           </TouchableOpacity>
         </View>
 
@@ -130,7 +159,7 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
           <View>
             <View style={styles.weekRow}>
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((w) => (
-                <Text key={w} variant="labelSmall" style={styles.weekLabel}>
+                <Text key={w} variant="labelSmall" style={[styles.weekLabel, dk.muted]}>
                   {w}
                 </Text>
               ))}
@@ -153,6 +182,7 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
                         styles.cell,
                         { backgroundColor: c.bg },
                         selectedDay === d.day && styles.cellSelected,
+                        selectedDay === d.day && dk.soft && { borderColor: '#93C5FD' },
                       ]}
                     >
                       <Text variant="titleSmall" style={[styles.dayNum, { color: c.fg }]}>
@@ -185,10 +215,10 @@ export default function MonthlyAttendanceCalendarScreen({ onBack }: { onBack?: (
 
         return (
           <Card style={styles.detailCard}>
-            <Text variant="titleSmall" style={styles.monthTitle}>
+            <Text variant="titleSmall" style={[styles.monthTitle, dk.text]}>
               {String(selectedDay).padStart(2, '0')} {monthLabel}
             </Text>
-            <Text variant="bodySmall" style={{ color: colors.textSecondary, fontWeight: '600' }}>
+            <Text variant="bodySmall" style={[dk.muted, { fontWeight: '600' }]}>
               {label}
             </Text>
           </Card>

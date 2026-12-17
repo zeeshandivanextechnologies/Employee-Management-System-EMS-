@@ -1,9 +1,15 @@
 import axios from 'axios';
 import { Platform } from 'react-native';
 
+const envUrl = process.env.EXPO_PUBLIC_API_URL || '';
+const isLocalhost = envUrl.includes('localhost') || envUrl.includes('127.0.0.1');
+
 export const API_BASE =
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1');
+  Platform.OS === 'web'
+    ? envUrl || 'http://localhost:5000/api/v1'
+    : !envUrl || isLocalhost
+    ? 'http://192.168.1.2:5000/api/v1'
+    : envUrl;
 
 export const apiClient = axios.create({
   baseURL: API_BASE,

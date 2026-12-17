@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
+import { apiClient } from '../config/api';
 import { Platform } from 'react-native';
 
 export type AppLanguage = 'en' | 'hi' | 'hg';
@@ -107,6 +108,15 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     if (savedScale && ['small', 'normal', 'large'].includes(savedScale)) {
       setScaleState(savedScale);
     }
+    apiClient
+      .get('/account/settings')
+      .then((res) => {
+        const s = res.data?.settings || res.data?.data || res.data || {};
+        if (s.fontScale && ['small', 'normal', 'large'].includes(s.fontScale)) {
+          setScaleState(s.fontScale);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const setLanguage = (lang: AppLanguage) => {
@@ -117,6 +127,7 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const setFontScale = (scale: FontScaleMode) => {
     setScaleState(scale);
     writeStored(STORAGE_SCALE_KEY, scale);
+    apiClient.put('/account/settings', { fontScale: scale }).catch(() => {});
   };
 
   const scaleFactor = fontScale === 'small' ? 0.9 : fontScale === 'large' ? 1.15 : 1;

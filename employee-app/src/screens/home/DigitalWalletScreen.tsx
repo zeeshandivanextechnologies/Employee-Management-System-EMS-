@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Modal, Platform, ScrollView, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
@@ -69,6 +69,41 @@ export default function DigitalWalletScreen({
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleCancelClaim = async (id: number) => {
+    try {
+      const res = await apiClient.patch(`/wallet/claims/${id}/cancel`);
+      if (res.data?.success) loadWallet();
+    } catch {}
+  };
+
+  const handleExportStatement = async () => {
+    const header = 'Date,Type,Description,Credit,Debit,ClosingBalance';
+    const lines = transactions.map((tx) =>
+      [
+        String(tx.created_at || '').slice(0, 10),
+        tx.transaction_type,
+        `"${tx.description || ''}"`,
+        tx.credit_amount || 0,
+        tx.debit_amount || 0,
+        tx.closing_balance || 0,
+      ].join(',')
+    );
+    const csv = [header, ...lines].join('\n');
+    try {
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `wallet-statement-${empCode}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        await Share.share({ message: csv });
+      }
+    } catch {}
   };
 
   const wallet = data?.wallet || {};
@@ -286,6 +321,11 @@ export default function DigitalWalletScreen({
                     >
                       {c.status}
                     </Chip>
+                    {['Submitted', 'Pending', 'Draft'].includes(c.status) ? (
+                      <Button compact mode="text" textColor={colors.danger} onPress={() => handleCancelClaim(c.id)}>
+                        Cancel
+                      </Button>
+                    ) : null}
                   </View>
                 </View>
               </Card>
@@ -297,7 +337,11 @@ export default function DigitalWalletScreen({
           <Text style={styles.muted}>No transactions found.</Text>
         </Card>
       ) : (
-        transactions.map((tx) => {
+        <>
+          <Button mode="outlined" compact icon="download-outline" onPress={handleExportStatement} style={{ alignSelf: 'flex-end', borderRadius: 10 }}>
+            Export Statement CSV
+          </Button>
+          {transactions.map((tx) => {
           const isCredit = Number(tx.credit_amount) > 0;
           return (
             <Card key={tx.id} style={styles.card}>
@@ -324,7 +368,8 @@ export default function DigitalWalletScreen({
               </View>
             </Card>
           );
-        })
+        })}
+        </>
       )}
 
       <Modal visible={claimModal} transparent animationType="slide" onRequestClose={() => setClaimModal(false)}>

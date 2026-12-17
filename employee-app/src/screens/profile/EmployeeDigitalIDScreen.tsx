@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Linking, Modal, Platform, Share, StyleSheet, View } from 'react-native';
+import { Alert, Image, Linking, Modal, Platform, Share, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Button, Chip, Text, TextInput } from 'react-native-paper';
+import { ActivityIndicator, Button, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { API_BASE as BASE_URL, getEmployeeCode } from '../../config/api';
@@ -11,6 +11,7 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
   const [reqModal, setReqModal] = useState(false);
+  const [qrZoom, setQrZoom] = useState(false);
   const [cardSide, setCardSide] = useState<'front' | 'back'>('front');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -132,41 +133,40 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
     <ScreenShell title="My Digital ID" subtitle="Official employee identity card" onBack={onBack}>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color="#2563EB" />
+          <Text style={styles.loadingText}>Loading digital ID...</Text>
         </View>
       ) : (
         <>
-          <View style={styles.flipRow}>
-            <Button
-              mode={cardSide === 'front' ? 'contained' : 'outlined'}
-              compact
-              icon="card-account-details-outline"
-              style={{ flex: 1, borderRadius: radius.md }}
+          {/* Card side toggle */}
+          <View style={styles.toggleWrap}>
+            <TouchableOpacity
+              style={[styles.toggleBtn, cardSide === 'front' && styles.toggleBtnActive]}
               onPress={() => setCardSide('front')}
+              activeOpacity={0.8}
             >
-              Front Side
-            </Button>
-            <Button
-              mode={cardSide === 'back' ? 'contained' : 'outlined'}
-              compact
-              icon="flip-horizontal"
-              style={{ flex: 1, borderRadius: radius.md }}
+              <Ionicons name="card-outline" size={18} color={cardSide === 'front' ? '#FFFFFF' : '#64748B'} />
+              <Text style={[styles.toggleText, cardSide === 'front' && styles.toggleTextActive]}>Front Side</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.toggleBtn, cardSide === 'back' && styles.toggleBtnActive]}
               onPress={() => setCardSide('back')}
+              activeOpacity={0.8}
             >
-              Back Side
-            </Button>
+              <Ionicons name="qr-code-outline" size={18} color={cardSide === 'back' ? '#FFFFFF' : '#64748B'} />
+              <Text style={[styles.toggleText, cardSide === 'back' && styles.toggleTextActive]}>Back Side</Text>
+            </TouchableOpacity>
           </View>
 
           {cardSide === 'front' ? (
             <View style={styles.idCard}>
               <View style={styles.cardBanner}>
                 <View style={styles.lanyardSlot} />
+                <View style={styles.bannerGlow} pointerEvents="none" />
                 <View style={styles.bannerTop}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 }}>
-                    <Ionicons name="shield-checkmark" size={14} color="#60A5FA" />
-                    <Text variant="labelSmall" style={styles.companyTag} numberOfLines={1}>
-                      OFFICIAL EMPLOYEE ID
-                    </Text>
+                  <View style={styles.companyRow}>
+                    <Ionicons name="shield-checkmark" size={16} color="#93C5FD" />
+                    <Text style={styles.companyTag}>OFFICIAL EMPLOYEE ID</Text>
                   </View>
                   <View
                     style={[
@@ -198,22 +198,16 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
                   {photoUri ? (
                     <Image source={{ uri: photoUri }} style={styles.avatarImg} />
                   ) : (
-                    <Text variant="headlineMedium" style={styles.avatarText}>
-                      {initials || 'EM'}
-                    </Text>
+                    <Text style={styles.avatarText}>{initials || 'EM'}</Text>
                   )}
                 </View>
               </View>
 
               <View style={styles.identityCenter}>
-                <Text variant="titleLarge" style={styles.empName}>
-                  {fullName}
-                </Text>
-                <Text variant="bodyMedium" style={styles.empRole}>
-                  {emp.designation || 'Employee'}
-                </Text>
+                <Text style={styles.empName}>{fullName}</Text>
+                <Text style={styles.empRole}>{emp.designation || 'Employee'}</Text>
                 <View style={styles.empCodePill}>
-                  <Text variant="labelSmall" style={styles.empCodeText}>
+                  <Text style={styles.empCodeText}>
                     {emp.employee_code || empCode} • {employmentType}
                   </Text>
                 </View>
@@ -229,31 +223,24 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
                   { label: 'Valid Until', value: card.valid_until ? String(card.valid_until).slice(0, 10) : '—' },
                 ].map((item) => (
                   <View key={item.label} style={styles.detailRow}>
-                    <Text variant="bodySmall" style={styles.detailLabel}>
-                      {item.label}
-                    </Text>
-                    <Text variant="bodySmall" style={styles.detailVal} numberOfLines={1}>
+                    <Text style={styles.detailLabel}>{item.label}</Text>
+                    <Text style={styles.detailVal} numberOfLines={1}>
                       {item.value}
                     </Text>
                   </View>
                 ))}
               </View>
 
-              <Text variant="labelSmall" style={styles.footerNote}>
-                This digital card is company property • Official EMS ID
-              </Text>
+              <Text style={styles.footerNote}>This digital card is company property • Official EMS ID</Text>
             </View>
           ) : (
             <View style={styles.idCard}>
               <View style={styles.backBanner}>
                 <View style={styles.lanyardSlot} />
+                <View style={styles.bannerGlow} pointerEvents="none" />
                 <View style={styles.bannerTop}>
-                  <Text variant="labelSmall" style={styles.companyTag}>
-                    EMERGENCY & CARD INFO
-                  </Text>
-                  <Text variant="labelSmall" style={styles.companyTag}>
-                    {card.card_number || empCode}
-                  </Text>
+                  <Text style={styles.companyTag}>EMERGENCY & CARD INFO</Text>
+                  <Text style={styles.cardNumTag}>{card.card_number || empCode}</Text>
                 </View>
               </View>
 
@@ -267,10 +254,8 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
                   { label: 'Employee Status', value: empStatus },
                 ].map((item) => (
                   <View key={item.label} style={styles.detailRow}>
-                    <Text variant="bodySmall" style={styles.detailLabel}>
-                      {item.label}
-                    </Text>
-                    <Text variant="bodySmall" style={styles.detailVal} numberOfLines={1}>
+                    <Text style={styles.detailLabel}>{item.label}</Text>
+                    <Text style={styles.detailVal} numberOfLines={1}>
                       {item.value}
                     </Text>
                   </View>
@@ -278,12 +263,12 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
               </View>
 
               <View style={styles.qrCard}>
-                <View style={styles.qrFrame}>
+                <TouchableOpacity onPress={() => card.qr_token && setQrZoom(true)} activeOpacity={0.8} style={styles.qrFrame}>
                   {card.qr_token ? (
                     <Image
                       source={{
                         uri: `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(
-                          `${BASE_URL}/digital-id/verify/${card.qr_token}`
+                          `${(BASE_URL.includes('localhost') || BASE_URL.includes('127.0.0.1') ? 'http://192.168.1.2:5000/api/v1' : BASE_URL)}/digital-id/verify/${card.qr_token}`
                         )}`,
                       }}
                       style={styles.qrImage}
@@ -291,90 +276,66 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
                   ) : (
                     <Ionicons name="qr-code-outline" size={44} color={colors.navy} />
                   )}
-                </View>
-                <View style={{ flex: 1, gap: 3 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+                </TouchableOpacity>
+                <View style={styles.qrTextWrap}>
+                  <View style={styles.qrBadgeRow}>
                     <Ionicons name="shield-checkmark" size={14} color={colors.success} />
-                    <Text variant="labelSmall" style={styles.qrBadgeText}>
-                      VERIFIED DIGITAL PASS
-                    </Text>
+                    <Text style={styles.qrBadgeText}>VERIFIED DIGITAL PASS</Text>
                   </View>
-                  <Text variant="bodySmall" style={styles.qrDesc}>
-                    Scan at reception or security gates for instant verification.
-                  </Text>
-                  <Text variant="labelSmall" style={styles.qrToken} numberOfLines={1}>
+                  <Text style={styles.qrDesc}>Scan at reception or security gates for instant verification.</Text>
+                  <Text style={styles.qrToken} numberOfLines={1}>
                     {card.card_number || empCode}
                   </Text>
                 </View>
               </View>
 
-              {/* <View style={styles.termsBox}>
-              <Text variant="labelSmall" style={styles.termsTitle}>
-                TERMS
-              </Text>
-              <Text variant="bodySmall" style={styles.termsText}>
-                Non-transferable company property. If found, return to HR Desk.
-              </Text>
-            </View> */}
-
               <View style={styles.signStrip}>
                 <View>
-                  <Text variant="labelSmall" style={styles.detailLabel}>
-                    ISSUED BY
-                  </Text>
-                  <Text variant="bodySmall" style={{ color: colors.navy, fontWeight: '700' }}>
-                    HR & Administration
-                  </Text>
+                  <Text style={styles.signLabel}>ISSUED BY</Text>
+                  <Text style={styles.signValue}>HR & Administration</Text>
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
-                  <Text variant="labelSmall" style={styles.detailLabel}>
-                    AUTHORIZED
-                  </Text>
-                  <Text variant="bodySmall" style={{ color: colors.primary, fontWeight: '800' }}>
-                    EMS Digital Sign
-                  </Text>
+                  <Text style={styles.signLabel}>AUTHORIZED</Text>
+                  <Text style={styles.signValueBlue}>EMS Digital Sign</Text>
                 </View>
               </View>
             </View>
           )}
 
           <View style={styles.actionRow}>
-            <Button mode="contained" icon="download-outline" style={{ flex: 1, borderRadius: radius.md }} onPress={handleDownload}>
-              Download ID
-            </Button>
-            <Button mode="outlined" icon="share-variant-outline" style={{ flex: 1, borderRadius: radius.md }} onPress={handleShare}>
-              Share ID
-            </Button>
+            <TouchableOpacity style={styles.primaryAction} onPress={handleDownload} activeOpacity={0.85}>
+              <Ionicons name="download-outline" size={20} color="#FFFFFF" />
+              <Text style={styles.primaryActionText}>Download ID</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.secondaryAction} onPress={handleShare} activeOpacity={0.85}>
+              <Ionicons name="share-social-outline" size={20} color="#2563EB" />
+              <Text style={styles.secondaryActionText}>Share ID</Text>
+            </TouchableOpacity>
           </View>
 
-          <Button mode="text" icon="alert-circle-outline" textColor={colors.danger} onPress={() => setReqModal(true)}>
-            Report Lost / Request Replacement
-          </Button>
+          <TouchableOpacity style={styles.reportLink} onPress={() => setReqModal(true)} activeOpacity={0.7}>
+            <Ionicons name="alert-circle-outline" size={18} color="#DC2626" />
+            <Text style={styles.reportLinkText}>Report Lost / Request Replacement</Text>
+          </TouchableOpacity>
 
-          <Text variant="titleSmall" style={styles.sectionTitle}>
-            ID Card History
-          </Text>
+          <View style={styles.sectionHead}>
+            <View style={styles.sectionBar} />
+            <Text style={styles.sectionTitle}>ID Card History</Text>
+          </View>
           {history.length === 0 ? (
-            <Card style={styles.card}>
-              <Text style={styles.muted}>No ID history recorded yet.</Text>
-            </Card>
+            <View style={styles.emptyCard}>
+              <Ionicons name="time-outline" size={28} color="#94A3B8" />
+              <Text style={styles.emptyText}>No ID history recorded yet.</Text>
+            </View>
           ) : (
             history.map((h) => (
-              <Card key={h.id} style={styles.card}>
+              <View key={h.id} style={styles.historyCard}>
                 <View style={styles.rowBetween}>
-                  <Text variant="titleSmall" style={styles.title}>
-                    {h.action}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.muted}>
-                    {String(h.created_at || '').slice(0, 10)}
-                  </Text>
+                  <Text style={styles.historyTitle}>{h.action}</Text>
+                  <Text style={styles.historyDate}>{String(h.created_at || '').slice(0, 10)}</Text>
                 </View>
-                {h.details ? (
-                  <Text variant="bodySmall" style={styles.muted}>
-                    {h.details}
-                  </Text>
-                ) : null}
-              </Card>
+                {h.details ? <Text style={styles.historyDetails}>{h.details}</Text> : null}
+              </View>
             ))
           )}
         </>
@@ -383,9 +344,7 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
       <Modal visible={reqModal} transparent animationType="slide" onRequestClose={() => setReqModal(false)}>
         <View style={styles.modalBackdrop}>
           <View style={styles.modalBox}>
-            <Text variant="titleMedium" style={styles.title}>
-              Request ID Replacement
-            </Text>
+            <Text style={styles.modalTitle}>Request ID Replacement</Text>
             <TextInput
               label="Reason (Lost / Damaged / Update)"
               mode="outlined"
@@ -393,15 +352,46 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
               numberOfLines={3}
               value={reason}
               onChangeText={setReason}
+              outlineColor="#E2E8F0"
+              activeOutlineColor="#2563EB"
             />
-            <View style={styles.rowBetween}>
-              <Button mode="outlined" onPress={() => setReqModal(false)}>
+            <View style={styles.modalActions}>
+              <Button mode="outlined" onPress={() => setReqModal(false)} style={{ flex: 1 }}>
                 Cancel
               </Button>
-              <Button mode="contained" loading={submitting} disabled={submitting || !reason.trim()} onPress={handleRequestReplacement}>
-                Submit Request
+              <Button
+                mode="contained"
+                loading={submitting}
+                disabled={submitting || !reason.trim()}
+                onPress={handleRequestReplacement}
+                buttonColor="#2563EB"
+                style={{ flex: 1 }}
+              >
+                Submit
               </Button>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal visible={qrZoom} transparent animationType="fade" onRequestClose={() => setQrZoom(false)}>
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.modalBox, { alignItems: 'center' }]}>
+            <Text style={styles.modalTitle}>Scan Digital ID QR</Text>
+            {card.qr_token ? (
+              <Image
+                source={{
+                  uri: `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(
+                    `${(BASE_URL.includes('localhost') || BASE_URL.includes('127.0.0.1') ? 'http://192.168.1.2:5000/api/v1' : BASE_URL)}/digital-id/verify/${card.qr_token}`
+                  )}`,
+                }}
+                style={{ width: 220, height: 220 }}
+              />
+            ) : null}
+            <Text style={styles.muted}>{card.card_number || empCode}</Text>
+            <Button mode="contained" onPress={() => setQrZoom(false)} style={{ width: '100%' }} buttonColor="#2563EB">
+              Close
+            </Button>
           </View>
         </View>
       </Modal>
@@ -410,148 +400,222 @@ export default function EmployeeDigitalIDScreen({ onBack }: { onBack?: () => voi
 }
 
 const styles = StyleSheet.create({
-  center: { paddingVertical: 40, alignItems: 'center' },
-  flipRow: { flexDirection: 'row', gap: 10 },
-  backBanner: {
-    backgroundColor: colors.navy,
-    paddingTop: 12,
-    paddingBottom: 16,
-    paddingHorizontal: 16,
-    gap: 10,
-  },
-  termsBox: {
-    marginHorizontal: 16,
-    backgroundColor: '#FFFBEB',
-    borderRadius: radius.md,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: '#FDE68A',
-    gap: 4,
-  },
-  termsTitle: { color: '#B45309', fontWeight: '800', letterSpacing: 0.5, fontSize: 10 },
-  termsText: { color: '#78350F', fontSize: 11, lineHeight: 16 },
-  signStrip: {
+  center: { paddingVertical: 48, alignItems: 'center', gap: 12 },
+  loadingText: { color: '#64748B', fontWeight: '600', fontSize: 13 },
+  toggleWrap: { flexDirection: 'row', gap: 10, marginBottom: 4 },
+  toggleBtn: {
+    flex: 1,
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginHorizontal: 16,
-    paddingTop: 8,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
   },
+  toggleBtnActive: { backgroundColor: '#2563EB', borderColor: '#2563EB' },
+  toggleText: { color: '#64748B', fontWeight: '700', fontSize: 13 },
+  toggleTextActive: { color: '#FFFFFF' },
   idCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: radius.xl,
+    borderRadius: 24,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E2E8F0',
     shadowColor: '#0F172A',
     shadowOpacity: 0.1,
-    shadowRadius: 16,
-    elevation: 5,
-    paddingBottom: 16,
-    gap: 12,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 6,
+    paddingBottom: 20,
+    gap: 14,
   },
   cardBanner: {
-    backgroundColor: colors.navy,
-    paddingTop: 12,
-    paddingBottom: 46,
-    paddingHorizontal: 16,
-    gap: 10,
+    backgroundColor: '#1E3A8A',
+    paddingTop: 14,
+    paddingBottom: 48,
+    paddingHorizontal: 18,
+    gap: 12,
+    overflow: 'hidden',
+  },
+  backBanner: {
+    backgroundColor: '#1E3A8A',
+    paddingTop: 14,
+    paddingBottom: 18,
+    paddingHorizontal: 18,
+    gap: 12,
+    overflow: 'hidden',
   },
   lanyardSlot: {
     alignSelf: 'center',
-    width: 44,
+    width: 48,
     height: 6,
     borderRadius: 3,
     backgroundColor: 'rgba(255,255,255,0.22)',
   },
-  bannerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  bannerGlow: {
+    position: 'absolute',
+    top: -30,
+    right: -30,
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  bannerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 1 },
+  companyRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flex: 1 },
   companyTag: { color: '#FFFFFF', fontWeight: '800', letterSpacing: 0.8, fontSize: 11 },
+  cardNumTag: { color: '#BFDBFE', fontWeight: '700', fontSize: 11, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' },
   avatarWrap: { alignItems: 'center', marginTop: -44 },
   avatar: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    backgroundColor: colors.primary,
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: '#2563EB',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 4,
     borderColor: '#FFFFFF',
     shadowColor: '#000',
     shadowOpacity: 0.12,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowRadius: 10,
+    elevation: 5,
+    overflow: 'hidden',
   },
-  avatarText: { color: '#fff', fontWeight: '800' },
-  avatarImg: { width: '100%', height: '100%', borderRadius: 42 },
-  identityCenter: { alignItems: 'center', paddingHorizontal: 16, gap: 2 },
-  empName: { color: colors.navy, fontWeight: '800', textAlign: 'center' },
-  empRole: { color: colors.textMuted, fontWeight: '600', textAlign: 'center' },
+  avatarText: { color: '#FFFFFF', fontWeight: '800', fontSize: 28 },
+  avatarImg: { width: '100%', height: '100%', borderRadius: 44 },
+  identityCenter: { alignItems: 'center', paddingHorizontal: 16, gap: 4 },
+  empName: { color: '#0F172A', fontWeight: '900', fontSize: 22, textAlign: 'center', letterSpacing: -0.3 },
+  empRole: { color: '#64748B', fontWeight: '600', textAlign: 'center', fontSize: 14 },
   empCodePill: {
     marginTop: 6,
-    backgroundColor: colors.primaryLight,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
+    backgroundColor: '#EFF6FF',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
     borderRadius: 999,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
   },
-  empCodeText: { color: colors.primary, fontWeight: '700', fontSize: 11 },
+  empCodeText: { color: '#2563EB', fontWeight: '700', fontSize: 11 },
   statusPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
     paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingVertical: 5,
     borderRadius: 999,
   },
   statusDot: { width: 6, height: 6, borderRadius: 3 },
-  detailsList: {
-    marginHorizontal: 18,
-    paddingVertical: 2,
-  },
+  detailsList: { marginHorizontal: 18, paddingVertical: 2 },
   detailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: '#F1F5F9',
     gap: 12,
   },
-  detailLabel: { color: colors.textMuted, fontWeight: '600', flex: 1 },
-  detailVal: { color: colors.navy, fontWeight: '700', textAlign: 'right', flex: 1.2 },
+  detailLabel: { color: '#64748B', fontWeight: '600', flex: 1, fontSize: 13 },
+  detailVal: { color: '#0F172A', fontWeight: '700', textAlign: 'right', flex: 1.2, fontSize: 13 },
   qrCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
     marginHorizontal: 16,
     backgroundColor: '#F8FAFC',
-    borderRadius: radius.lg,
-    padding: 12,
+    borderRadius: 16,
+    padding: 14,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E2E8F0',
   },
   qrFrame: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.md,
+    width: 76,
+    height: 76,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
     padding: 4,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E2E8F0',
     alignItems: 'center',
     justifyContent: 'center',
   },
   qrImage: { width: '100%', height: '100%' },
-  qrBadgeText: { color: colors.success, fontWeight: '800', letterSpacing: 0.6, fontSize: 10 },
-  qrDesc: { color: colors.textMuted, fontSize: 11, lineHeight: 15 },
-  qrToken: { color: colors.navy, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontSize: 11, fontWeight: '700' },
-  footerNote: { color: colors.textMuted, textAlign: 'center', paddingHorizontal: 16, fontSize: 10 },
-  actionRow: { flexDirection: 'row', gap: 10 },
-  sectionTitle: { fontWeight: '700', color: colors.navy, marginTop: 4 },
-  card: { borderRadius: radius.lg, padding: 14, gap: 4 },
+  qrTextWrap: { flex: 1, gap: 4 },
+  qrBadgeRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  qrBadgeText: { color: '#059669', fontWeight: '800', letterSpacing: 0.6, fontSize: 10 },
+  qrDesc: { color: '#64748B', fontSize: 11, lineHeight: 15 },
+  qrToken: { color: '#0F172A', fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace', fontSize: 11, fontWeight: '700' },
+  signStrip: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginHorizontal: 18,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#E2E8F0',
+  },
+  signLabel: { color: '#94A3B8', fontWeight: '600', fontSize: 10, letterSpacing: 0.5 },
+  signValue: { color: '#334155', fontWeight: '700', marginTop: 2 },
+  signValueBlue: { color: '#2563EB', fontWeight: '800', marginTop: 2 },
+  footerNote: { color: '#94A3B8', textAlign: 'center', paddingHorizontal: 16, fontSize: 10, marginTop: 4 },
+  actionRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
+  primaryAction: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#2563EB',
+    paddingVertical: 14,
+    borderRadius: 14,
+  },
+  primaryActionText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
+  secondaryAction: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#FFFFFF',
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#2563EB',
+  },
+  secondaryActionText: { color: '#2563EB', fontWeight: '800', fontSize: 14 },
+  reportLink: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12 },
+  reportLinkText: { color: '#DC2626', fontWeight: '700', fontSize: 13 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8 },
+  sectionBar: { width: 4, height: 18, borderRadius: 2, backgroundColor: '#2563EB' },
+  sectionTitle: { fontWeight: '800', color: '#0F172A', fontSize: 17, letterSpacing: -0.3 },
+  emptyCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 28,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 8,
+  },
+  emptyText: { color: '#94A3B8', fontWeight: '600' },
+  historyCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 16,
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  title: { color: colors.text, fontWeight: '700' },
-  muted: { color: colors.textMuted },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', padding: 20 },
-  modalBox: { backgroundColor: '#fff', borderRadius: radius.lg, padding: 16, gap: 12 },
+  historyTitle: { color: '#0F172A', fontWeight: '700', fontSize: 14 },
+  historyDate: { color: '#94A3B8', fontSize: 11, fontWeight: '600' },
+  historyDetails: { color: '#64748B', fontSize: 13, lineHeight: 18 },
+  muted: { color: '#64748B' },
+  modalBackdrop: { flex: 1, backgroundColor: 'rgba(15,23,42,0.5)', justifyContent: 'center', padding: 20 },
+  modalBox: { backgroundColor: '#FFFFFF', borderRadius: 24, padding: 20, gap: 16 },
+  modalTitle: { fontWeight: '900', color: '#0F172A', fontSize: 18, letterSpacing: -0.3 },
+  modalActions: { flexDirection: 'row', gap: 10 },
 });

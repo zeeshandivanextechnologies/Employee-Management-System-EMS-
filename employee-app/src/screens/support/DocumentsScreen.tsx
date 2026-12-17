@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Chip, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 interface DocRow {
@@ -18,6 +19,7 @@ interface DocRow {
 }
 
 export default function DocumentsScreen({ onBack }: { onBack?: () => void }) {
+  const dk = useDarkOverrides();
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('All');
@@ -70,8 +72,8 @@ export default function DocumentsScreen({ onBack }: { onBack?: () => void }) {
         placeholder="Search documents..."
         value={search}
         onChangeText={setSearch}
-        style={styles.search}
-        inputStyle={styles.searchInput}
+        style={[styles.search, dk.input]}
+        inputStyle={[styles.searchInput, dk.text]}
       />
 
       <SegmentedButtons
@@ -91,10 +93,10 @@ export default function DocumentsScreen({ onBack }: { onBack?: () => void }) {
         </View>
       ) : filtered.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Text variant="titleSmall" style={styles.title}>
+          <Text variant="titleSmall" style={[styles.title, dk.text]}>
             No documents found
           </Text>
-          <Text variant="bodySmall" style={styles.meta}>
+          <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
             Documents uploaded by HR will appear here.
           </Text>
         </Card>
@@ -105,26 +107,32 @@ export default function DocumentsScreen({ onBack }: { onBack?: () => void }) {
           return (
             <Card key={d.id} style={styles.card}>
               <View style={styles.row}>
-                <Chip compact style={styles.catChip} textStyle={styles.catText}>
+                <Chip compact style={[styles.catChip, dk.soft]} textStyle={[styles.catText, dk.primary]}>
                   {d.category || d.doc_type || 'Document'}
                 </Chip>
                 <Chip
                   compact
-                  style={{ backgroundColor: isOk ? colors.successLight : colors.warningLight }}
+                  style={{
+                    backgroundColor: dk.soft
+                      ? isOk ? '#064E3B' : '#451A03'
+                      : isOk ? colors.successLight : colors.warningLight,
+                  }}
                   textStyle={{
                     fontSize: 11,
                     fontWeight: '700',
-                    color: isOk ? colors.success : colors.warning,
+                    color: dk.soft
+                      ? isOk ? '#6EE7B7' : '#FCD34D'
+                      : isOk ? colors.success : colors.warning,
                   }}
                 >
                   {status}
                 </Chip>
               </View>
-              <Text variant="titleSmall" style={styles.title}>
+              <Text variant="titleSmall" style={[styles.title, dk.text]}>
                 {d.doc_name}
               </Text>
               {d.doc_number || d.issue_date ? (
-                <Text variant="bodySmall" style={styles.meta}>
+                <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                   {d.doc_number ? `No: ${d.doc_number}` : ''}
                   {d.doc_number && d.issue_date ? ' • ' : ''}
                   {d.issue_date ? `Issued: ${d.issue_date}` : ''}

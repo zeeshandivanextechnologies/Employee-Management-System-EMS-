@@ -35,38 +35,105 @@ import {
   UserCog,
 } from 'lucide-react';
 
-const navItems = [
-  { label: 'Dashboard', path: '/', icon: LayoutDashboard },
-  { label: 'Add Employee', path: '/add-employee', icon: UserPlus },
-  { label: 'Employee List', path: '/employees', icon: Users },
-  { label: 'Recruitment', path: '/recruitment', icon: Briefcase },
-  { label: 'Candidates', path: '/candidates', icon: UserSearch },
-  { label: 'Interviews', path: '/interviews', icon: CalendarClock },
-  { label: 'Onboarding', path: '/onboarding', icon: ClipboardCheck },
-  { label: 'Employee Documents', path: '/documents', icon: FolderOpen },
-  { label: 'Attendance', path: '/attendance', icon: Clock },
-  { label: 'Attendance Corrections', path: '/attendance-corrections', icon: FileWarning },
-  { label: 'Leave Requests', path: '/leave-requests', icon: CalendarDays },
-  { label: 'Leave Policies', path: '/leave-policies', icon: ShieldCheck },
-  { label: 'Shift Management', path: '/shifts', icon: Clock4 },
-  { label: 'Holiday Calendar', path: '/holidays', icon: Calendar },
-  { label: 'Payroll Preparation', path: '/payroll-prep', icon: Wallet },
-  { label: 'Performance Reviews', path: '/performance', icon: Award },
-  { label: 'Appraisals', path: '/appraisals', icon: TrendingUp },
-  { label: 'Training', path: '/training', icon: GraduationCap },
-  { label: 'Tasks', path: '/tasks', icon: CheckSquare },
-  { label: 'Projects', path: '/projects', icon: FolderKanban },
-  { label: 'Salary', path: '/salary', icon: Wallet },
-  { label: 'Announcements', path: '/announcements', icon: Megaphone },
-  { label: 'Meetings', path: '/meetings', icon: Video },
-  { label: 'Helpdesk', path: '/helpdesk', icon: ShieldCheck },
-  { label: 'Assets', path: '/assets', icon: FolderKanban },
-  { label: 'Expenses', path: '/expenses', icon: Wallet },
-  { label: 'Travel', path: '/travel', icon: CalendarDays },
-  { label: 'Resignation Requests', path: '/resignations', icon: UserMinus },
-  { label: 'Exit Management', path: '/exit-management', icon: DoorOpen },
-  { label: 'HR Reports', path: '/reports', icon: BarChart3 },
+type IconName =
+  | 'LayoutDashboard'
+  | 'Users'
+  | 'UserPlus'
+  | 'UserCheck'
+  | 'Briefcase'
+  | 'UserSearch'
+  | 'CalendarClock'
+  | 'ClipboardCheck'
+  | 'FolderOpen'
+  | 'Clock'
+  | 'FileWarning'
+  | 'CalendarDays'
+  | 'ShieldCheck'
+  | 'Clock4'
+  | 'Calendar'
+  | 'Wallet'
+  | 'Award'
+  | 'TrendingUp'
+  | 'GraduationCap'
+  | 'CheckSquare'
+  | 'FolderKanban'
+  | 'Megaphone'
+  | 'Video'
+  | 'UserMinus'
+  | 'DoorOpen'
+  | 'BarChart3'
+  | 'UserCog';
+
+const iconMap: Record<string, any> = {
+  LayoutDashboard,
+  Users,
+  UserPlus,
+  UserCheck,
+  Briefcase,
+  UserSearch,
+  CalendarClock,
+  ClipboardCheck,
+  FolderOpen,
+  Clock,
+  FileWarning,
+  CalendarDays,
+  ShieldCheck,
+  Clock4,
+  Calendar,
+  Wallet,
+  Award,
+  TrendingUp,
+  GraduationCap,
+  CheckSquare,
+  FolderKanban,
+  Megaphone,
+  Video,
+  UserMinus,
+  DoorOpen,
+  BarChart3,
+  UserCog,
+};
+
+type NavItemConfig = { label: string; path: string; icon: IconName | string };
+
+const defaultNavItems: NavItemConfig[] = [
+  { label: 'Dashboard', path: '/', icon: 'LayoutDashboard' },
+  { label: 'Employee List', path: '/employees', icon: 'Users' },
+  { label: 'Recruitment', path: '/recruitment', icon: 'Briefcase' },
+  { label: 'Candidates', path: '/candidates', icon: 'UserSearch' },
+  { label: 'Interviews', path: '/interviews', icon: 'CalendarClock' },
+  { label: 'Onboarding', path: '/onboarding', icon: 'ClipboardCheck' },
+  { label: 'Employee Documents', path: '/documents', icon: 'FolderOpen' },
+  { label: 'Attendance', path: '/attendance', icon: 'Clock' },
+  { label: 'Attendance Corrections', path: '/attendance-corrections', icon: 'FileWarning' },
+  { label: 'Leave Requests', path: '/leave-requests', icon: 'CalendarDays' },
+  { label: 'Leave Policies', path: '/leave-policies', icon: 'ShieldCheck' },
+  { label: 'Shift Management', path: '/shifts', icon: 'Clock4' },
+  { label: 'Holiday Calendar', path: '/holidays', icon: 'Calendar' },
+  { label: 'Payroll Preparation', path: '/payroll-prep', icon: 'Wallet' },
+  { label: 'Performance Reviews', path: '/performance', icon: 'Award' },
+  { label: 'Appraisals', path: '/appraisals', icon: 'TrendingUp' },
+  { label: 'Training', path: '/training', icon: 'GraduationCap' },
+  { label: 'Tasks', path: '/tasks', icon: 'CheckSquare' },
+  { label: 'Projects', path: '/projects', icon: 'FolderKanban' },
+  { label: 'Salary', path: '/salary', icon: 'Wallet' },
+  { label: 'Announcements', path: '/announcements', icon: 'Megaphone' },
+  { label: 'Meetings', path: '/meetings', icon: 'Video' },
+  { label: 'Helpdesk', path: '/helpdesk', icon: 'ShieldCheck' },
+  { label: 'Assets', path: '/assets', icon: 'FolderKanban' },
+  { label: 'Expenses', path: '/expenses', icon: 'Wallet' },
+  { label: 'Travel', path: '/travel', icon: 'CalendarDays' },
+  { label: 'Resignation Requests', path: '/resignations', icon: 'UserMinus' },
+  { label: 'Exit Management', path: '/exit-management', icon: 'DoorOpen' },
+  { label: 'HR Reports', path: '/reports', icon: 'BarChart3' },
 ];
+
+const defaultLayoutConfig = {
+  brand: { shortName: 'EM', name: 'EMS People', panelLabel: 'HR Panel' },
+  headerTitle: 'Human Resources & People Operations',
+  defaultAccount: { fullName: 'HR Manager', email: 'hr@company.com', avatarUrl: '' },
+  navItems: defaultNavItems,
+};
 
 export default function HRLayout() {
   const navigate = useNavigate();
@@ -78,11 +145,8 @@ export default function HRLayout() {
   const [notifications, setNotifications] = useState<
     { id: string; title: string; message: string; time: string; type: string; to: string }[]
   >([]);
-  const [account, setAccount] = useState({
-    fullName: 'HR Manager',
-    email: 'hr@company.com',
-    avatarUrl: '',
-  });
+  const [layoutConfig, setLayoutConfig] = useState(defaultLayoutConfig);
+  const [account, setAccount] = useState(defaultLayoutConfig.defaultAccount);
 
   useEffect(() => {
     const baseUrl =
@@ -95,8 +159,8 @@ export default function HRLayout() {
         .then((res) => {
           if (res?.success && res?.data) {
             setAccount({
-              fullName: res.data.fullName || 'HR Manager',
-              email: res.data.email || 'hr@company.com',
+              fullName: res.data.fullName || defaultLayoutConfig.defaultAccount.fullName,
+              email: res.data.email || defaultLayoutConfig.defaultAccount.email,
               avatarUrl: res.data.avatarUrl || '',
             });
           }
@@ -104,6 +168,41 @@ export default function HRLayout() {
         .catch(() => { });
     };
 
+    const loadLayout = () => {
+      fetch(`${baseUrl}/dashboard/hr-layout`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((res) => {
+          if (res?.success && res?.data) {
+            const d = res.data;
+            const next = {
+              brand: {
+                shortName: d.brand?.shortName || defaultLayoutConfig.brand.shortName,
+                name: d.brand?.name || defaultLayoutConfig.brand.name,
+                panelLabel: d.brand?.panelLabel || defaultLayoutConfig.brand.panelLabel,
+              },
+              headerTitle: d.headerTitle || defaultLayoutConfig.headerTitle,
+              defaultAccount: {
+                fullName: d.defaultAccount?.fullName || defaultLayoutConfig.defaultAccount.fullName,
+                email: d.defaultAccount?.email || defaultLayoutConfig.defaultAccount.email,
+                avatarUrl: d.defaultAccount?.avatarUrl || '',
+              },
+              navItems: Array.isArray(d.navItems) && d.navItems.length > 0 ? d.navItems : defaultLayoutConfig.navItems,
+            };
+            setLayoutConfig(next);
+            // Only seed account from layout defaults if account hasn't been loaded from /account yet.
+            setAccount((prev) => {
+              const isStillDefault =
+                prev.fullName === defaultLayoutConfig.defaultAccount.fullName &&
+                prev.email === defaultLayoutConfig.defaultAccount.email &&
+                !prev.avatarUrl;
+              return isStillDefault ? next.defaultAccount : prev;
+            });
+          }
+        })
+        .catch(() => { });
+    };
+
+    loadLayout();
     loadAccount();
     fetch(`${baseUrl}/dashboard/notifications`)
       .then((r) => (r.ok ? r.json() : null))
@@ -112,7 +211,7 @@ export default function HRLayout() {
           setNotifications(res.data);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
     window.addEventListener('account-updated', loadAccount);
     return () => window.removeEventListener('account-updated', loadAccount);
   }, []);
@@ -132,6 +231,10 @@ export default function HRLayout() {
     }
   };
 
+  const navItems = layoutConfig.navItems.filter((item) => item.path !== '/add-employee');
+  const brand = layoutConfig.brand;
+  const headerTitle = layoutConfig.headerTitle;
+
   return (
     <div className="min-h-screen flex bg-slate-50">
       {sidebarOpen && (
@@ -147,16 +250,15 @@ export default function HRLayout() {
           } ${desktopSidebarOpen ? 'lg:w-72' : 'lg:w-20'}`}
       >
         <div
-          className={`h-16 px-5 flex items-center border-b border-slate-800/80 ${desktopSidebarOpen ? 'justify-between' : 'lg:justify-center lg:px-0 justify-between'
-            }`}
+          className={`h-16 px-5 flex items-center border-b border-slate-800/80 ${desktopSidebarOpen ? 'justify-between' : 'lg:justify-center lg:px-0 justify-between'}`}
         >
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-rose-500 text-white font-extrabold flex items-center justify-center text-sm shrink-0">
-              EM
+              {brand.shortName}
             </div>
             <div className={desktopSidebarOpen ? 'block' : 'lg:hidden'}>
-              <div className="text-sm font-bold text-white leading-tight">EMS People</div>
-              <div className="text-[11px] text-rose-400 font-medium">HR Panel</div>
+              <div className="text-sm font-bold text-white leading-tight">{brand.name}</div>
+              <div className="text-[11px] text-rose-400 font-medium">{brand.panelLabel}</div>
             </div>
           </div>
           <button
@@ -169,7 +271,7 @@ export default function HRLayout() {
 
         <nav className="flex-1 overflow-y-auto sidebar-scroll px-3 py-4 space-y-1">
           {navItems.map((item) => {
-            const Icon = item.icon;
+            const Icon = iconMap[item.icon] || LayoutDashboard;
             return (
               <NavLink
                 key={item.path}
@@ -178,8 +280,7 @@ export default function HRLayout() {
                 title={item.label}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors ${!desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
-                  } ${isActive
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors ${!desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''} ${isActive
                     ? 'bg-rose-500/15 text-rose-400 border-rose-500/20'
                     : 'text-slate-400 border-transparent hover:text-white hover:bg-slate-900'
                   }`
@@ -198,8 +299,7 @@ export default function HRLayout() {
           <button
             onClick={() => setLogoutModalOpen(true)}
             title="Logout"
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer ${!desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
-              }`}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer ${!desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''}`}
           >
             <LogOut size={18} className="shrink-0" />
             <span className={desktopSidebarOpen ? 'block' : 'lg:hidden'}>Logout</span>
@@ -241,7 +341,7 @@ export default function HRLayout() {
               <Menu size={20} />
             </button>
             <span className="text-sm font-semibold text-slate-700 hidden md:inline">
-              Human Resources &amp; People Operations
+              {headerTitle}
             </span>
           </div>
 
@@ -322,7 +422,7 @@ export default function HRLayout() {
                     {account.fullName}
                   </div>
                   <div className="text-[11px] font-medium text-rose-600 leading-tight">
-                    HR Panel
+                    {brand.panelLabel}
                   </div>
                 </div>
                 <ChevronDown size={15} className="text-slate-400" />
@@ -404,7 +504,7 @@ export default function HRLayout() {
             <div>
               <h3 className="text-lg font-bold text-slate-900">Confirm Logout</h3>
               <p className="text-sm text-slate-500 mt-1">
-                Are you sure you want to logout <span className="font-semibold text-slate-700">{account.fullName}</span> ({account.email}) from the HR Panel?
+                Are you sure you want to logout <span className="font-semibold text-slate-700">{account.fullName}</span> ({account.email}) from the {brand.panelLabel}?
               </p>
             </div>
             <div className="flex justify-end gap-2.5 pt-2">
@@ -432,3 +532,4 @@ export default function HRLayout() {
     </div>
   );
 }
+

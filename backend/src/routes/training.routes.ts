@@ -217,4 +217,192 @@ router.delete('/:id', async (req, res) => {
   res.json({ success: true, message: 'Training deleted', id: req.params.id });
 });
 
+async function ensureSuperAdminTrainingTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS training_categories (
+      id SERIAL PRIMARY KEY,
+      name VARCHAR(120) UNIQUE NOT NULL,
+      description TEXT,
+      status VARCHAR(32) DEFAULT 'Active',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS training_trainers (
+      id SERIAL PRIMARY KEY,
+      trainer_code VARCHAR(32) NOT NULL,
+      name VARCHAR(120) NOT NULL,
+      email VARCHAR(160),
+      mobile VARCHAR(32),
+      trainer_type VARCHAR(32) DEFAULT 'Internal',
+      department VARCHAR(80),
+      skills TEXT,
+      status VARCHAR(32) DEFAULT 'Active',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS training_materials (
+      id SERIAL PRIMARY KEY,
+      training_id VARCHAR(64),
+      title VARCHAR(200) NOT NULL,
+      material_type VARCHAR(64) DEFAULT 'PDF',
+      resource_url TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS training_assessments (
+      id SERIAL PRIMARY KEY,
+      training_id VARCHAR(64),
+      title VARCHAR(200) NOT NULL,
+      assessment_type VARCHAR(64) DEFAULT 'MCQ Test',
+      total_marks INTEGER DEFAULT 100,
+      passing_marks INTEGER DEFAULT 40,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS training_certificates (
+      id SERIAL PRIMARY KEY,
+      certificate_no VARCHAR(64) NOT NULL,
+      employee_id VARCHAR(64) NOT NULL,
+      employee_name VARCHAR(120),
+      training_name VARCHAR(200) NOT NULL,
+      trainer_name VARCHAR(120),
+      issue_date DATE DEFAULT CURRENT_DATE,
+      status VARCHAR(32) DEFAULT 'Issued',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+}
+
+router.get('/super-admin/overview', async (_req, res) => {
+  try {
+    await ensureSuperAdminTrainingTables();
+    const [progRes, enrRes, catRes, trRes, matRes, assRes, certRes, empRes] = await Promise.all([
+      pool.query(`SELECT * FROM trainings ORDER BY created_at DESC LIMIT 100`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM training_enrollments ORDER BY created_at DESC LIMIT 150`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM training_categories ORDER BY name ASC`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM training_trainers ORDER BY created_at DESC`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM training_materials ORDER BY created_at DESC`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM training_assessments ORDER BY created_at DESC`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT * FROM training_certificates ORDER BY created_at DESC`).catch(() => ({ rows: [] })),
+      pool.query(`SELECT employee_code, full_name, department FROM employees ORDER BY full_name ASC LIMIT 200`).catch(() => ({ rows: [] })),
+    ]);
+
+    const programs = progRes.rows || [];
+    const enrollments = enrRes.rows || [];
+    const trainers = trRes.rows || [];
+    const active = programs.filter((p: any) => ['active', 'ongoing', 'published'].includes(String(p.status || '').toLowerCase())).length;
+    const upcoming = programs.filter((p: any) => String(p.status || '').toLowerCase() === 'upcoming').length;
+    const completed = programs.filter((p: any) => String(p.status || '').toLowerCase() === 'completed').length;
+    const completedEnr = enrollments.filter((e: any) => String(e.status || '').toLowerCase() === 'completed').length;
+    const pendingEnr = enrollments.filter((e: any) => String(e.status || '').toLowerCase() === 'pending').length;
+
+    res.json({
+      success: true,
+      data: {
+        stats: {
+          totalPrograms: programs.length,
+          activeTrainings: active,
+          upcomingTrainings: upcoming,
+          completedTrainings: completed,
+          totalEnrolled: enrollments.length,
+          pendingEnrollments: pendingEnr,
+          completionRate: enrollments.length ? Math.round((completedEnr / enrollments.length) * 100) : 0,
+          totalTrainers: trainers.length,
+        },
+        programs,
+        enrollments,
+        categories: catRes.rows || [],
+        trainers,
+        materials: matRes.rows || [],
+        assessments: assRes.rows || [],
+        certificates: certRes.rows || [],
+        employees: empRes.rows || [],
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to load training overview' });
+  }
+});
+
+router.post('/categories', async (req, res) => {
+  try {
+    await ensureSuperAdminTrainingTables();
+    const { name, description } = req.body || {};
+    if (!name) return res.status(400).json({ success: false, message: 'Category name is required' });
+    const r = await pool.query(
+      `INSERT INTO training_categories (name, description) VALUES ($1, $2) ON CONFLICT (name) DO UPDATE SET description = EXCLUDED.description RETURNING *`,
+      [name.trim(), description || '']
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to save category' });
+  }
+});
+
+router.post('/trainers', async (req, res) => {
+  try {
+    await ensureSuperAdminTrainingTables();
+    const { name, email, mobile, trainerType, department, skills } = req.body || {};
+    if (!name) return res.status(400).json({ success: false, message: 'Trainer name is required' });
+    const code = `TRN-${Date.now().toString().slice(-5)}`;
+    const r = await pool.query(
+      `INSERT INTO training_trainers (trainer_code, name, email, mobile, trainer_type, department, skills) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [code, name.trim(), email || '', mobile || '', trainerType || 'Internal', department || 'General', skills || '']
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to add trainer' });
+  }
+});
+
+router.post('/materials', async (req, res) => {
+  try {
+    await ensureSuperAdminTrainingTables();
+    const { trainingId, title, materialType, resourceUrl } = req.body || {};
+    if (!title) return res.status(400).json({ success: false, message: 'Title is required' });
+    const r = await pool.query(
+      `INSERT INTO training_materials (training_id, title, material_type, resource_url) VALUES ($1, $2, $3, $4) RETURNING *`,
+      [trainingId || '', title.trim(), materialType || 'PDF', resourceUrl || '']
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to add material' });
+  }
+});
+
+router.post('/assessments', async (req, res) => {
+  try {
+    await ensureSuperAdminTrainingTables();
+    const { trainingId, title, assessmentType, totalMarks, passingMarks } = req.body || {};
+    if (!title) return res.status(400).json({ success: false, message: 'Assessment title is required' });
+    const r = await pool.query(
+      `INSERT INTO training_assessments (training_id, title, assessment_type, total_marks, passing_marks) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [trainingId || '', title.trim(), assessmentType || 'MCQ Test', Number(totalMarks || 100), Number(passingMarks || 40)]
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to create assessment' });
+  }
+});
+
+router.post('/certificates', async (req, res) => {
+  try {
+    await ensureSuperAdminTrainingTables();
+    const { employeeId, employeeName, trainingName, trainerName } = req.body || {};
+    if (!employeeId || !trainingName) return res.status(400).json({ success: false, message: 'employeeId and trainingName are required' });
+    const certNo = `CERT-${Date.now().toString().slice(-6)}`;
+    const r = await pool.query(
+      `INSERT INTO training_certificates (certificate_no, employee_id, employee_name, training_name, trainer_name) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
+      [certNo, employeeId, employeeName || employeeId, trainingName, trainerName || 'HR / Super Admin']
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to issue certificate' });
+  }
+});
+
 export default router;

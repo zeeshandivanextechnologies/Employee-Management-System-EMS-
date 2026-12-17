@@ -14,6 +14,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface NotificationItem {
@@ -34,6 +35,7 @@ export default function NotificationsScreen({
   onNavigate?: (s: string) => void;
 }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [items, setItems] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState('All');
   const [loading, setLoading] = useState(true);
@@ -126,21 +128,21 @@ export default function NotificationsScreen({
 
       {loading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading notifications...</Text>
+          <ActivityIndicator size="large" color={dk.primary ? '#93C5FD' : colors.primary} />
+          <Text style={[styles.mutedText, dk.muted]}>Loading notifications...</Text>
         </View>
       ) : error ? (
         <Card style={styles.emptyCard}>
-          <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Ionicons name="alert-circle-outline" size={32} color={dk.danger ? '#FCA5A5' : colors.danger} />
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : filtered.length === 0 ? (
         <Card style={styles.emptyCard}>
-          <Ionicons name="notifications-off-outline" size={38} color={colors.textMuted} />
-          <Text variant="titleSmall" style={styles.emptyTitle}>
+          <Ionicons name="notifications-off-outline" size={38} color={dk.muted ? '#94A3B8' : colors.textMuted} />
+          <Text variant="titleSmall" style={[styles.emptyTitle, dk.text]}>
             No notifications available
           </Text>
-          <Text style={styles.mutedText}>You are all caught up!</Text>
+          <Text style={[styles.mutedText, dk.muted]}>You are all caught up!</Text>
         </Card>
       ) : (
         filtered.map((item) => (
@@ -153,39 +155,40 @@ export default function NotificationsScreen({
               elevation={1}
               style={[
                 styles.card,
-                !item.read && { borderLeftWidth: 4, borderLeftColor: colors.primary },
+                dk.card,
+                !item.read && { borderLeftWidth: 4, borderLeftColor: dk.primary ? '#93C5FD' : colors.primary },
               ]}
             >
               <View style={styles.rowBetween}>
                 <View style={styles.titleRow}>
-                  {!item.read ? <View style={styles.unreadDot} /> : null}
-                  <Text variant="titleSmall" style={styles.title} numberOfLines={1}>
+                  {!item.read ? <View style={[styles.unreadDot, dk.soft && { backgroundColor: '#93C5FD' }]} /> : null}
+                  <Text variant="titleSmall" style={[styles.title, dk.text]} numberOfLines={1}>
                     {item.title}
                   </Text>
                 </View>
                 <IconButton
                   icon="delete-outline"
                   size={18}
-                  iconColor={colors.textMuted}
+                  iconColor={dk.muted ? '#94A3B8' : colors.textMuted}
                   onPress={() => handleDelete(item.id)}
                   style={{ margin: 0 }}
                 />
               </View>
 
-              <Text variant="bodySmall" style={styles.message} numberOfLines={2}>
+              <Text variant="bodySmall" style={[styles.message, dk.muted]} numberOfLines={2}>
                 {item.message}
               </Text>
 
               <View style={styles.footerRow}>
                 {item.category ? (
-                  <Chip compact style={styles.chip} textStyle={styles.chipText}>
+                  <Chip compact style={[styles.chip, dk.soft]} textStyle={[styles.chipText, dk.primary]}>
                     {item.category}
                   </Chip>
                 ) : (
                   <View />
                 )}
                 {item.createdAt ? (
-                  <Text variant="labelSmall" style={styles.dateText}>
+                  <Text variant="labelSmall" style={[styles.dateText, dk.muted]}>
                     {new Date(item.createdAt).toLocaleString()}
                   </Text>
                 ) : null}
@@ -199,9 +202,9 @@ export default function NotificationsScreen({
         <Dialog
           visible={Boolean(selected)}
           onDismiss={() => setSelected(null)}
-          style={{ borderRadius: radius.lg, backgroundColor: '#FFFFFF' }}
+          style={{ borderRadius: radius.lg, backgroundColor: dk.soft ? '#0F172A' : '#FFFFFF' }}
         >
-          <Dialog.Title style={{ fontWeight: '700', color: colors.text }}>
+          <Dialog.Title style={[{ fontWeight: '700', color: colors.text }, dk.text]}>
             {selected?.title}
           </Dialog.Title>
           <Dialog.Content style={{ gap: 10 }}>
@@ -210,11 +213,11 @@ export default function NotificationsScreen({
                 {selected.category}
               </Chip>
             ) : null}
-            <Text variant="bodyMedium" style={{ color: colors.text, lineHeight: 20 }}>
+            <Text variant="bodyMedium" style={[{ color: colors.text, lineHeight: 20 }, dk.text]}>
               {selected?.message}
             </Text>
             {selected?.createdAt ? (
-              <Text variant="labelSmall" style={styles.dateText}>
+              <Text variant="labelSmall" style={[styles.dateText, dk.muted]}>
                 {new Date(selected.createdAt).toLocaleString()}
               </Text>
             ) : null}

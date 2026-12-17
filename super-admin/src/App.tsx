@@ -41,6 +41,7 @@ import JobFormPage from './pages/JobFormPage';
 import SystemSettings from './pages/SystemSettings';
 import AuditLogs from './pages/AuditLogs';
 
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -89,6 +90,7 @@ export default function App() {
           <Route path="/settings" element={<Navigate to="/app-onboarding" replace />} />
           <Route path="/audit-logs" element={<AuditLogs />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/training" element={<Training />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

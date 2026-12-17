@@ -118,7 +118,7 @@ export default function MyResignation() {
         </div>
         <button
           onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold transition cursor-pointer"
         >
           <Plus size={16} />
           Submit Resignation
@@ -127,7 +127,7 @@ export default function MyResignation() {
 
       <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center gap-2">
-          <UserMinus size={16} className="text-rose-600" />
+          <UserMinus size={16} className="text-sky-600" />
           <h2 className="text-sm font-bold text-slate-900">Resignation History</h2>
         </div>
         <div className="overflow-x-auto">
@@ -228,7 +228,7 @@ export default function MyResignation() {
                 <button type="button" onClick={() => setModalOpen(false)} className="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">
                   Cancel
                 </button>
-                <button type="submit" disabled={submitting} className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50">
+                <button type="submit" disabled={submitting} className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50">
                   {submitting ? 'Submitting...' : 'Submit Resignation'}
                 </button>
               </div>

@@ -219,7 +219,7 @@ router.post('/employee-login', async (req, res) => {
     const result = await pool.query(
       `SELECT employee_code, full_name, email, department, designation, profile_data
        FROM employees
-       WHERE LOWER(email) = LOWER($1)
+       WHERE LOWER(email) = LOWER($1) OR LOWER(employee_code) = LOWER($1)
        LIMIT 1`,
       [String(email).trim()]
     );

@@ -4,10 +4,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { API_BASE as BASE_URL, getEmployeeCode } from '../../config/api';
 
 export default function RewardsEngagementScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [tab, setTab] = useState('overview');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>(null);
@@ -93,29 +95,29 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
     <ScreenShell title="Rewards & Engagement" subtitle="Recognitions, badges & company polls" onBack={onBack}>
       <View style={styles.summaryRow}>
         <Card style={styles.summaryCard}>
-          <Ionicons name="star" size={20} color={colors.warning} />
-          <Text variant="titleLarge" style={styles.summaryVal}>
+          <Ionicons name="star" size={20} color={dk.warning ? '#FCD34D' : colors.warning} />
+          <Text variant="titleLarge" style={[styles.summaryVal, dk.text]}>
             {summary.totalPoints}
           </Text>
-          <Text variant="labelSmall" style={styles.muted}>
+          <Text variant="labelSmall" style={[styles.muted, dk.muted]}>
             Reward Points
           </Text>
         </Card>
         <Card style={styles.summaryCard}>
-          <Ionicons name="trophy" size={20} color={colors.primary} />
-          <Text variant="titleLarge" style={styles.summaryVal}>
+          <Ionicons name="trophy" size={20} color={dk.primary ? '#93C5FD' : colors.primary} />
+          <Text variant="titleLarge" style={[styles.summaryVal, dk.text]}>
             {summary.rank ? `#${summary.rank}` : '—'}
           </Text>
-          <Text variant="labelSmall" style={styles.muted}>
+          <Text variant="labelSmall" style={[styles.muted, dk.muted]}>
             My Rank
           </Text>
         </Card>
         <Card style={styles.summaryCard}>
-          <Ionicons name="ribbon" size={20} color={colors.success} />
-          <Text variant="titleLarge" style={styles.summaryVal}>
+          <Ionicons name="ribbon" size={20} color={dk.success ? '#6EE7B7' : colors.success} />
+          <Text variant="titleLarge" style={[styles.summaryVal, dk.text]}>
             {summary.badgesCount}
           </Text>
-          <Text variant="labelSmall" style={styles.muted}>
+          <Text variant="labelSmall" style={[styles.muted, dk.muted]}>
             Badges
           </Text>
         </Card>
@@ -134,33 +136,33 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} />
+          <ActivityIndicator size="large" color={dk.primary ? '#93C5FD' : colors.primary} />
         </View>
       ) : tab === 'overview' ? (
         <>
           {eom ? (
-            <Card style={styles.eomCard}>
+            <Card style={[styles.eomCard, dk.soft && { backgroundColor: '#1E293B', borderColor: '#334155' }]}>
               <View style={styles.row}>
-                <Ionicons name="sparkles" size={20} color={colors.warning} />
-                <Text variant="labelMedium" style={styles.eomLabel}>
+                <Ionicons name="sparkles" size={20} color={dk.warning ? '#FCD34D' : colors.warning} />
+                <Text variant="labelMedium" style={[styles.eomLabel, dk.warning]}>
                   TOP PERFORMER SPOTLIGHT
                 </Text>
               </View>
-              <Text variant="titleMedium" style={styles.title}>
+              <Text variant="titleMedium" style={[styles.title, dk.text]}>
                 {eom.employee_name}
               </Text>
-              <Text variant="bodySmall" style={styles.muted}>
+              <Text variant="bodySmall" style={[styles.muted, dk.muted]}>
                 {[eom.designation, eom.department].filter(Boolean).join(' • ') || eom.employee_id} · {eom.total_points} pts
               </Text>
             </Card>
           ) : null}
 
-          <Text variant="titleSmall" style={styles.sectionTitle}>
+          <Text variant="titleSmall" style={[styles.sectionTitle, dk.text]}>
             My Badges ({badges.length})
           </Text>
           {badges.length === 0 ? (
             <Card style={styles.card}>
-              <Text style={styles.muted}>No badges earned yet.</Text>
+              <Text style={[styles.muted, dk.muted]}>No badges earned yet.</Text>
             </Card>
           ) : (
             badges.map((b) => (
@@ -168,11 +170,11 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
                 <View style={styles.row}>
                   <Ionicons name={(b.badge_icon || 'ribbon-outline') as any} size={22} color={colors.primary} />
                   <View style={{ flex: 1 }}>
-                    <Text variant="titleSmall" style={styles.title}>
+                    <Text variant="titleSmall" style={[styles.title, dk.text]}>
                       {b.badge_name}
                     </Text>
                     {b.description ? (
-                      <Text variant="bodySmall" style={styles.muted}>
+                      <Text variant="bodySmall" style={[styles.muted, dk.muted]}>
                         {b.description}
                       </Text>
                     ) : null}
@@ -182,26 +184,30 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
             ))
           )}
 
-          <Text variant="titleSmall" style={styles.sectionTitle}>
+          <Text variant="titleSmall" style={[styles.sectionTitle, dk.text]}>
             Points History
           </Text>
           {history.length === 0 ? (
             <Card style={styles.card}>
-              <Text style={styles.muted}>No points history yet.</Text>
+              <Text style={[styles.muted, dk.muted]}>No points history yet.</Text>
             </Card>
           ) : (
             history.map((h) => (
               <Card key={h.id} style={styles.card}>
                 <View style={styles.rowBetween}>
                   <View style={{ flex: 1 }}>
-                    <Text variant="titleSmall" style={styles.title}>
+                    <Text variant="titleSmall" style={[styles.title, dk.text]}>
                       {h.reason}
                     </Text>
-                    <Text variant="bodySmall" style={styles.muted}>
+                    <Text variant="bodySmall" style={[styles.muted, dk.muted]}>
                       {h.category || 'Recognition'} · {String(h.created_at || '').slice(0, 10)}
                     </Text>
                   </View>
-                  <Chip compact style={{ backgroundColor: colors.successLight }} textStyle={{ color: colors.success, fontWeight: '700' }}>
+                  <Chip
+                    compact
+                    style={{ backgroundColor: dk.soft ? '#064E3B' : colors.successLight }}
+                    textStyle={{ color: dk.success ? '#6EE7B7' : colors.success, fontWeight: '700' }}
+                  >
                     +{h.points}
                   </Chip>
                 </View>
@@ -216,23 +222,23 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
           </Button>
           {kudos.length === 0 ? (
             <Card style={styles.card}>
-              <Text style={styles.muted}>No peer appreciations yet. Be the first to send kudos!</Text>
+              <Text style={[styles.muted, dk.muted]}>No peer appreciations yet. Be the first to send kudos!</Text>
             </Card>
           ) : (
             kudos.map((k) => (
               <Card key={k.id} style={styles.card}>
                 <View style={styles.rowBetween}>
-                  <Text variant="titleSmall" style={styles.title}>
+                  <Text variant="titleSmall" style={[styles.title, dk.text]}>
                     {k.from_name} → {k.to_name}
                   </Text>
-                  <Chip compact style={styles.chip}>
+                  <Chip compact style={[styles.chip, dk.soft]} textStyle={dk.primary}>
                     {k.badge_name}
                   </Chip>
                 </View>
-                <Text variant="bodySmall" style={styles.body}>
+                <Text variant="bodySmall" style={[styles.body, dk.text]}>
                   {k.message}
                 </Text>
-                <Text variant="labelSmall" style={styles.muted}>
+                <Text variant="labelSmall" style={[styles.muted, dk.muted]}>
                   +{k.points} pts · {String(k.created_at || '').slice(0, 10)}
                 </Text>
               </Card>
@@ -242,26 +248,35 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
       ) : tab === 'leaderboard' ? (
         leaderboard.length === 0 ? (
           <Card style={styles.card}>
-            <Text style={styles.muted}>No leaderboard data available yet.</Text>
+            <Text style={[styles.muted, dk.muted]}>No leaderboard data available yet.</Text>
           </Card>
         ) : (
           leaderboard.map((l, idx) => (
-            <Card key={l.employee_id} style={l.employee_id === empCode ? { ...styles.card, ...styles.myRankCard } : styles.card}>
+            <Card
+              key={l.employee_id}
+              style={l.employee_id === empCode
+                ? [styles.card, styles.myRankCard, dk.soft && { borderColor: '#60A5FA' }]
+                : styles.card}
+            >
               <View style={styles.rowBetween}>
                 <View style={styles.row}>
-                  <Text variant="titleMedium" style={styles.rankNum}>
+                  <Text variant="titleMedium" style={[styles.rankNum, dk.primary]}>
                     #{idx + 1}
                   </Text>
                   <View>
-                    <Text variant="titleSmall" style={styles.title}>
+                    <Text variant="titleSmall" style={[styles.title, dk.text]}>
                       {l.employee_name}
                     </Text>
-                    <Text variant="bodySmall" style={styles.muted}>
+                    <Text variant="bodySmall" style={[styles.muted, dk.muted]}>
                       {l.department || l.employee_id}
                     </Text>
                   </View>
                 </View>
-                <Chip compact style={{ backgroundColor: colors.primaryLight }} textStyle={{ color: colors.primary, fontWeight: '700' }}>
+                <Chip
+                  compact
+                  style={{ backgroundColor: dk.soft ? '#1E293B' : colors.primaryLight }}
+                  textStyle={{ color: dk.primary ? '#93C5FD' : colors.primary, fontWeight: '700' }}
+                >
                   {l.total_points} pts
                 </Chip>
               </View>
@@ -270,12 +285,12 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
         )
       ) : polls.length === 0 ? (
         <Card style={styles.card}>
-          <Text style={styles.muted}>No active polls right now.</Text>
+          <Text style={[styles.muted, dk.muted]}>No active polls right now.</Text>
         </Card>
       ) : (
         polls.map((p) => (
           <Card key={p.id} style={styles.card}>
-            <Text variant="titleSmall" style={styles.title}>
+            <Text variant="titleSmall" style={[styles.title, dk.text]}>
               {p.question}
             </Text>
             <View style={{ gap: 8, marginTop: 8 }}>
@@ -286,14 +301,19 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
                 return (
                   <TouchableOpacity
                     key={idx}
-                    style={[styles.pollOpt, selected && styles.pollOptSelected]}
+                    style={[
+                      styles.pollOpt,
+                      dk.soft && { borderColor: '#334155' },
+                      selected && styles.pollOptSelected,
+                      selected && dk.soft && { backgroundColor: '#1E293B', borderColor: '#60A5FA' },
+                    ]}
                     onPress={() => handleVote(p.id, idx)}
                     activeOpacity={0.75}
                   >
-                    <Text style={[styles.pollText, selected && { color: colors.primary, fontWeight: '700' }]}>
+                    <Text style={[styles.pollText, selected && { color: dk.primary ? '#93C5FD' : colors.primary, fontWeight: '700' }]}>
                       {opt}
                     </Text>
-                    <Text style={styles.muted}>
+                    <Text style={[styles.muted, dk.muted]}>
                       {count} ({pct}%)
                     </Text>
                   </TouchableOpacity>
@@ -306,21 +326,26 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
 
       <Modal visible={kudosModal} transparent animationType="slide" onRequestClose={() => setKudosModal(false)}>
         <View style={styles.modalBackdrop}>
-          <View style={styles.modalBox}>
-            <Text variant="titleMedium" style={styles.title}>
+          <View style={[styles.modalBox, dk.soft && { backgroundColor: '#0F172A' }]}>
+            <Text variant="titleMedium" style={[styles.title, dk.text]}>
               Give Kudos
             </Text>
-            <Text variant="labelSmall" style={styles.muted}>
+            <Text variant="labelSmall" style={[styles.muted, dk.muted]}>
               Select Teammate
             </Text>
-            <ScrollView style={styles.empList} nestedScrollEnabled>
+            <ScrollView style={[styles.empList, dk.soft && { borderColor: '#334155' }]} nestedScrollEnabled>
               {employees.map((e) => (
                 <TouchableOpacity
                   key={e.employee_id}
-                  style={[styles.empItem, toEmployeeId === e.employee_id && styles.empItemActive]}
+                  style={[
+                    styles.empItem,
+                    dk.soft && { borderBottomColor: '#334155' },
+                    toEmployeeId === e.employee_id && styles.empItemActive,
+                    toEmployeeId === e.employee_id && dk.soft && { backgroundColor: '#1E293B' },
+                  ]}
                   onPress={() => setToEmployeeId(e.employee_id)}
                 >
-                  <Text style={styles.body}>
+                  <Text style={[styles.body, dk.text]}>
                     {e.name} ({e.employee_id})
                   </Text>
                 </TouchableOpacity>
@@ -331,6 +356,8 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
               mode="outlined"
               value={badgeName}
               onChangeText={setBadgeName}
+              outlineStyle={{ borderColor: dk.soft ? '#334155' : undefined }}
+              style={dk.input}
             />
             <TextInput
               label="Appreciation Message"
@@ -339,6 +366,8 @@ export default function RewardsEngagementScreen({ onBack }: { onBack?: () => voi
               numberOfLines={3}
               value={kudosMessage}
               onChangeText={setKudosMessage}
+              outlineStyle={{ borderColor: dk.soft ? '#334155' : undefined }}
+              style={dk.input}
             />
             <View style={styles.rowBetween}>
               <Button mode="outlined" onPress={() => setKudosModal(false)}>

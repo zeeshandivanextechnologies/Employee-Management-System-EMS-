@@ -11,7 +11,8 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-import { apiClient } from '../../config/api';
+import { useDarkOverrides } from '../../theme/darkStyles';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface TaskItem {
   id: string;
@@ -36,8 +37,37 @@ export default function TaskDetailsScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
+  const dk = useDarkOverrides();
   const [task, setTask] = useState<TaskItem | null>(null);
   const [comment, setComment] = useState('');
+  const [comments, setComments] = useState<any[]>([]);
+  const [postingComment, setPostingComment] = useState(false);
+
+  const loadComments = async (tid: string) => {
+    try {
+      const r = await apiClient.get(`/tasks/${encodeURIComponent(tid)}/comments`);
+      if (r.data?.success && Array.isArray(r.data.data)) setComments(r.data.data);
+    } catch {}
+  };
+
+  const handlePostComment = async () => {
+    if (!task?.id || !comment.trim()) return;
+    setPostingComment(true);
+    try {
+      const empCode = getEmployeeCode();
+      const r = await apiClient.post(`/tasks/${encodeURIComponent(task.id)}/comments`, {
+        employeeCode: empCode,
+        authorName: empCode,
+        comment: comment.trim(),
+      });
+      if (r.data?.success && r.data.data) {
+        setComments((prev) => [...prev, r.data.data]);
+        setComment('');
+      }
+    } catch {} finally {
+      setPostingComment(false);
+    }
+  };
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -122,17 +152,17 @@ export default function TaskDetailsScreen({
       {loading ? (
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading task details...</Text>
+          <Text style={[styles.mutedText, dk.muted]}>Loading task details...</Text>
         </View>
       ) : error ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : !task ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="checkbox-outline" size={36} color={colors.textMuted} />
-          <Text style={styles.mutedText}>No task details found.</Text>
+          <Text style={[styles.mutedText, dk.muted]}>No task details found.</Text>
         </Card>
       ) : (
         <>
@@ -140,41 +170,41 @@ export default function TaskDetailsScreen({
             <View style={styles.row}>
               {task.priority ? (
                 <View style={[styles.badge, styles.chip]}>
-                  <Text style={styles.chipText}>{task.priority} Priority</Text>
+                  <Text style={[styles.chipText, dk.warning]}>{task.priority} Priority</Text>
                 </View>
               ) : null}
               {task.status ? (
                 <View style={[styles.badge, styles.activeChip]}>
-                  <Text style={styles.activeText}>{task.status}</Text>
+                  <Text style={[styles.activeText, dk.primary]}>{task.status}</Text>
                 </View>
               ) : null}
             </View>
 
-            <Text variant="titleLarge" style={styles.title}>
+            <Text variant="titleLarge" style={[styles.title, dk.text]}>
               {task.title || task.taskTitle || 'Untitled Task'}
             </Text>
 
             {task.description ? (
-              <Text variant="bodyMedium" style={styles.desc}>
+              <Text variant="bodyMedium" style={[styles.desc, dk.muted]}>
                 {task.description}
               </Text>
             ) : null}
 
             <View style={styles.metaBox}>
               {task.projectName ? (
-                <Text variant="bodySmall" style={styles.metaText}>
+                <Text variant="bodySmall" style={[styles.metaText, dk.muted]}>
                   Project: {task.projectName}
                 </Text>
               ) : null}
               {task.assignedBy || task.assigneeName ? (
-                <Text variant="bodySmall" style={styles.metaText}>
+                <Text variant="bodySmall" style={[styles.metaText, dk.muted]}>
                   {task.assignedBy
                     ? `Assigned By: ${task.assignedBy}`
                     : `Assignee: ${task.assigneeName}`}
                 </Text>
               ) : null}
               {task.dueDate ? (
-                <Text variant="bodySmall" style={styles.metaText}>
+                <Text variant="bodySmall" style={[styles.metaText, dk.muted]}>
                   Due Date: {task.dueDate}
                 </Text>
               ) : null}
@@ -182,15 +212,15 @@ export default function TaskDetailsScreen({
 
             <View style={styles.progressWrap}>
               <View style={styles.rowBetween}>
-                <Text style={styles.metaText}>Progress</Text>
-                <Text style={styles.metaText}>{Math.round(progressVal * 100)}%</Text>
+                <Text style={[styles.metaText, dk.muted]}>Progress</Text>
+                <Text style={[styles.metaText, dk.muted]}>{Math.round(progressVal * 100)}%</Text>
               </View>
-              <ProgressBar progress={progressVal} color={colors.primary} style={styles.progressBar} />
+              <ProgressBar progress={progressVal} color={colors.primary} style={[styles.progressBar, dk.track]} />
             </View>
           </Card>
 
           <Card style={styles.card}>
-            <Text variant="titleSmall" style={styles.sectionTitle}>
+            <Text variant="titleSmall" style={[styles.sectionTitle, dk.text]}>
               Add Comment / Work Note
             </Text>
             <TextInput
@@ -201,7 +231,7 @@ export default function TaskDetailsScreen({
               placeholder="Write progress note or question..."
               value={comment}
               onChangeText={setComment}
-              style={styles.input}
+              style={[styles.input, dk.input]}
             />
             <View style={styles.actionRow}>
               <Button

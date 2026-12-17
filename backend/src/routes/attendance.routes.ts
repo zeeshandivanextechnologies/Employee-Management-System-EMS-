@@ -384,12 +384,178 @@ router.get('/my-records', async (req, res) => {
   }
 });
 
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+async function ensureGeofenceTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS attendance_geofence_config (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      enabled BOOLEAN DEFAULT false,
+      office_name VARCHAR(120) DEFAULT 'Head Office',
+      latitude NUMERIC(10,7) DEFAULT 26.9124,
+      longitude NUMERIC(10,7) DEFAULT 75.7873,
+      radius_meters INTEGER DEFAULT 150,
+      qr_token VARCHAR(64) DEFAULT 'EMS-OFFICE-QR-2026',
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+}
+
+router.get('/geofence-config', async (_req, res) => {
+  try {
+    await ensureGeofenceTable();
+    const r = await pool.query(`SELECT * FROM attendance_geofence_config WHERE id = 1`);
+    res.json({
+      success: true,
+      data: r.rows[0] || {
+        enabled: false,
+        office_name: 'Head Office',
+        latitude: 26.9124,
+        longitude: 75.7873,
+        radius_meters: 150,
+        qr_token: 'EMS-OFFICE-QR-2026',
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.put('/geofence-config', async (req, res) => {
+  try {
+    await ensureGeofenceTable();
+    const { enabled, office_name, latitude, longitude, radius_meters, qr_token } = req.body || {};
+    await pool.query(
+      `INSERT INTO attendance_geofence_config (id, enabled, office_name, latitude, longitude, radius_meters, qr_token)
+       VALUES (1, $1, $2, $3, $4, $5, $6)
+       ON CONFLICT (id) DO UPDATE SET
+         enabled = EXCLUDED.enabled,
+         office_name = EXCLUDED.office_name,
+         latitude = EXCLUDED.latitude,
+         longitude = EXCLUDED.longitude,
+         radius_meters = EXCLUDED.radius_meters,
+         qr_token = EXCLUDED.qr_token,
+         updated_at = CURRENT_TIMESTAMP`,
+      [Boolean(enabled), office_name || 'Head Office', Number(latitude || 26.9124), Number(longitude || 75.7873), Number(radius_meters || 150), qr_token || 'EMS-OFFICE-QR-2026']
+    );
+    res.json({ success: true, message: 'Geofence config updated' });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+async function ensureBreakTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS attendance_breaks (
+      id SERIAL PRIMARY KEY,
+      employee_id VARCHAR(64) NOT NULL,
+      attendance_date DATE NOT NULL DEFAULT CURRENT_DATE,
+      break_start TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      break_end TIMESTAMP,
+      duration_minutes INTEGER DEFAULT 0
+    );
+  `);
+}
+
+router.get('/break-status', async (req, res) => {
+  try {
+    await ensureBreakTable();
+    const employeeId = String(req.query.employeeId || '').trim();
+    if (!employeeId) return res.status(400).json({ success: false, message: 'employeeId is required' });
+    const activeRes = await pool.query(
+      `SELECT * FROM attendance_breaks WHERE employee_id = $1 AND attendance_date = CURRENT_DATE AND break_end IS NULL ORDER BY id DESC LIMIT 1`,
+      [employeeId]
+    );
+    const sumRes = await pool.query(
+      `SELECT COALESCE(SUM(duration_minutes), 0)::int AS total_minutes FROM attendance_breaks WHERE employee_id = $1 AND attendance_date = CURRENT_DATE`,
+      [employeeId]
+    );
+    res.json({
+      success: true,
+      data: {
+        activeBreak: activeRes.rows[0] || null,
+        totalBreakMinutes: sumRes.rows[0]?.total_minutes || 0,
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/break-start', async (req, res) => {
+  try {
+    await ensureBreakTable();
+    const { employeeId } = req.body || {};
+    if (!employeeId) return res.status(400).json({ success: false, message: 'employeeId is required' });
+    const r = await pool.query(
+      `INSERT INTO attendance_breaks (employee_id) VALUES ($1) RETURNING *`,
+      [String(employeeId)]
+    );
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/break-end', async (req, res) => {
+  try {
+    await ensureBreakTable();
+    const { employeeId } = req.body || {};
+    if (!employeeId) return res.status(400).json({ success: false, message: 'employeeId is required' });
+    await pool.query(
+      `UPDATE attendance_breaks
+       SET break_end = CURRENT_TIMESTAMP,
+           duration_minutes = GREATEST(1, ROUND(EXTRACT(EPOCH FROM (CURRENT_TIMESTAMP - break_start)) / 60))::int
+       WHERE id = (
+         SELECT id FROM attendance_breaks
+         WHERE employee_id = $1 AND attendance_date = CURRENT_DATE AND break_end IS NULL
+         ORDER BY id DESC LIMIT 1
+       )`,
+      [String(employeeId)]
+    );
+    const sumRes = await pool.query(
+      `SELECT COALESCE(SUM(duration_minutes), 0)::int AS total_minutes FROM attendance_breaks WHERE employee_id = $1 AND attendance_date = CURRENT_DATE`,
+      [String(employeeId)]
+    );
+    res.json({ success: true, totalBreakMinutes: sumRes.rows[0]?.total_minutes || 0 });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 // Employee Self-Service: POST /api/v1/attendance/my-check-in
 router.post('/my-check-in', async (req, res) => {
   try {
-    const { employeeId, employeeName, department, designation, workMode } = req.body;
+    const { employeeId, employeeName, department, designation, workMode, latitude, longitude, qrToken } = req.body;
     if (!employeeId) {
       return res.status(400).json({ success: false, message: 'Employee ID is required' });
+    }
+    await ensureGeofenceTable();
+    const geoRes = await pool.query(`SELECT * FROM attendance_geofence_config WHERE id = 1`);
+    const geo = geoRes.rows[0];
+    if (geo?.enabled && (workMode || 'Office') === 'Office') {
+      const qrValid = qrToken && String(qrToken).trim() === String(geo.qr_token || '');
+      if (!qrValid) {
+        if (latitude === undefined || longitude === undefined) {
+          return res.status(400).json({ success: false, message: 'GPS location or Office QR is required for Office Check-In' });
+        }
+        const dist = Math.round(haversineMeters(Number(latitude), Number(longitude), Number(geo.latitude), Number(geo.longitude)));
+        if (dist > Number(geo.radius_meters || 150)) {
+          return res.status(403).json({
+            success: false,
+            message: `Outside office radius (${dist}m away, allowed ${geo.radius_meters}m)`,
+          });
+        }
+      }
     }
     const today = new Date().toISOString().slice(0, 10);
     const nowTime = new Date().toTimeString().slice(0, 5);

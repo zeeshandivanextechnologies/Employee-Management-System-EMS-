@@ -1,4 +1,4 @@
-import { configureFonts, MD3LightTheme, type MD3Theme } from 'react-native-paper';
+import { configureFonts, MD3DarkTheme, MD3LightTheme, type MD3Theme } from 'react-native-paper';
 import { colors, fonts } from './tokens';
 
 export const paperTheme: MD3Theme = {
@@ -17,8 +17,8 @@ export const paperTheme: MD3Theme = {
     onPrimaryContainer: colors.primaryDark,
     secondary: colors.accent,
     onSecondary: colors.white,
-    secondaryContainer: '#E0F2FE',
-    onSecondaryContainer: '#0369A1',
+    secondaryContainer: colors.primary,
+    onSecondaryContainer: colors.white,
     tertiary: colors.purple,
     onTertiary: colors.white,
     tertiaryContainer: colors.purpleLight,
@@ -35,5 +35,42 @@ export const paperTheme: MD3Theme = {
     onError: colors.white,
     errorContainer: colors.dangerLight,
     onErrorContainer: colors.danger,
+  },
+};
+
+export const darkPaperTheme: MD3Theme = {
+  ...MD3DarkTheme,
+  roundness: 14,
+  fonts: configureFonts({
+    config: {
+      fontFamily: fonts.sans,
+    },
+  }),
+  colors: {
+    ...MD3DarkTheme.colors,
+    primary: colors.primary,
+    onPrimary: colors.white,
+    primaryContainer: '#1E3A8A',
+    onPrimaryContainer: '#DBEAFE',
+    secondary: colors.accent,
+    onSecondary: colors.white,
+    secondaryContainer: colors.primary,
+    onSecondaryContainer: colors.white,
+    tertiary: colors.purple,
+    onTertiary: colors.white,
+    tertiaryContainer: '#3B0764',
+    onTertiaryContainer: '#E9D5FF',
+    background: '#0B1120',
+    onBackground: '#F8FAFC',
+    surface: '#111827',
+    onSurface: '#F8FAFC',
+    surfaceVariant: '#1E293B',
+    onSurfaceVariant: '#94A3B8',
+    outline: '#334155',
+    outlineVariant: '#1E293B',
+    error: colors.danger,
+    onError: colors.white,
+    errorContainer: '#450A0A',
+    onErrorContainer: '#FECACA',
   },
 };

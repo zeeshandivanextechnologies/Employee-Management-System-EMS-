@@ -3,6 +3,7 @@ import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ActivityIndicator, Button, Chip, Dialog, Portal, Searchbar, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 interface PolicyItem {
@@ -15,6 +16,7 @@ interface PolicyItem {
 
 export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [policies, setPolicies] = useState<PolicyItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('All');
@@ -91,8 +93,8 @@ export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void 
         placeholder="Search policies..."
         value={search}
         onChangeText={setSearch}
-        style={styles.search}
-        inputStyle={styles.searchInput}
+        style={[styles.search, dk.input]}
+        inputStyle={[styles.searchInput, dk.text]}
       />
 
       <SegmentedButtons
@@ -111,19 +113,19 @@ export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void 
         return (
           <Card key={p.id} style={styles.card}>
             <View style={styles.row}>
-              <Chip compact style={styles.chip} textStyle={styles.chipText}>
+              <Chip compact style={[styles.chip, dk.soft]} textStyle={[styles.chipText, dk.primary]}>
                 {p.tag}
               </Chip>
-              <Text variant="labelSmall" style={styles.date}>
+              <Text variant="labelSmall" style={[styles.date, dk.muted]}>
                 {p.updated}
               </Text>
             </View>
             <TouchableOpacity activeOpacity={0.8} onPress={() => setSelectedPolicy(p)}>
-              <Text variant="titleMedium" style={styles.title}>
+              <Text variant="titleMedium" style={[styles.title, dk.text]}>
                 {p.title}
               </Text>
             </TouchableOpacity>
-            <Text variant="bodySmall" style={styles.summary}>
+            <Text variant="bodySmall" style={[styles.summary, dk.muted]}>
               {p.summary}
             </Text>
             <Button
@@ -142,22 +144,22 @@ export default function CompanyPoliciesScreen({ onBack }: { onBack?: () => void 
         <Dialog
           visible={Boolean(selectedPolicy)}
           onDismiss={() => setSelectedPolicy(null)}
-          style={{ borderRadius: radius.lg, backgroundColor: '#FFFFFF' }}
+          style={{ borderRadius: radius.lg, backgroundColor: dk.soft ? '#0F172A' : '#FFFFFF' }}
         >
-          <Dialog.Title style={{ fontWeight: '700', color: colors.text }}>
+          <Dialog.Title style={[{ fontWeight: '700', color: colors.text }, dk.text]}>
             {selectedPolicy?.title}
           </Dialog.Title>
           <Dialog.Content style={{ gap: 8 }}>
             {selectedPolicy?.tag ? (
-              <Chip compact style={{ alignSelf: 'flex-start', backgroundColor: '#EFF6FF' }}>
+              <Chip compact style={{ alignSelf: 'flex-start', backgroundColor: dk.soft ? '#1E293B' : '#EFF6FF' }} textStyle={dk.primary}>
                 {selectedPolicy.tag}
               </Chip>
             ) : null}
-            <Text variant="bodyMedium" style={{ color: colors.text, lineHeight: 20 }}>
+            <Text variant="bodyMedium" style={[{ color: colors.text, lineHeight: 20 }, dk.text]}>
               {selectedPolicy?.summary || 'No detailed summary available.'}
             </Text>
             {selectedPolicy?.updated ? (
-              <Text variant="labelSmall" style={{ color: colors.textMuted }}>
+              <Text variant="labelSmall" style={[{ color: colors.textMuted }, dk.muted]}>
                 {selectedPolicy.updated}
               </Text>
             ) : null}

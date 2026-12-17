@@ -3,13 +3,14 @@ import {
   Platform,
   SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Button, HelperText, Surface, Text, TextInput } from 'react-native-paper';
-import { colors, radius } from '../../theme/tokens';
+import { Button, Text, TextInput } from 'react-native-paper';
+import { colors } from '../../theme/tokens';
 import { apiClient } from '../../config/api';
 
 export default function ResetPasswordScreen({
@@ -56,81 +57,131 @@ export default function ResetPasswordScreen({
 
   return (
     <SafeAreaView style={styles.safe}>
-      <View style={styles.ringLarge} />
-      <View style={styles.ringSmall} />
-
-      <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
-        <View style={styles.content}>
+      {/* <StatusBar barStyle="light-content" backgroundColor="#1E3A8A" translucent={false} /> */}
+      <ScrollView
+        contentContainerStyle={styles.container}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        {/* Hero */}
+        <View style={styles.hero}>
           {onBack ? (
-            <TouchableOpacity onPress={onBack} style={styles.backBtn} activeOpacity={0.75}>
-              <Ionicons name="arrow-back" size={18} color={colors.navy} />
+            <TouchableOpacity onPress={onBack} style={styles.backRow} activeOpacity={0.7}>
+              <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
               <Text style={styles.backText}>Back</Text>
             </TouchableOpacity>
           ) : null}
-
-          <View style={styles.hero}>
-            <View style={styles.logoShadow}>
-              <View style={styles.logoBox}>
-                <Ionicons name="lock-open-outline" size={26} color={colors.white} />
-              </View>
+          <View style={styles.heroContent}>
+            <View style={styles.heroIconWrap}>
+              <Ionicons name="lock-open-outline" size={32} color="#FFFFFF" />
             </View>
-            <Text variant="headlineMedium" style={styles.title}>
-              Reset Password
-            </Text>
-            <Text variant="bodyMedium" style={styles.subtitle}>
-              Create a strong new password for your account
-            </Text>
+            <Text style={styles.heroTitle}>Set new password</Text>
+            <Text style={styles.heroSub}>Choose a strong password to secure your account.</Text>
           </View>
+          <View style={styles.heroArt}>
+            <View style={[styles.heroCircle, styles.heroCircleLg]} />
+            <View style={[styles.heroCircle, styles.heroCircleSm]} />
+          </View>
+        </View>
 
-          <Surface elevation={2} style={styles.formCard}>
-            <TextInput
-              mode="outlined"
-              label="New Password"
-              value={newPassword}
-              onChangeText={setNewPassword}
-              placeholder="Minimum 6 characters"
-              secureTextEntry={!showNew}
-              outlineStyle={styles.inputOutline}
-              left={<TextInput.Icon icon="lock-outline" color={colors.textSecondary} />}
-              right={
-                <TextInput.Icon
-                  icon={showNew ? 'eye-off-outline' : 'eye-outline'}
-                  color={colors.textSecondary}
-                  onPress={() => setShowNew((p) => !p)}
-                />
-              }
-              style={styles.input}
-            />
+        {/* Card */}
+        <View style={styles.formWrap}>
+          <View style={styles.formCard}>
+            <Text style={styles.formTitle}>Create password</Text>
+            <Text style={styles.formHint}>Use at least 6 characters. Mix letters, numbers, and symbols for better strength.</Text>
 
-            <TextInput
-              mode="outlined"
-              label="Confirm New Password"
-              value={confirmPassword}
-              onChangeText={setConfirmPassword}
-              placeholder="Re-enter new password"
-              secureTextEntry={!showConfirm}
-              outlineStyle={styles.inputOutline}
-              left={<TextInput.Icon icon="lock-check-outline" color={colors.textSecondary} />}
-              right={
-                <TextInput.Icon
-                  icon={showConfirm ? 'eye-off-outline' : 'eye-outline'}
-                  color={colors.textSecondary}
-                  onPress={() => setShowConfirm((p) => !p)}
-                />
-              }
-              style={styles.input}
-            />
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>New password</Text>
+              <TextInput
+                mode="outlined"
+                value={newPassword}
+                onChangeText={setNewPassword}
+                placeholder="Minimum 6 characters"
+                placeholderTextColor="#94A3B8"
+                secureTextEntry={!showNew}
+                outlineColor="#E2E8F0"
+                activeOutlineColor="#2563EB"
+                style={styles.input}
+                contentStyle={styles.inputContent}
+                left={<TextInput.Icon icon="lock-outline" color="#64748B" />}
+                right={
+                  <TextInput.Icon
+                    icon={showNew ? 'eye-off-outline' : 'eye-outline'}
+                    color="#64748B"
+                    onPress={() => setShowNew((p) => !p)}
+                  />
+                }
+              />
+            </View>
+
+            {newPassword.length > 0 ? (() => {
+              const rLen = newPassword.length >= 8;
+              const rUpper = /[A-Z]/.test(newPassword);
+              const rNum = /[0-9]/.test(newPassword);
+              const rSpec = /[^A-Za-z0-9]/.test(newPassword);
+              const score = [rLen, rUpper, rNum, rSpec].filter(Boolean).length;
+              const label = score <= 1 ? 'Weak' : score <= 3 ? 'Medium' : 'Strong';
+              const barColor = score <= 1 ? colors.danger : score <= 3 ? colors.warning : colors.success;
+              return (
+                <View style={styles.strengthBlock}>
+                  <View style={styles.strengthHeader}>
+                    <Text style={styles.strengthLabel}>Password strength</Text>
+                    <Text style={[styles.strengthValue, { color: barColor }]}>{label}</Text>
+                  </View>
+                  <View style={styles.strengthTrack}>
+                    <View style={[styles.strengthFill, { width: `${(score / 4) * 100}%`, backgroundColor: barColor }]} />
+                  </View>
+                  <View style={styles.strengthRules}>
+                    {[
+                      { ok: rLen, text: '8+ characters' },
+                      { ok: rUpper, text: 'Uppercase' },
+                      { ok: rNum, text: 'Number' },
+                      { ok: rSpec, text: 'Symbol' },
+                    ].map((r) => (
+                      <Text key={r.text} style={[styles.ruleText, { color: r.ok ? colors.success : '#94A3B8' }]}>
+                        {r.ok ? '✓' : '•'} {r.text}
+                      </Text>
+                    ))}
+                  </View>
+                </View>
+              );
+            })() : null}
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Confirm password</Text>
+              <TextInput
+                mode="outlined"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                placeholder="Re-enter new password"
+                placeholderTextColor="#94A3B8"
+                secureTextEntry={!showConfirm}
+                outlineColor="#E2E8F0"
+                activeOutlineColor="#2563EB"
+                style={styles.input}
+                contentStyle={styles.inputContent}
+                left={<TextInput.Icon icon="lock-check-outline" color="#64748B" />}
+                right={
+                  <TextInput.Icon
+                    icon={showConfirm ? 'eye-off-outline' : 'eye-outline'}
+                    color="#64748B"
+                    onPress={() => setShowConfirm((p) => !p)}
+                  />
+                }
+              />
+            </View>
 
             {error ? (
-              <HelperText type="error" visible={Boolean(error)} style={styles.errorText}>
-                {error}
-              </HelperText>
+              <View style={styles.errorBox}>
+                <Ionicons name="alert-circle" size={18} color="#DC2626" />
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
             ) : null}
 
             {done ? (
               <View style={styles.successBox}>
-                <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-                <Text style={styles.successText}>Password updated! You can sign in now.</Text>
+                <Ionicons name="checkmark-circle" size={20} color="#15803D" />
+                <Text style={styles.successText}>Password updated. You can sign in now.</Text>
               </View>
             ) : null}
 
@@ -145,13 +196,14 @@ export default function ResetPasswordScreen({
                   handleReset();
                 }
               }}
+              buttonColor="#2563EB"
               style={styles.submitBtn}
-              contentStyle={styles.submitContent}
-              labelStyle={styles.submitLabel}
+              contentStyle={styles.submitBtnContent}
+              labelStyle={styles.submitBtnLabel}
             >
-              {done ? 'Back to Login' : 'Update Password'}
+              {done ? 'Back to sign in' : 'Update password'}
             </Button>
-          </Surface>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -159,79 +211,91 @@ export default function ResetPasswordScreen({
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg, overflow: 'hidden' },
-  ringLarge: {
-    position: 'absolute',
-    top: -120,
-    right: -100,
-    width: 300,
-    height: 300,
-    borderRadius: 150,
-    backgroundColor: colors.primaryLight,
-    opacity: 0.75,
-  },
-  ringSmall: {
-    position: 'absolute',
-    bottom: -90,
-    left: -90,
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: '#E0F2FE',
-    opacity: 0.65,
-  },
-  container: { flexGrow: 1, justifyContent: 'center', padding: 20 },
-  content: { gap: 20 },
-  backBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 6,
-    backgroundColor: colors.surface,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  backText: { color: colors.navy, fontSize: 13, fontWeight: '700' },
-  hero: { alignItems: 'center', gap: 6 },
-  logoShadow: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
-    backgroundColor: colors.primaryLight,
-    padding: 5,
-    marginBottom: 8,
-    shadowColor: colors.primary,
-    shadowOpacity: 0.2,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
-  },
-  logoBox: {
+  safe: {
     flex: 1,
-    borderRadius: 15,
-    backgroundColor: colors.primary,
+    backgroundColor: '#F1F5F9',
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0,
+  },
+  container: { flexGrow: 1 },
+  hero: {
+    backgroundColor: '#1E3A8A',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 48,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    overflow: 'hidden',
+  },
+  backRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 24, alignSelf: 'flex-start' },
+  backText: { color: '#FFFFFF', fontSize: 15, fontWeight: '600' },
+  heroContent: { maxWidth: 320 },
+  heroIconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 16,
   },
-  title: { fontWeight: '900', color: colors.navy, letterSpacing: -0.5 },
-  subtitle: { color: colors.textSecondary, textAlign: 'center', paddingHorizontal: 12 },
-  formCard: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: 22, gap: 14 },
-  input: { backgroundColor: colors.surface },
-  inputOutline: { borderRadius: radius.md },
-  errorText: { paddingHorizontal: 0 },
+  heroTitle: { fontSize: 30, lineHeight: 38, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.6 },
+  heroSub: { fontSize: 15, lineHeight: 24, color: 'rgba(255,255,255,0.78)', marginTop: 10 },
+  heroArt: { position: 'absolute', right: -20, top: 40 },
+  heroCircle: { position: 'absolute', borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.08)' },
+  heroCircleLg: { width: 200, height: 200, right: 0, top: 0 },
+  heroCircleSm: { width: 120, height: 120, right: 80, top: 90 },
+  formWrap: { paddingHorizontal: 20, marginTop: -24 },
+  formCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 24,
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.1,
+    shadowRadius: 28,
+    shadowOffset: { width: 0, height: 16 },
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  formTitle: { fontSize: 22, fontWeight: '800', color: '#0F172A', letterSpacing: -0.4 },
+  formHint: { fontSize: 14, color: '#64748B', marginTop: 6, marginBottom: 24, lineHeight: 20 },
+  inputGroup: { marginBottom: 16 },
+  inputLabel: { fontSize: 13, fontWeight: '700', color: '#334155', marginBottom: 8 },
+  input: { backgroundColor: '#FFFFFF' },
+  inputContent: { minHeight: 52 },
+  strengthBlock: { marginBottom: 20 },
+  strengthHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
+  strengthLabel: { fontSize: 12, fontWeight: '600', color: '#64748B' },
+  strengthValue: { fontSize: 12, fontWeight: '800' },
+  strengthTrack: { height: 6, borderRadius: 3, backgroundColor: '#E2E8F0', overflow: 'hidden' },
+  strengthFill: { height: '100%', borderRadius: 3 },
+  strengthRules: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
+  ruleText: { fontSize: 12, fontWeight: '600' },
+  errorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#FEF2F2',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#FEE2E2',
+  },
+  errorText: { flex: 1, color: '#B91C1C', fontSize: 14, lineHeight: 20 },
   successBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: colors.successLight,
+    backgroundColor: '#ECFDF5',
     padding: 12,
-    borderRadius: radius.md,
+    borderRadius: 12,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#A7F3D0',
   },
-  successText: { color: colors.success, fontSize: 13, fontWeight: '800', flex: 1 },
-  submitBtn: { borderRadius: radius.md, marginTop: 4 },
-  submitContent: { height: 50 },
-  submitLabel: { fontSize: 15, fontWeight: '800' },
+  successText: { flex: 1, color: '#15803D', fontSize: 14, fontWeight: '700', lineHeight: 20 },
+  submitBtn: { marginTop: 8, borderRadius: 14 },
+  submitBtnContent: { height: 52 },
+  submitBtnLabel: { fontSize: 16, fontWeight: '800' },
 });

@@ -42,6 +42,7 @@ import {
   ChevronDown,
   LogOut,
   UserCog,
+  User,
 } from 'lucide-react';
 
 const navItems = [
@@ -101,7 +102,7 @@ export default function SuperAdminLayout() {
     const syncLocal = () => {
       try {
         setUserInfo(JSON.parse(localStorage.getItem('ems_user') || '{}'));
-      } catch {}
+      } catch { }
       setAvatarUrl(localStorage.getItem('superadmin_avatar') || '');
     };
     window.addEventListener('superadmin-updated', syncLocal);
@@ -118,7 +119,7 @@ export default function SuperAdminLayout() {
             localStorage.setItem('ems_user', JSON.stringify(data.user));
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     return () => window.removeEventListener('superadmin-updated', syncLocal);
   }, []);
@@ -149,14 +150,12 @@ export default function SuperAdminLayout() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 bg-slate-950 text-slate-300 flex flex-col transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } ${desktopSidebarOpen ? 'lg:w-72' : 'lg:w-20'}`}
+        className={`fixed inset-y-0 left-0 z-40 w-72 bg-slate-950 text-slate-300 flex flex-col transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          } ${desktopSidebarOpen ? 'lg:w-72' : 'lg:w-20'}`}
       >
         <div
-          className={`h-16 px-5 flex items-center border-b border-slate-800/80 ${
-            desktopSidebarOpen ? 'justify-between' : 'lg:justify-center lg:px-0 justify-between'
-          }`}
+          className={`h-16 px-5 flex items-center border-b border-slate-800/80 ${desktopSidebarOpen ? 'justify-between' : 'lg:justify-center lg:px-0 justify-between'
+            }`}
         >
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-violet-500 text-white font-extrabold flex items-center justify-center text-sm shrink-0">
@@ -186,12 +185,10 @@ export default function SuperAdminLayout() {
                 title={item.label}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
-                    !desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
-                  } ${
-                    isActive
-                      ? 'bg-violet-500/15 text-violet-400 border-violet-500/20'
-                      : 'text-slate-400 border-transparent hover:text-white hover:bg-slate-900'
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors ${!desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
+                  } ${isActive
+                    ? 'bg-violet-500/15 text-violet-400 border-violet-500/20'
+                    : 'text-slate-400 border-transparent hover:text-white hover:bg-slate-900'
                   }`
                 }
               >
@@ -208,9 +205,8 @@ export default function SuperAdminLayout() {
           <button
             onClick={() => setLogoutModalOpen(true)}
             title="Logout"
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer ${
-              !desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
-            }`}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer ${!desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
+              }`}
           >
             <LogOut size={18} className="shrink-0" />
             <span className={desktopSidebarOpen ? 'block' : 'lg:hidden'}>Logout</span>

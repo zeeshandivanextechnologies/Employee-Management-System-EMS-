@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, SafeAreaView, ScrollView, StatusBar, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Avatar, Button, Chip, Surface, Text } from 'react-native-paper';
-import { Card, SectionTitle } from '../../components/AppUI';
-import { colors, radius } from '../../theme/tokens';
-import { t, translateTitle, useAppLang } from '../../theme/i18n';
+import { ActivityIndicator, Avatar, Button, Chip, Text } from 'react-native-paper';
+import { colors } from '../../theme/tokens';
+import { translateTitle, useAppLang } from '../../theme/i18n';
+import { useAppTheme } from '../../context/ThemeContext';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 const quickLinks: {
@@ -44,11 +44,13 @@ function getGreeting() {
 
 export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: string) => void }) {
   const lang = useAppLang();
+  const { isDark } = useAppTheme();
   const empCode = getEmployeeCode();
   const [user, setUser] = useState<any>(null);
   const [nextMeeting, setNextMeeting] = useState<any>(null);
   const [todayAttendance, setTodayAttendance] = useState<any>(null);
   const [defaultShift, setDefaultShift] = useState<string>('');
+  const [dynamicQuickLinks, setDynamicQuickLinks] = useState(quickLinks);
   const [daysPresent, setDaysPresent] = useState<number>(0);
   const [leaveBalance, setLeaveBalance] = useState<number>(0);
   const [openTasks, setOpenTasks] = useState<number>(0);
@@ -146,11 +148,29 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
         const list = Array.isArray(data?.data) ? data.data : Array.isArray(data?.shifts) ? data.shifts : [];
         if (active && list.length > 0) {
           const s = list[0];
-          const label = s.startTime && s.endTime ? `${s.startTime} - ${s.endTime}` : s.shiftName || s.name || '';
+          const fmt = (t: string) => {
+            const [hh, mm] = String(t).split(':');
+            const h = Number(hh);
+            if (Number.isNaN(h)) return t;
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h % 12 || 12;
+            return `${String(h12).padStart(2, '0')}:${(mm || '00').slice(0, 2)} ${ampm}`;
+          };
+          const label = s.startTime && s.endTime ? `${fmt(s.startTime)} - ${fmt(s.endTime)}` : s.shiftName || s.name || '';
           if (label) setDefaultShift(label);
         }
       })
       .catch(() => { });
+
+    apiClient
+      .get('/app-config')
+      .then((res) => {
+        const cfg = res.data?.data || res.data || {};
+        if (Array.isArray(cfg?.quickLinks) && cfg.quickLinks.length > 0) {
+          setDynamicQuickLinks(cfg.quickLinks);
+        }
+      })
+      .catch(() => {});
 
     Promise.allSettled([profileReq, meetingsReq, attendanceReq, tasksReq, leavesReq, shiftsReq]).finally(() => {
       if (active) setLoading(false);
@@ -170,37 +190,42 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
       .map((p: string) => p[0]?.toUpperCase())
       .join('') || 'EM';
 
+  const stats = [
+    { value: daysPresent, label: 'Days Present', icon: 'checkmark-circle-outline' as const, color: '#2563EB', bg: '#EFF6FF' },
+    { value: leaveBalance, label: 'Leave Balance', icon: 'calendar-outline' as const, color: '#059669', bg: '#ECFDF5' },
+    { value: openTasks, label: 'Open Tasks', icon: 'checkbox-outline' as const, color: '#D97706', bg: '#FFFBEB' },
+  ];
+
   return (
-    <SafeAreaView style={styles.safe}>
+    <SafeAreaView style={[styles.safe, isDark && { backgroundColor: '#020617' }]}>
+      <StatusBar barStyle="light-content" />
       {loading ? (
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 }}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={{ color: colors.textMuted }}>Loading dashboard...</Text>
+        <View style={[styles.loadingBox, isDark && { backgroundColor: '#020617' }]}>
+          <ActivityIndicator size="large" color={isDark ? '#60A5FA' : '#2563EB'} />
+          <Text style={[styles.loadingText, isDark && { color: '#94A3B8' }]}>Loading dashboard...</Text>
         </View>
       ) : (
         <>
-          {/* Fixed Top Bar (Does not scroll) */}
-          <Surface elevation={1} style={styles.header}>
-            <View style={styles.headerTop}>
+          {/* Hero header — fixed */}
+          <View style={styles.hero}>
+            <View style={styles.heroGlowLg} pointerEvents="none" />
+            <View style={styles.heroGlowSm} pointerEvents="none" />
+            <View style={styles.heroTop}>
               <View style={styles.userRow}>
                 {user?.avatarUrl ? (
-                  <Avatar.Image size={46} source={{ uri: user.avatarUrl }} style={styles.avatar} />
+                  <Avatar.Image size={48} source={{ uri: user.avatarUrl }} style={styles.avatar} />
                 ) : (
                   <Avatar.Text
-                    size={46}
+                    size={48}
                     label={initials}
                     style={styles.avatar}
                     labelStyle={styles.avatarLabel}
                   />
                 )}
-                <View>
-                  <Text variant="labelMedium" style={styles.greeting}>
-                    {getGreeting()}
-                  </Text>
-                  <Text variant="titleLarge" style={styles.name}>
-                    {fullName}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.role}>
+                <View style={styles.userText}>
+                  <Text style={styles.greeting}>{getGreeting()}</Text>
+                  <Text style={styles.name}>{fullName}</Text>
+                  <Text style={styles.role}>
                     {user?.designation || 'Employee'} • {user?.employeeCode || empCode}
                   </Text>
                 </View>
@@ -209,26 +234,33 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
                 <TouchableOpacity
                   style={styles.iconBtn}
                   onPress={() => onNavigate?.('Notifications')}
+                  activeOpacity={0.8}
                 >
-                  <Ionicons name="notifications-outline" size={20} color={colors.navy} />
+                  <Ionicons name="notifications-outline" size={19} color="#FFFFFF" />
                   <View style={styles.dot} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={styles.iconBtn}
                   onPress={() => onNavigate?.('Announcements')}
+                  activeOpacity={0.8}
                 >
-                  <Ionicons name="megaphone-outline" size={20} color={colors.navy} />
+                  <Ionicons name="megaphone-outline" size={19} color="#FFFFFF" />
                 </TouchableOpacity>
               </View>
             </View>
+          </View>
 
-            {/* Shift Banner */}
-            <View style={styles.shiftCard}>
-              <View style={{ flex: 1 }}>
-                <Text variant="labelSmall" style={styles.shiftLabel}>
+          {/* Floating shift card */}
+          <View style={styles.shiftWrap}>
+            <View style={[styles.shiftCard, isDark && { backgroundColor: '#0F172A', borderColor: '#1E293B' }]}>
+              <View style={[styles.shiftIcon, isDark && { backgroundColor: '#1E3A8A' }]}>
+                <Ionicons name="time-outline" size={20} color={isDark ? '#93C5FD' : '#2563EB'} />
+              </View>
+              <View style={styles.shiftText}>
+                <Text style={[styles.shiftLabel, isDark && { color: '#60A5FA' }]}>
                   TODAY&apos;S SHIFT ({user?.profileData?.workShift || defaultShift || 'Not Assigned'})
                 </Text>
-                <Text variant="titleSmall" style={styles.shiftTime}>
+                <Text style={[styles.shiftTime, isDark && { color: '#F1F5F9' }]} numberOfLines={1}>
                   {todayAttendance?.check_in && !todayAttendance?.check_out
                     ? `Checked in at ${todayAttendance.check_in}`
                     : todayAttendance?.check_in && todayAttendance?.check_out
@@ -246,87 +278,91 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
                 {todayAttendance?.check_in && !todayAttendance?.check_out ? 'Punch Out' : 'Punch In'}
               </Button>
             </View>
-          </Surface>
+          </View>
 
-          {/* Scrollable Body */}
+          {/* Scrollable body */}
           <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
             <View style={styles.body}>
               {/* Stats */}
               <View style={styles.statsRow}>
-                <Card style={styles.statCard}>
-                  <Text variant="headlineSmall" style={[styles.statVal, { color: colors.primary }]}>
-                    {daysPresent}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.statLabel}>
-                    Days Present
-                  </Text>
-                </Card>
-                <Card style={styles.statCard}>
-                  <Text variant="headlineSmall" style={[styles.statVal, { color: colors.success }]}>
-                    {leaveBalance}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.statLabel}>
-                    Leave Balance
-                  </Text>
-                </Card>
-                <Card style={styles.statCard}>
-                  <Text variant="headlineSmall" style={[styles.statVal, { color: colors.warning }]}>
-                    {openTasks}
-                  </Text>
-                  <Text variant="labelSmall" style={styles.statLabel}>
-                    Open Tasks
-                  </Text>
-                </Card>
+                {stats.map((s) => (
+                  <View key={s.label} style={[styles.statCard, isDark && { backgroundColor: '#0F172A', borderColor: '#1E293B' }]}>
+                    <View style={[styles.statIcon, { backgroundColor: isDark ? '#1E293B' : s.bg }]}>
+                      <Ionicons name={s.icon} size={17} color={s.color} />
+                    </View>
+                    <Text style={[styles.statVal, { color: s.color }]}>{s.value}</Text>
+                    <Text style={[styles.statLabel, isDark && { color: '#94A3B8' }]} numberOfLines={1}>{s.label}</Text>
+                  </View>
+                ))}
               </View>
 
               {/* Quick Actions */}
-              <SectionTitle title="Quick Actions" />
+              <View style={styles.sectionRow}>
+                <View style={styles.sectionLeft}>
+                  <View style={[styles.sectionBar, isDark && { backgroundColor: '#60A5FA' }]} />
+                  <Text style={[styles.sectionTitle, isDark && { color: '#E5E7EB' }]}>Quick Actions</Text>
+                </View>
+                <Text style={[styles.sectionCount, isDark && { color: '#9CA3AF' }]}>{quickLinks.length} services</Text>
+              </View>
               <View style={styles.grid}>
-                {quickLinks.map((item) => (
+                {dynamicQuickLinks.map((item) => (
                   <TouchableOpacity
                     key={item.label}
                     style={styles.gridItem}
                     onPress={() => onNavigate?.(item.target)}
                     activeOpacity={0.75}
                   >
-                    <Surface elevation={1} style={styles.gridSurface}>
-                      <View style={[styles.gridIcon, { backgroundColor: item.bg }]}>
-                        <Ionicons name={item.icon} size={20} color={item.fg} />
+                    <View style={[styles.gridSurface, isDark && { backgroundColor: '#020617', borderColor: '#1E293B' }]}>
+                      <View style={[styles.gridIcon, { backgroundColor: isDark ? '#0F172A' : item.bg }]}>
+                        <Ionicons name={item.icon} size={19} color={item.fg} />
                       </View>
-                      <Text variant="labelSmall" style={styles.gridLabel} numberOfLines={1}>
+                      <Text style={[styles.gridLabel, isDark && { color: '#E5E7EB' }]} numberOfLines={2}>
                         {translateTitle(item.label, lang)}
                       </Text>
-                    </Surface>
+                    </View>
                   </TouchableOpacity>
                 ))}
               </View>
 
               {/* Upcoming */}
-              <SectionTitle title="Upcoming" />
-              <Card style={styles.upcomingCard}>
+              <View style={styles.sectionRow}>
+                <View style={styles.sectionLeft}>
+                  <View style={[styles.sectionBar, isDark && { backgroundColor: '#60A5FA' }]} />
+                  <Text style={[styles.sectionTitle, isDark && { color: '#E5E7EB' }]}>Upcoming</Text>
+                </View>
+                <TouchableOpacity
+                  onPress={() => onNavigate?.('Meetings')}
+                  activeOpacity={0.7}
+                  style={styles.viewAllRow}
+                >
+                  <Text style={[styles.viewAllText, isDark && { color: '#60A5FA' }]}>View All</Text>
+                  <Ionicons name="arrow-forward" size={13} color={isDark ? '#60A5FA' : '#2563EB'} />
+                </TouchableOpacity>
+              </View>
+              <View style={[styles.upcomingCard, isDark && { backgroundColor: '#020617', borderColor: '#1E293B' }]}>
                 <View style={styles.upcomingRow}>
-                  <Chip compact style={styles.chip} textStyle={styles.chipText}>
+                  <View style={[styles.upcomingIcon, isDark && { backgroundColor: '#0F172A' }]}>
+                    <Ionicons name="videocam-outline" size={20} color="#7C3AED" />
+                  </View>
+                  <View style={styles.upcomingText}>
+                    <Text style={[styles.upcomingTitle, isDark && { color: '#E5E7EB' }]} numberOfLines={1}>
+                      {nextMeeting ? nextMeeting.title : 'Check Meetings for schedule'}
+                    </Text>
+                    <Text style={[styles.upcomingMeta, isDark && { color: '#9CA3AF' }]} numberOfLines={2}>
+                      {nextMeeting
+                        ? `${nextMeeting.location} • Host: ${nextMeeting.organizerName}`
+                        : 'Tap View All to see all scheduled meetings'}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.chipRow}>
+                  <Chip compact style={[styles.chip, isDark && { backgroundColor: '#1E293B' }]} textStyle={[styles.chipText, isDark && { color: '#60A5FA' }]}>
                     {nextMeeting
                       ? `${nextMeeting.meetingDate} • ${nextMeeting.startTime}`
                       : 'No Upcoming Meetings'}
                   </Chip>
-                  <Text
-                    variant="labelSmall"
-                    style={styles.viewAll}
-                    onPress={() => onNavigate?.('Meetings')}
-                  >
-                    View All →
-                  </Text>
                 </View>
-                <Text variant="titleSmall" style={styles.upcomingTitle}>
-                  {nextMeeting ? nextMeeting.title : 'Check Meetings for schedule'}
-                </Text>
-                <Text variant="bodySmall" style={styles.upcomingMeta}>
-                  {nextMeeting
-                    ? `${nextMeeting.location} • Host: ${nextMeeting.organizerName}`
-                    : 'Tap View All to see all scheduled meetings'}
-                </Text>
-              </Card>
+              </View>
             </View>
           </ScrollView>
         </>
@@ -336,87 +372,165 @@ export default function HomeDashboardScreen({ onNavigate }: { onNavigate?: (s: s
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.bg },
-  scroll: { paddingBottom: 24 },
-  header: {
-    backgroundColor: colors.surface,
-    paddingHorizontal: 18,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 24) + 12 : 14,
-    paddingBottom: 18,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    gap: 16,
-    zIndex: 10,
+  safe: {
+    flex: 1,
+    backgroundColor: '#F1F5F9',
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) : 0,
   },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  userRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { backgroundColor: colors.primary },
-  avatarLabel: { fontWeight: '800', fontSize: 16 },
-  greeting: { color: colors.textSecondary, fontWeight: '600' },
-  name: { color: colors.navy, fontWeight: '900', letterSpacing: -0.4 },
-  role: { color: colors.textMuted, fontWeight: '600' },
+  loadingBox: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: 12, backgroundColor: '#F8FAFC' },
+  loadingText: { color: '#64748B', fontSize: 14, fontWeight: '600' },
+  hero: {
+    backgroundColor: '#1D4ED8',
+    paddingHorizontal: 18,
+    paddingTop: Platform.OS === 'android' ? 16 : 18,
+    paddingBottom: 46,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+  },
+  heroGlowLg: {
+    position: 'absolute',
+    top: -70,
+    right: -50,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: 'rgba(255,255,255,0.09)',
+  },
+  heroGlowSm: {
+    position: 'absolute',
+    top: 30,
+    right: 70,
+    width: 110,
+    height: 110,
+    borderRadius: 55,
+    backgroundColor: 'rgba(255,255,255,0.07)',
+  },
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  userRow: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
+  avatar: { backgroundColor: '#3B82F6', borderWidth: 2, borderColor: 'rgba(255,255,255,0.55)' },
+  avatarLabel: { fontWeight: '800', fontSize: 16, color: '#FFFFFF' },
+  userText: { flex: 1 },
+  greeting: { color: 'rgba(255,255,255,0.78)', fontWeight: '600', fontSize: 11 },
+  name: { color: '#FFFFFF', fontWeight: '900', letterSpacing: -0.4, fontSize: 21, marginTop: 2 },
+  role: { color: 'rgba(255,255,255,0.68)', fontWeight: '500', fontSize: 10, marginTop: 3 },
   headerActions: { flexDirection: 'row', gap: 8 },
   iconBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceAlt,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.16)',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   dot: {
     position: 'absolute',
-    top: 9,
-    right: 9,
+    top: 7,
+    right: 7,
     width: 7,
     height: 7,
     borderRadius: 4,
-    backgroundColor: colors.danger,
+    backgroundColor: '#EF4444',
+    borderWidth: 1.5,
+    borderColor: '#1D4ED8',
   },
+  shiftWrap: { marginHorizontal: 16, marginTop: -30, zIndex: 2 },
   shiftCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors.primaryLight,
+    backgroundColor: '#FFFFFF',
     padding: 14,
-    borderRadius: radius.lg,
-    gap: 12,
-  },
-  shiftLabel: { color: colors.primary, fontWeight: '800', letterSpacing: 0.4, fontSize: 10 },
-  shiftTime: { color: colors.navy, fontWeight: '800', marginTop: 2 },
-  punchBtn: { borderRadius: radius.sm },
-  punchLabel: { fontSize: 12, fontWeight: '800' },
-  body: { padding: 16, gap: 14 },
-  statsRow: { flexDirection: 'row', gap: 10 },
-  statCard: { flex: 1, alignItems: 'center', paddingVertical: 14, gap: 2 },
-  statVal: { fontWeight: '900' },
-  statLabel: { color: colors.textSecondary, fontWeight: '700', textAlign: 'center' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  gridItem: { width: '31.2%' },
-  gridSurface: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingVertical: 14,
-    paddingHorizontal: 8,
-    alignItems: 'center',
-    gap: 8,
+    borderRadius: 20,
+    gap: 10,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.1,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8,
   },
-  gridIcon: {
+  shiftIcon: {
     width: 40,
     height: 40,
-    borderRadius: 12,
+    borderRadius: 13,
+    backgroundColor: '#EFF6FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  gridLabel: { color: colors.navy, fontWeight: '700', textAlign: 'center' },
-  upcomingCard: { gap: 6 },
-  upcomingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  chip: { backgroundColor: colors.primaryLight },
-  chipText: { fontSize: 11, fontWeight: '700', color: colors.primary },
-  viewAll: { color: colors.primary, fontWeight: '700' },
-  upcomingTitle: { fontWeight: '800', color: colors.navy },
-  upcomingMeta: { color: colors.textSecondary },
+  shiftText: { flex: 1 },
+  shiftLabel: { color: '#2563EB', fontWeight: '800', letterSpacing: 0.4, fontSize: 9 },
+  shiftTime: { color: '#0F172A', fontWeight: '700', marginTop: 4, fontSize: 12 },
+  punchBtn: { borderRadius: 10 },
+  punchLabel: { fontSize: 11, fontWeight: '800' },
+  scroll: { paddingBottom: 24 },
+  body: { padding: 16, paddingTop: 18, gap: 18 },
+  statsRow: { flexDirection: 'row', gap: 10 },
+  statCard: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 6,
+    gap: 5,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    backgroundColor: '#FFFFFF',
+  },
+  statIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
+  statVal: { fontWeight: '900', fontSize: 22, lineHeight: 26 },
+  statLabel: { color: '#64748B', fontWeight: '600', textAlign: 'center', fontSize: 10 },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionBar: { width: 4, height: 16, borderRadius: 2, backgroundColor: '#2563EB' },
+  sectionTitle: { color: '#0F172A', fontSize: 16, fontWeight: '800', letterSpacing: -0.2 },
+  sectionCount: { color: '#94A3B8', fontSize: 10, fontWeight: '700' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  gridItem: { width: '31.2%' },
+  gridSurface: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    paddingVertical: 12,
+    paddingHorizontal: 6,
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  gridIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  gridLabel: {
+    color: '#334155',
+    fontWeight: '600',
+    textAlign: 'center',
+    fontSize: 10,
+    lineHeight: 13,
+    minHeight: 26,
+  },
+  viewAllRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  viewAllText: { color: '#2563EB', fontWeight: '800', fontSize: 11 },
+  upcomingCard: {
+    backgroundColor: '#FFFFFF',
+    gap: 12,
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  upcomingRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  upcomingIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: '#F5F3FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  upcomingText: { flex: 1 },
+  upcomingTitle: { color: '#0F172A', fontWeight: '800', fontSize: 14 },
+  upcomingMeta: { color: '#64748B', fontSize: 11, lineHeight: 16, marginTop: 3 },
+  chipRow: { flexDirection: 'row' },
+  chip: { backgroundColor: '#EFF6FF', alignSelf: 'flex-start' },
+  chipText: { fontSize: 10, fontWeight: '700', color: '#2563EB' },
 });

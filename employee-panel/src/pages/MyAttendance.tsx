@@ -58,7 +58,56 @@ export default function MyAttendance() {
   const employeeName = stored.fullName || 'Employee';
   const department = stored.department || '—';
   const designation = stored.designation || '—';
-  const avatarUrl = stored.avatarUrl || '';
+  const [avatarUrl, setAvatarUrl] = useState<string>(
+    stored.avatarUrl ||
+    stored.profileData?.profilePhoto ||
+    stored.profileData?.avatarUrl ||
+    stored.profilePhoto ||
+    stored.avatar ||
+    ''
+  );
+
+  const [shiftTiming, setShiftTiming] = useState<string>('');
+
+  useEffect(() => {
+    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+    fetch(`${baseUrl}/account/employee-profile?employeeCode=${encodeURIComponent(employeeId)}`)
+      .then((r) => r.json())
+      .then((res) => {
+        const u = res?.user || res?.data || res || {};
+        const photo =
+          u.avatarUrl ||
+          u.profileData?.profilePhoto ||
+          u.profileData?.avatarUrl ||
+          u.profilePhoto ||
+          u.avatar ||
+          '';
+        if (photo) setAvatarUrl(photo);
+      })
+      .catch(() => { });
+
+    fetch(`${baseUrl}/shifts/my-shift?employeeId=${encodeURIComponent(employeeId)}`)
+      .then((r) => r.json())
+      .then((res) => {
+        const s = res?.data || res?.shift || res || {};
+        const start = s.start_time || s.startTime || '';
+        const end = s.end_time || s.endTime || '';
+        if (start && end) {
+          const fmt = (t: string) => {
+            const [hh, mm] = String(t).split(':');
+            const h = Number(hh);
+            if (Number.isNaN(h)) return t;
+            const ampm = h >= 12 ? 'PM' : 'AM';
+            const h12 = h % 12 || 12;
+            return `${String(h12).padStart(2, '0')}:${(mm || '00').slice(0, 2)} ${ampm}`;
+          };
+          setShiftTiming(`${fmt(start)} - ${fmt(end)}`);
+        } else if (s.shift_name || s.shiftName) {
+          setShiftTiming(s.shift_name || s.shiftName);
+        }
+      })
+      .catch(() => { });
+  }, [employeeId]);
   const initials =
     employeeName
       .split(' ')
@@ -217,6 +266,15 @@ export default function MyAttendance() {
     return new Date(dateStr).toLocaleDateString('en-US', { weekday: 'short' });
   };
 
+  if (loading) {
+    return (
+      <div className="bg-white rounded-2xl border border-slate-200/80 p-16 flex flex-col items-center justify-center gap-3 min-h-[320px]">
+        <div className="h-9 w-9 rounded-full border-[3px] border-sky-100 border-t-sky-600 animate-spin" />
+        <p className="text-sm font-medium text-slate-600">Loading attendance...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -258,6 +316,9 @@ export default function MyAttendance() {
             </div>
             <div className="flex flex-wrap gap-4 text-sm text-slate-600">
               <span>Status: <strong className="text-slate-900">{todayRec?.attendance_type || 'Not Marked'}</strong></span>
+              {shiftTiming ? (
+                <span>Shift: <strong className="text-sky-700">{shiftTiming}</strong></span>
+              ) : null}
               <span>Check-in: <strong className="text-slate-900">{todayRec?.check_in || '—'}</strong></span>
               <span>Check-out: <strong className="text-slate-900">{todayRec?.check_out || '—'}</strong></span>
               <span>Hours: <strong className="text-slate-900">{todayRec?.total_hours || '—'}</strong></span>
@@ -332,9 +393,10 @@ export default function MyAttendance() {
             <tbody className="divide-y divide-slate-100 text-sm">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-10 text-center">
-                    <div className="inline-flex items-center gap-2 text-slate-500 text-sm">
-                      <Loader2 size={16} className="animate-spin text-sky-600" /> Loading attendance...
+                  <td colSpan={8} className="py-12 text-center">
+                    <div className="flex flex-col items-center justify-center gap-3">
+                      <div className="h-8 w-8 rounded-full border-[3px] border-sky-100 border-t-sky-600 animate-spin" />
+                      <p className="text-sm font-medium text-slate-600">Loading attendance...</p>
                     </div>
                   </td>
                 </tr>
@@ -403,13 +465,12 @@ export default function MyAttendance() {
                     <td className="py-3 px-4 text-slate-500">{c.hrRemarks || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          c.status === 'Approved'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : c.status === 'Rejected'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${c.status === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : c.status === 'Rejected'
                             ? 'bg-rose-50 text-rose-700'
                             : 'bg-amber-50 text-amber-700'
-                        }`}
+                          }`}
                       >
                         {c.status}
                       </span>

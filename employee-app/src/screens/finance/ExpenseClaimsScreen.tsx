@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Button, Chip, Text } from 'react-native-paper';
+import { ActivityIndicator, Button, Chip, SegmentedButtons, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { apiClient, getEmployeeCode } from '../../config/api';
@@ -15,6 +15,11 @@ export default function ExpenseClaimsScreen({
   const empCode = getEmployeeCode();
   const [claims, setClaims] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState('All');
+
+  const filteredClaims = claims.filter(
+    (c) => statusFilter === 'All' || String(c.status || 'Pending').toLowerCase() === statusFilter.toLowerCase()
+  );
 
   useEffect(() => {
     let active = true;
@@ -47,18 +52,29 @@ export default function ExpenseClaimsScreen({
         Submit Expense Claim
       </Button>
 
+      <SegmentedButtons
+        value={statusFilter}
+        onValueChange={setStatusFilter}
+        density="small"
+        buttons={[
+          { value: 'All', label: 'All' },
+          { value: 'Pending', label: 'Pending' },
+          { value: 'Approved', label: 'Approved' },
+          { value: 'Rejected', label: 'Rejected' },
+        ]}
+      />
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator size="small" color={colors.primary} />
         </View>
-      ) : claims.length === 0 ? (
+      ) : filteredClaims.length === 0 ? (
         <Card style={styles.emptyCard}>
           <Text variant="titleSmall" style={styles.title}>
             No expense claims yet
           </Text>
         </Card>
       ) : (
-        claims.map((c) => {
+        filteredClaims.map((c) => {
           const isOk = c.status === 'Approved' || c.status === 'Paid';
           const isRej = c.status === 'Rejected' || c.status === 'Cancelled';
           return (

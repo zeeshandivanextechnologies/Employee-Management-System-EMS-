@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { Button, Chip, HelperText, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 const LEAVE_TYPES = [
@@ -15,6 +16,7 @@ const LEAVE_TYPES = [
 
 export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [type, setType] = useState(LEAVE_TYPES[0]);
   const [fromDate, setFromDate] = useState(new Date().toISOString().slice(0, 10));
   const [toDate, setToDate] = useState(new Date().toISOString().slice(0, 10));
@@ -34,6 +36,7 @@ export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void
     try {
       const res = await apiClient.post('/leaves', {
         employeeId: empCode,
+        employeeName: empCode,
         leaveType: type,
         fromDate: fromDate.trim(),
         toDate: toDate.trim(),
@@ -55,7 +58,7 @@ export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void
   return (
     <ScreenShell title="Apply Leave" subtitle="Submit a new leave request" onBack={onBack}>
       <Card style={styles.card}>
-        <Text variant="titleSmall" style={styles.label}>
+        <Text variant="titleSmall" style={[styles.label, dk.text]}>
           Leave Type
         </Text>
         <View style={styles.chipWrap}>
@@ -64,8 +67,18 @@ export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void
               key={t}
               selected={type === t}
               onPress={() => setType(t)}
-              style={[styles.chip, type === t && styles.chipActive]}
-              textStyle={[styles.chipText, type === t && styles.chipTextActive]}
+              style={[
+                styles.chip,
+                dk.soft && { backgroundColor: '#1E293B' },
+                type === t && styles.chipActive,
+                type === t && dk.soft && { backgroundColor: '#1E293B', borderWidth: 1, borderColor: '#60A5FA' },
+              ]}
+              textStyle={[
+                styles.chipText,
+                dk.muted,
+                type === t && styles.chipTextActive,
+                type === t && dk.primary,
+              ]}
             >
               {t}
             </Chip>
@@ -78,16 +91,16 @@ export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void
             label="From Date (YYYY-MM-DD)"
             value={fromDate}
             onChangeText={setFromDate}
-            outlineStyle={styles.outline}
-            style={[styles.input, { flex: 1 }]}
+            outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+            style={[styles.input, dk.input, { flex: 1 }]}
           />
           <TextInput
             mode="outlined"
             label="To Date (YYYY-MM-DD)"
             value={toDate}
             onChangeText={setToDate}
-            outlineStyle={styles.outline}
-            style={[styles.input, { flex: 1 }]}
+            outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+            style={[styles.input, dk.input, { flex: 1 }]}
           />
         </View>
 
@@ -99,8 +112,8 @@ export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void
           multiline
           numberOfLines={3}
           placeholder="Brief reason for leave..."
-          outlineStyle={styles.outline}
-          style={styles.input}
+          outlineStyle={[styles.outline, dk.soft && { borderColor: '#334155' }]}
+          style={[styles.input, dk.input]}
         />
 
         {error ? (
@@ -110,8 +123,8 @@ export default function LeaveApplicationScreen({ onBack }: { onBack?: () => void
         ) : null}
 
         {submitted ? (
-          <View style={styles.successBox}>
-            <Text style={styles.successText}>✓ Leave request submitted for approval</Text>
+          <View style={[styles.successBox, dk.soft && { backgroundColor: '#052E2B' }]}>
+            <Text style={[styles.successText, dk.success]}>✓ Leave request submitted for approval</Text>
           </View>
         ) : null}
 

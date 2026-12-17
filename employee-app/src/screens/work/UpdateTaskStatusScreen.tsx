@@ -10,6 +10,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 interface TaskItem {
@@ -21,6 +22,7 @@ interface TaskItem {
 }
 
 export default function UpdateTaskStatusScreen({ onBack }: { onBack?: () => void }) {
+  const dk = useDarkOverrides();
   const [task, setTask] = useState<TaskItem | null>(null);
   const [status, setStatus] = useState('In Progress');
   const [remarks, setRemarks] = useState('');
@@ -90,23 +92,23 @@ export default function UpdateTaskStatusScreen({ onBack }: { onBack?: () => void
       {loading ? (
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading task...</Text>
+          <Text style={[styles.mutedText, dk.muted]}>Loading task...</Text>
         </View>
       ) : !task ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="checkbox-outline" size={36} color={colors.textMuted} />
-          <Text style={styles.mutedText}>No task available to update.</Text>
+          <Text style={[styles.mutedText, dk.muted]}>No task available to update.</Text>
         </Card>
       ) : (
         <Card style={styles.card}>
-          <Text variant="labelSmall" style={styles.taskId}>
+          <Text variant="labelSmall" style={[styles.taskId, dk.primary]}>
             {task.id}
           </Text>
-          <Text variant="titleMedium" style={styles.title}>
+          <Text variant="titleMedium" style={[styles.title, dk.text]}>
             {task.title || task.taskTitle || 'Untitled Task'}
           </Text>
 
-          <Text variant="labelMedium" style={styles.label}>
+          <Text variant="labelMedium" style={[styles.label, dk.muted]}>
             Status
           </Text>
           <SegmentedButtons
@@ -127,10 +129,10 @@ export default function UpdateTaskStatusScreen({ onBack }: { onBack?: () => void
             numberOfLines={3}
             value={remarks}
             onChangeText={setRemarks}
-            style={styles.input}
+            style={[styles.input, dk.input]}
           />
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          {error ? <Text style={[styles.errorText, dk.danger]}>{error}</Text> : null}
 
           <Button
             mode="contained"

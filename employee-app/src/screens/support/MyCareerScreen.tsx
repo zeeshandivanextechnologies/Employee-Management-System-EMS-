@@ -12,6 +12,7 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function MyCareerScreen({
@@ -22,6 +23,7 @@ export default function MyCareerScreen({
   onNavigate?: (s: string) => void;
 }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [profile, setProfile] = useState<any>(null);
   const [courses, setCourses] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
@@ -112,17 +114,17 @@ export default function MyCareerScreen({
     <ScreenShell title="My Career" subtitle="Growth, skills, training & reviews" onBack={onBack}>
       {loading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading career profile...</Text>
+          <ActivityIndicator size="large" color={dk.primary ? '#93C5FD' : colors.primary} />
+          <Text style={[styles.mutedText, dk.muted]}>Loading career profile...</Text>
         </View>
       ) : error ? (
         <Card style={styles.emptyCard}>
-          <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Ionicons name="alert-circle-outline" size={32} color={dk.danger ? '#FCA5A5' : colors.danger} />
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : (
         <>
-          <Surface elevation={2} style={styles.heroCard}>
+          <Surface elevation={2} style={[styles.heroCard, dk.card]}>
             <Text variant="labelSmall" style={styles.heroEyebrow}>
               CAREER OVERVIEW
             </Text>
@@ -145,15 +147,15 @@ export default function MyCareerScreen({
           </Surface>
 
           <Card style={styles.card}>
-            <Text variant="titleMedium" style={styles.sectionTitle}>
+            <Text variant="titleMedium" style={[styles.sectionTitle, dk.text]}>
               Skills &amp; Competencies
             </Text>
             <View style={styles.chipWrap}>
               {skills.length === 0 ? (
-                <Text style={styles.mutedText}>No skills added yet.</Text>
+                <Text style={[styles.mutedText, dk.muted]}>No skills added yet.</Text>
               ) : (
                 skills.map((s, idx) => (
-                  <Chip key={`${s}-${idx}`} compact style={styles.chip}>
+                  <Chip key={`${s}-${idx}`} compact style={[styles.chip, dk.soft]} textStyle={dk.muted}>
                     {s}
                   </Chip>
                 ))
@@ -166,7 +168,7 @@ export default function MyCareerScreen({
                 placeholder="Add skill..."
                 value={newSkill}
                 onChangeText={setNewSkill}
-                style={styles.input}
+                style={[styles.input, dk.input]}
               />
               <Button mode="contained" compact onPress={handleAddSkill}>
                 Add
@@ -175,16 +177,16 @@ export default function MyCareerScreen({
           </Card>
 
           <Card style={styles.card}>
-            <Text variant="titleMedium" style={styles.sectionTitle}>
+            <Text variant="titleMedium" style={[styles.sectionTitle, dk.text]}>
               My Career Goals
             </Text>
             {goals.length === 0 ? (
-              <Text style={styles.mutedText}>No career goals added yet.</Text>
+              <Text style={[styles.mutedText, dk.muted]}>No career goals added yet.</Text>
             ) : (
               goals.map((g, idx) => (
                 <View key={`${g}-${idx}`} style={styles.listRow}>
-                  <Ionicons name="flag-outline" size={16} color={colors.primary} />
-                  <Text style={styles.listText}>{g}</Text>
+                  <Ionicons name="flag-outline" size={16} color={dk.primary ? '#93C5FD' : colors.primary} />
+                  <Text style={[styles.listText, dk.text]}>{g}</Text>
                 </View>
               ))
             )}
@@ -195,7 +197,7 @@ export default function MyCareerScreen({
                 placeholder="Add career goal..."
                 value={newGoal}
                 onChangeText={setNewGoal}
-                style={styles.input}
+                style={[styles.input, dk.input]}
               />
               <Button mode="contained" compact onPress={handleAddGoal}>
                 Add
@@ -205,7 +207,7 @@ export default function MyCareerScreen({
 
           <Card style={styles.card}>
             <View style={styles.rowBetween}>
-              <Text variant="titleMedium" style={styles.sectionTitle}>
+              <Text variant="titleMedium" style={[styles.sectionTitle, dk.text]}>
                 Training &amp; Development
               </Text>
               <Button compact onPress={() => onNavigate?.('Training & Courses')}>
@@ -213,7 +215,7 @@ export default function MyCareerScreen({
               </Button>
             </View>
             {courses.length === 0 ? (
-              <Text style={styles.mutedText}>No training courses assigned.</Text>
+              <Text style={[styles.mutedText, dk.muted]}>No training courses assigned.</Text>
             ) : (
               courses.slice(0, 3).map((c, idx) => {
                 const prog =
@@ -222,8 +224,8 @@ export default function MyCareerScreen({
                     : 0;
                 return (
                   <View key={c.id || idx} style={{ marginBottom: 10 }}>
-                    <Text style={styles.listText}>{c.title || c.courseName || 'Course'}</Text>
-                    <ProgressBar progress={prog} color={colors.primary} style={styles.progress} />
+                    <Text style={[styles.listText, dk.text]}>{c.title || c.courseName || 'Course'}</Text>
+                    <ProgressBar progress={prog} color={dk.primary ? '#93C5FD' : colors.primary} style={[styles.progress, dk.track]} />
                   </View>
                 );
               })
@@ -232,7 +234,7 @@ export default function MyCareerScreen({
 
           <Card style={styles.card}>
             <View style={styles.rowBetween}>
-              <Text variant="titleMedium" style={styles.sectionTitle}>
+              <Text variant="titleMedium" style={[styles.sectionTitle, dk.text]}>
                 Performance History
               </Text>
               <Button compact onPress={() => onNavigate?.('Performance Reviews')}>
@@ -240,12 +242,12 @@ export default function MyCareerScreen({
               </Button>
             </View>
             {reviews.length === 0 ? (
-              <Text style={styles.mutedText}>No performance reviews recorded yet.</Text>
+              <Text style={[styles.mutedText, dk.muted]}>No performance reviews recorded yet.</Text>
             ) : (
               reviews.slice(0, 3).map((r, idx) => (
                 <View key={r.id || idx} style={styles.listRow}>
-                  <Ionicons name="star-outline" size={16} color="#D97706" />
-                  <Text style={styles.listText}>
+                  <Ionicons name="star-outline" size={16} color={dk.warning ? '#FCD34D' : '#D97706'} />
+                  <Text style={[styles.listText, dk.text]}>
                     {r.period || r.cycle || 'Review'} — {r.rating || r.score || 'N/A'}
                   </Text>
                 </View>

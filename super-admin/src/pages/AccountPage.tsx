@@ -102,13 +102,13 @@ export default function AccountPage() {
       .then((data) => {
         if (!data) return;
         if (data.security) {
-          setTwoFactor(Boolean(data.security.twoFactorEnabled));
+          setTwoFa(Boolean(data.security.twoFactorEnabled));
         }
         if (data.preferences) {
           setLanguage(data.preferences.language || 'English');
           setTimezone(data.preferences.timezone || 'Asia/Kolkata (IST)');
           setDateFormat(data.preferences.dateFormat || 'DD/MM/YYYY');
-          setTimeFormat(data.preferences.timeFormat || '12h');
+          setDateFormat(data.preferences.timeFormat || '12h');
           setTheme(data.preferences.theme || 'Light');
           setDefaultDashboard(data.preferences.defaultDashboard || 'Dashboard Overview');
         }
@@ -433,7 +433,7 @@ export default function AccountPage() {
             <button
               type="button"
               onClick={() => {
-                callSettingsApi('/preferences', 'PUT', { language, timezone, dateFormat, timeFormat, theme, defaultDashboard });
+                callSettingsApi('/preferences', 'PUT', { language, timezone, setDateFormat, timeFormat, theme, setDefaultDashboard });
                 callSettingsApi('/notifications', 'PUT', notifs, 'System preferences & notifications saved');
               }}
               className="px-4 py-2 rounded-xl bg-violet-600 text-white text-sm font-semibold cursor-pointer"
@@ -570,3 +570,23 @@ export default function AccountPage() {
     </div>
   );
 }
+
+function setLanguage(arg0: any) {
+  throw new Error('Function not implemented.');
+}
+function setTimezone(arg0: any) {
+  throw new Error('Function not implemented.');
+}
+
+function setDateFormat(arg0: any) {
+  throw new Error('Function not implemented.');
+}
+
+function setTheme(arg0: any) {
+  throw new Error('Function not implemented.');
+}
+
+function setDefaultDashboard(arg0: any) {
+  throw new Error('Function not implemented.');
+}
+

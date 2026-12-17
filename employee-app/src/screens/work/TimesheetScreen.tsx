@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, Text } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient } from '../../config/api';
 
 interface TimesheetLog {
@@ -24,6 +25,7 @@ export default function TimesheetScreen({
   onBack?: () => void;
   onNavigate?: (s: string) => void;
 }) {
+  const dk = useDarkOverrides();
   const [logs, setLogs] = useState<TimesheetLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -84,12 +86,12 @@ export default function TimesheetScreen({
       {loading ? (
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading timesheet...</Text>
+          <Text style={[styles.mutedText, dk.muted]}>Loading timesheet...</Text>
         </View>
       ) : error ? (
         <Card style={styles.emptyCard}>
           <Ionicons name="alert-circle-outline" size={32} color={colors.danger} />
-          <Text style={styles.errorText}>{error}</Text>
+          <Text style={[styles.errorText, dk.danger]}>{error}</Text>
         </Card>
       ) : (
         <>
@@ -98,7 +100,7 @@ export default function TimesheetScreen({
               <Text variant="headlineSmall" style={[styles.statVal, { color: colors.primary }]}>
                 {totalHours.toFixed(1)}h
               </Text>
-              <Text variant="labelSmall" style={styles.statLabel}>
+              <Text variant="labelSmall" style={[styles.statLabel, dk.muted]}>
                 Total Logged
               </Text>
             </Card>
@@ -106,7 +108,7 @@ export default function TimesheetScreen({
               <Text variant="headlineSmall" style={[styles.statVal, { color: colors.success }]}>
                 {billableHours.toFixed(1)}h
               </Text>
-              <Text variant="labelSmall" style={styles.statLabel}>
+              <Text variant="labelSmall" style={[styles.statLabel, dk.muted]}>
                 Billable
               </Text>
             </Card>
@@ -124,7 +126,7 @@ export default function TimesheetScreen({
           {logs.length === 0 ? (
             <Card style={styles.emptyCard}>
               <Ionicons name="timer-outline" size={36} color={colors.textMuted} />
-              <Text style={styles.mutedText}>No work logs found.</Text>
+              <Text style={[styles.mutedText, dk.muted]}>No work logs found.</Text>
             </Card>
           ) : (
             logs.map((log, index) => {
@@ -136,16 +138,16 @@ export default function TimesheetScreen({
                 <Card key={log.id || `${project}-${index}`} style={styles.card}>
                   <View style={styles.rowBetween}>
                     <View style={{ flex: 1 }}>
-                      <Text variant="titleSmall" style={styles.title}>
+                      <Text variant="titleSmall" style={[styles.title, dk.text]}>
                         {task}
                       </Text>
-                      <Text variant="bodySmall" style={styles.meta}>
+                      <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
                         {project}
                         {log.date ? ` • ${log.date}` : ''}
                       </Text>
                     </View>
                     <View style={styles.rightCol}>
-                      <Text variant="titleMedium" style={styles.hours}>
+                      <Text variant="titleMedium" style={[styles.hours, dk.primary]}>
                         {hrs.toFixed(1)}h
                       </Text>
                       <Chip

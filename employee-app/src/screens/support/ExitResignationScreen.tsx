@@ -11,10 +11,12 @@ import {
 } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
+import { useDarkOverrides } from '../../theme/darkStyles';
 import { apiClient, getEmployeeCode } from '../../config/api';
 
 export default function ExitResignationScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
+  const dk = useDarkOverrides();
   const [tab, setTab] = useState('apply');
   const [profile, setProfile] = useState<any>(null);
   const [resignations, setResignations] = useState<any[]>([]);
@@ -110,19 +112,19 @@ export default function ExitResignationScreen({ onBack }: { onBack?: () => void 
     >
       {loading ? (
         <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.mutedText}>Loading exit details...</Text>
+          <ActivityIndicator size="large" color={dk.primary ? '#93C5FD' : colors.primary} />
+          <Text style={[styles.mutedText, dk.muted]}>Loading exit details...</Text>
         </View>
       ) : (
         <>
           <Card style={styles.card}>
-            <Text variant="titleSmall" style={styles.sectionTitle}>
+            <Text variant="titleSmall" style={[styles.sectionTitle, dk.text]}>
               Employment Details
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
               ID: {profile?.employeeCode || empCode} • {profile?.designation || '—'}
             </Text>
-            <Text variant="bodySmall" style={styles.meta}>
+            <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
               Department: {profile?.department || '—'} • Joined:{' '}
               {profile?.profileData?.joiningDate || '—'}
             </Text>
@@ -141,7 +143,7 @@ export default function ExitResignationScreen({ onBack }: { onBack?: () => void 
           {tab === 'apply' ? (
             <>
               <Card style={styles.card}>
-                <Text variant="titleSmall" style={styles.sectionTitle}>
+                <Text variant="titleSmall" style={[styles.sectionTitle, dk.text]}>
                   Submit Resignation
                 </Text>
                 <TextInput
@@ -151,24 +153,24 @@ export default function ExitResignationScreen({ onBack }: { onBack?: () => void 
                   numberOfLines={3}
                   value={reason}
                   onChangeText={setReason}
-                  style={styles.input}
+                  style={[styles.input, dk.input]}
                 />
                 <TextInput
                   label="Preferred Last Working Day (YYYY-MM-DD)"
                   mode="outlined"
                   value={lastDay}
                   onChangeText={setLastDay}
-                  style={styles.input}
+                  style={[styles.input, dk.input]}
                 />
                 <TextInput
                   label="Remarks (Optional)"
                   mode="outlined"
                   value={remarks}
                   onChangeText={setRemarks}
-                  style={styles.input}
+                  style={[styles.input, dk.input]}
                 />
                 {submitted ? (
-                  <Text style={styles.successText}>
+                  <Text style={[styles.successText, dk.success]}>
                     Resignation submitted for Manager &amp; HR review.
                   </Text>
                 ) : null}
@@ -185,21 +187,21 @@ export default function ExitResignationScreen({ onBack }: { onBack?: () => void 
               </Card>
 
               <Card style={styles.card}>
-                <Text variant="titleSmall" style={styles.sectionTitle}>
+                <Text variant="titleSmall" style={[styles.sectionTitle, dk.text]}>
                   Resignation Status &amp; History
                 </Text>
                 {resignations.length === 0 ? (
-                  <Text style={styles.mutedText}>No resignation requests submitted.</Text>
+                  <Text style={[styles.mutedText, dk.muted]}>No resignation requests submitted.</Text>
                 ) : (
                   resignations.map((r, idx) => (
-                    <View key={r.id || idx} style={styles.listRow}>
+                    <View key={r.id || idx} style={[styles.listRow, dk.soft && { borderBottomColor: '#1E293B' }]}>
                       <View style={{ flex: 1 }}>
-                        <Text style={styles.listText}>{r.reason || 'Resignation Request'}</Text>
+                        <Text style={[styles.listText, dk.text]}>{r.reason || 'Resignation Request'}</Text>
                         {r.lastWorkingDay ? (
-                          <Text style={styles.meta}>Last Day: {r.lastWorkingDay}</Text>
+                          <Text style={[styles.meta, dk.muted]}>Last Day: {r.lastWorkingDay}</Text>
                         ) : null}
                       </View>
-                      <Chip compact style={styles.chip} textStyle={styles.chipText}>
+                      <Chip compact style={[styles.chip, dk.soft]} textStyle={[styles.chipText, dk.primary]}>
                         {r.status || 'Pending'}
                       </Chip>
                     </View>
@@ -209,14 +211,14 @@ export default function ExitResignationScreen({ onBack }: { onBack?: () => void 
             </>
           ) : (
             <Card style={styles.card}>
-              <Text variant="titleSmall" style={styles.sectionTitle}>
+              <Text variant="titleSmall" style={[styles.sectionTitle, dk.text]}>
                 Department &amp; Asset Clearance
               </Text>
               {checklist.length === 0 ? (
-                <Text style={styles.mutedText}>No exit clearance items found.</Text>
+                <Text style={[styles.mutedText, dk.muted]}>No exit clearance items found.</Text>
               ) : (
                 checklist.map((item, idx) => (
-                  <View key={`${item.label}-${idx}`} style={styles.listRow}>
+                  <View key={`${item.label}-${idx}`} style={[styles.listRow, dk.soft && { borderBottomColor: '#1E293B' }]}>
                     <Ionicons
                       name={
                         item.status.toLowerCase() === 'completed'
@@ -225,11 +227,13 @@ export default function ExitResignationScreen({ onBack }: { onBack?: () => void 
                       }
                       size={18}
                       color={
-                        item.status.toLowerCase() === 'completed' ? '#059669' : colors.textMuted
+                        item.status.toLowerCase() === 'completed'
+                          ? dk.success ? '#6EE7B7' : '#059669'
+                          : dk.muted ? '#94A3B8' : colors.textMuted
                       }
                     />
-                    <Text style={styles.listText}>{item.label}</Text>
-                    <Chip compact style={styles.chip} textStyle={styles.chipText}>
+                    <Text style={[styles.listText, dk.text]}>{item.label}</Text>
+                    <Chip compact style={[styles.chip, dk.soft]} textStyle={[styles.chipText, dk.primary]}>
                       {item.status}
                     </Chip>
                   </View>

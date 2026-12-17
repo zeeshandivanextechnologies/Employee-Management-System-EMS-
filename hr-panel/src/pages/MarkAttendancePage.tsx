@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Clock, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, Clock, RotateCcw, X } from 'lucide-react';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -152,13 +152,20 @@ export default function MarkAttendancePage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          {editId ? `Edit Attendance (${editId})` : 'Mark Manual Attendance'}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Record or update employee daily attendance, shift hours, and approval status.
-        </p>
+      <div className="flex items-center gap-3">
+
+        <button type="button" onClick={() => navigate('/attendance')} className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer">
+          <ArrowLeft size={16} />
+        </button>
+
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {editId ? `Edit Attendance (${editId})` : 'Mark Manual Attendance'}
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Record or update employee daily attendance, shift hours, and approval status.
+          </p>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6 w-full">

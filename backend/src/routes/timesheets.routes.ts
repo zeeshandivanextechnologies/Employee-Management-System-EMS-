@@ -117,4 +117,132 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// Super Admin Timesheet Overview, Settings & Audit Logs
+async function ensureSuperAdminTimesheetTables() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS timesheet_settings (
+      id INTEGER PRIMARY KEY DEFAULT 1,
+      daily_hours NUMERIC(4,1) DEFAULT 8,
+      weekly_hours NUMERIC(5,1) DEFAULT 40,
+      submission_frequency VARCHAR(32) DEFAULT 'Weekly',
+      submission_deadline VARCHAR(64) DEFAULT 'Friday 6:00 PM',
+      overtime_rule VARCHAR(120) DEFAULT 'Hours > 8h/day require manager approval',
+      lock_days INTEGER DEFAULT 7,
+      weekend_rule VARCHAR(64) DEFAULT 'Saturday & Sunday Off',
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS timesheet_audit_logs (
+      id SERIAL PRIMARY KEY,
+      timesheet_id VARCHAR(64),
+      user_name VARCHAR(120) DEFAULT 'Super Admin',
+      user_role VARCHAR(64) DEFAULT 'Super Admin',
+      activity VARCHAR(120) NOT NULL,
+      old_value TEXT,
+      new_value TEXT,
+      remarks TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+}
+
+router.get('/super-admin/overview', async (_req, res) => {
+  try {
+    await ensureSuperAdminTimesheetTables();
+    const [tsRes, empRes, setRes, logRes] = await Promise.all([
+      pool.query(`
+        SELECT t.*, COALESCE(e.department, 'General') AS department,
+               COALESCE(e.designation, '') AS designation
+        FROM timesheets t
+        LEFT JOIN employees e ON e.employee_code = t.employee_id OR CAST(e.id AS TEXT) = t.employee_id
+        ORDER BY t.created_at DESC
+        LIMIT 200
+      `),
+      pool.query(`SELECT COUNT(*)::int AS total FROM employees`),
+      pool.query(`SELECT * FROM timesheet_settings WHERE id = 1`),
+      pool.query(`SELECT * FROM timesheet_audit_logs ORDER BY created_at DESC LIMIT 50`),
+    ]);
+
+    const rows = tsRes.rows || [];
+    const totalEmployees = empRes.rows[0]?.total || 0;
+    const pending = rows.filter((r: any) => String(r.status || '').toLowerCase() === 'pending').length;
+    const approved = rows.filter((r: any) => String(r.status || '').toLowerCase() === 'approved').length;
+    const rejected = rows.filter((r: any) => String(r.status || '').toLowerCase() === 'rejected').length;
+    const totalHours = rows.reduce((s: number, r: any) => s + Number(r.total_hours || 0), 0);
+    const overtimeHours = rows.reduce((s: number, r: any) => s + Math.max(0, Number(r.total_hours || 0) - 8), 0);
+
+    res.json({
+      success: true,
+      data: {
+        stats: {
+          totalEmployees,
+          submitted: rows.length,
+          pending,
+          approved,
+          rejected,
+          missing: Math.max(0, totalEmployees - rows.length),
+          totalHours: Number(totalHours.toFixed(1)),
+          overtimeHours: Number(overtimeHours.toFixed(1)),
+        },
+        timesheets: rows,
+        settings: setRes.rows[0] || {
+          daily_hours: 8,
+          weekly_hours: 40,
+          submission_frequency: 'Weekly',
+          submission_deadline: 'Friday 6:00 PM',
+          overtime_rule: 'Hours > 8h/day require manager approval',
+          lock_days: 7,
+          weekend_rule: 'Saturday & Sunday Off',
+        },
+        auditLogs: logRes.rows || [],
+      },
+    });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to load timesheet overview' });
+  }
+});
+
+router.put('/super-admin/settings', async (req, res) => {
+  try {
+    await ensureSuperAdminTimesheetTables();
+    const { daily_hours, weekly_hours, submission_frequency, submission_deadline, overtime_rule, lock_days, weekend_rule } = req.body || {};
+    await pool.query(
+      `INSERT INTO timesheet_settings (id, daily_hours, weekly_hours, submission_frequency, submission_deadline, overtime_rule, lock_days, weekend_rule)
+       VALUES (1, $1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (id) DO UPDATE SET
+         daily_hours = EXCLUDED.daily_hours,
+         weekly_hours = EXCLUDED.weekly_hours,
+         submission_frequency = EXCLUDED.submission_frequency,
+         submission_deadline = EXCLUDED.submission_deadline,
+         overtime_rule = EXCLUDED.overtime_rule,
+         lock_days = EXCLUDED.lock_days,
+         weekend_rule = EXCLUDED.weekend_rule,
+         updated_at = CURRENT_TIMESTAMP`,
+      [Number(daily_hours || 8), Number(weekly_hours || 40), submission_frequency || 'Weekly', submission_deadline || 'Friday 6:00 PM', overtime_rule || '', Number(lock_days || 7), weekend_rule || 'Saturday & Sunday Off']
+    );
+    await pool.query(
+      `INSERT INTO timesheet_audit_logs (user_name, user_role, activity, new_value) VALUES ('Super Admin', 'Super Admin', 'Timesheet Settings Updated', $1)`,
+      [`Daily: ${daily_hours}h, Weekly: ${weekly_hours}h`]
+    );
+    res.json({ success: true, message: 'Settings saved' });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to save settings' });
+  }
+});
+
+router.post('/super-admin/reminder', async (req, res) => {
+  try {
+    await ensureSuperAdminTimesheetTables();
+    const { timesheetId, employeeName } = req.body || {};
+    await pool.query(
+      `INSERT INTO timesheet_audit_logs (timesheet_id, user_name, user_role, activity, remarks) VALUES ($1, 'Super Admin', 'Super Admin', 'Reminder Sent', $2)`,
+      [String(timesheetId || ''), `Reminder sent for ${employeeName || 'Employee'}`]
+    );
+    res.json({ success: true, message: 'Reminder logged' });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message || 'Failed to send reminder' });
+  }
+});
+
 export default router;

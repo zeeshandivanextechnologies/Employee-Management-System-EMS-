@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { UserPlus , ArrowLeft } from 'lucide-react';
+import { UserPlus, ArrowLeft } from 'lucide-react';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -37,7 +37,7 @@ export default function AddCandidatePage() {
           }
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [editId]);
   const [jobs, setJobs] = useState<{ id: string; title: string }[]>([]);
   const [avatarPreview, setAvatarPreview] = useState('');
@@ -154,13 +154,19 @@ export default function AddCandidatePage() {
 
   return (
     <div className="space-y-6 pb-10">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          {editId ? `Edit Candidate (${editId})` : 'Add Candidate'}
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Register candidate profile, interview schedule, and offer details.
-        </p>
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => navigate('/candidates')} className="p-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 cursor-pointer">
+          <ArrowLeft size={16} />
+        </button>
+
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            {editId ? `Edit Candidate (${editId})` : 'Add Candidate'}
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Register candidate profile, interview schedule, and offer details.
+          </p>
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6 w-full">
@@ -245,7 +251,7 @@ export default function AddCandidatePage() {
                   <img src={avatarPreview} alt="Avatar" className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0" />
                 ) : null}
                 <input type="file" accept="image/*" onChange={(e) => handleFile('profilePhoto', e.target.files?.[0], true)} className={inputCls} />
-            </div>
+              </div>
             </div>
           </div>
         </section>

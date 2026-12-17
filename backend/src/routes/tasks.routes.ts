@@ -174,4 +174,58 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+async function ensureTaskCommentsTable() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS task_comments (
+      id SERIAL PRIMARY KEY,
+      task_id VARCHAR(64) NOT NULL,
+      employee_code VARCHAR(64) NOT NULL,
+      author_name VARCHAR(120),
+      comment TEXT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+  `);
+}
+
+router.get('/:id/comments', async (req, res) => {
+  try {
+    await ensureTaskCommentsTable();
+    const r = await pool.query(
+      `SELECT * FROM task_comments WHERE task_id = $1 ORDER BY created_at ASC`,
+      [String(req.params.id)]
+    );
+    res.json({ success: true, data: r.rows || [] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
+router.post('/:id/comments', async (req, res) => {
+  try {
+    await ensureTaskCommentsTable();
+    const taskId = String(req.params.id);
+    const { employeeCode, authorName, comment } = req.body || {};
+    if (!comment || !String(comment).trim()) {
+      return res.status(400).json({ success: false, message: 'Comment is required' });
+    }
+    const r = await pool.query(
+      `INSERT INTO task_comments (task_id, employee_code, author_name, comment) VALUES ($1, $2, $3, $4) RETURNING *`,
+      [taskId, employeeCode || 'EMP001', authorName || employeeCode || 'Employee', String(comment).trim()]
+    );
+    const mentions = String(comment).match(/@([A-Za-z0-9_-]+)/g) || [];
+    for (const m of mentions) {
+      const target = m.slice(1).toUpperCase();
+      await pool
+        .query(
+          `INSERT INTO employee_notifications (employee_code, title, message, category) VALUES ($1, $2, $3, 'Task')`,
+          [target, 'Mentioned in Task', `${authorName || employeeCode || 'Teammate'} mentioned you: ${String(comment).slice(0, 100)}`]
+        )
+        .catch(() => {});
+    }
+    res.status(201).json({ success: true, data: r.rows[0] });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+});
+
 export default router;

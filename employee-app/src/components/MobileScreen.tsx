@@ -1,5 +1,6 @@
 import React from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { useAppTheme } from '../context/ThemeContext';
 
 interface MobileScreenProps {
   title: string;
@@ -18,28 +19,29 @@ export default function MobileScreen({
   onAction,
   onBack,
 }: MobileScreenProps) {
+  const { isDark } = useAppTheme();
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
+    <SafeAreaView style={[styles.safe, isDark && { backgroundColor: '#020617' }]}>
+      <View style={[styles.header, isDark && { backgroundColor: '#0F172A' }]}>
         {onBack && (
           <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-            <Text style={styles.backText}>← Back</Text>
+            <Text style={[styles.backText, isDark && { color: '#60A5FA' }]}>← Back</Text>
           </TouchableOpacity>
         )}
-        <Text style={styles.title}>{title}</Text>
-        <Text style={styles.subtitle}>{subtitle}</Text>
+        <Text style={[styles.title, isDark && { color: '#F8FAFC' }]}>{title}</Text>
+        <Text style={[styles.subtitle, isDark && { color: '#94A3B8' }]}>{subtitle}</Text>
       </View>
 
       <ScrollView contentContainerStyle={styles.body}>
         {items.map((item, idx) => (
-          <View key={idx} style={styles.card}>
-            <View>
-              <Text style={styles.cardLabel}>{item.label}</Text>
-              <Text style={styles.cardValue}>{item.value}</Text>
+          <View key={idx} style={[styles.card, isDark && { backgroundColor: '#0F172A', borderColor: '#1E293B' }]}>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.cardLabel, isDark && { color: '#94A3B8' }]}>{item.label}</Text>
+              <Text style={[styles.cardValue, isDark && { color: '#F1F5F9' }]}>{item.value}</Text>
             </View>
             {item.badge && (
-              <View style={styles.badge}>
-                <Text style={styles.badgeText}>{item.badge}</Text>
+              <View style={[styles.badge, isDark && { backgroundColor: '#1E3A8A' }]}>
+                <Text style={[styles.badgeText, isDark && { color: '#BFDBFE' }]}>{item.badge}</Text>
               </View>
             )}
           </View>
