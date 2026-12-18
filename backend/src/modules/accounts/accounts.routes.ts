@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from 'express';
-import { query } from '../../config/db';
+import { pool } from '../../config/db';
 import { authenticate, requireRole } from '../../middleware/auth';
 import { accountsController } from './accounts.controller';
 
@@ -30,7 +30,7 @@ router.get('/payment-reports', async (req: Request, res: Response) => {
   try {
     const rows: any[] = [];
     try {
-      const sal = await query(
+      const sal = await pool.query(
         `SELECT p.id, p.employee_id AS "employeeCode", COALESCE(e.full_name, p.employee_id) AS "employeeName",
                 COALESCE(e.department, 'General') AS department, 'Salary' AS "paymentType",
                 COALESCE(p.net_salary, 0) AS amount, COALESCE(p.payment_mode, 'Bank Transfer') AS "paymentMode",
@@ -45,7 +45,7 @@ router.get('/payment-reports', async (req: Request, res: Response) => {
     } catch {}
 
     try {
-      const exp = await query(
+      const exp = await pool.query(
         `SELECT c.id, c.employee_id AS "employeeCode", COALESCE(e.full_name, c.employee_id) AS "employeeName",
                 COALESCE(e.department, 'General') AS department, 'Expense' AS "paymentType",
                 COALESCE(c.amount, 0) AS amount, 'Bank Transfer' AS "paymentMode",
