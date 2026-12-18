@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface OnboardingItem {
   id: string;
@@ -37,7 +38,7 @@ interface OnboardingItem {
 type TabKey = 'overview' | 'pending' | 'completed' | 'verification' | 'progress' | 'logs';
 
 export default function Onboarding() {
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [items, setItems] = useState<OnboardingItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -148,9 +149,8 @@ export default function Onboarding() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id as TabKey)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-              tab === t.id ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${tab === t.id ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
           >
             {t.icon} {t.label}
           </button>
@@ -201,9 +201,8 @@ export default function Onboarding() {
                         {o.joining_date ? new Date(o.joining_date).toLocaleDateString('en-IN') : '-'}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          isCompleted(o) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                        }`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${isCompleted(o) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                          }`}>
                           {getStatus(o)}
                         </span>
                       </td>
@@ -239,9 +238,8 @@ export default function Onboarding() {
                     <div className="font-semibold text-slate-900">{getName(o)}</div>
                     <div className="text-xs text-slate-400">{o.department || '-'}</div>
                   </div>
-                  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                    isDocsVerified(o) ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
-                  }`}>
+                  <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${isDocsVerified(o) ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                    }`}>
                     {isDocsVerified(o) ? 'Verified' : 'Pending'}
                   </span>
                 </div>

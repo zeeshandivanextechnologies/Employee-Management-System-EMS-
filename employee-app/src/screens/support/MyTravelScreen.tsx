@@ -4,9 +4,7 @@ import { ActivityIndicator, Button, Chip, Text, TextInput } from 'react-native-p
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { useDarkOverrides } from '../../theme/darkStyles';
-
-const BASE_URL =
-  Platform.OS === 'web' ? 'http://localhost:5000/api/v1' : 'http://192.168.1.8:5000/api/v1';
+import { apiClient } from '../../config/api';
 
 export default function MyTravelScreen({ onBack }: { onBack?: () => void }) {
   const empCode = (globalThis as any).__emsEmployeeCode || 'EMP001';
@@ -18,13 +16,13 @@ export default function MyTravelScreen({ onBack }: { onBack?: () => void }) {
   const [budget, setBudget] = useState('');
 
   const loadTrips = () => {
-    fetch(`${BASE_URL}/operations/travel`)
+    fetch(`${apiClient}/operations/travel`)
       .then((r) => r.json())
       .then((json) => {
         const list = Array.isArray(json?.data) ? json.data : Array.isArray(json?.travel) ? json.travel : [];
         setTrips(list);
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   };
 
@@ -34,7 +32,7 @@ export default function MyTravelScreen({ onBack }: { onBack?: () => void }) {
 
   const handleSubmit = async () => {
     if (!destination.trim() || !purpose.trim()) return;
-    const res = await fetch(`${BASE_URL}/operations/travel`, {
+    const res = await fetch(`${apiClient}/operations/travel`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

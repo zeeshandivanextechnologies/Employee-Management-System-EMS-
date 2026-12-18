@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { CheckSquare, Pencil, X, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
+
 
 interface TaskRow {
   id: string;
@@ -16,9 +18,7 @@ interface TaskRow {
 const STATUSES = ['To Do', 'In Progress', 'In Review', 'Completed'];
 
 export default function MyTasks() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {
@@ -152,11 +152,10 @@ export default function MyTasks() {
                     <td className="py-3 px-4 text-slate-600">{r.projectName}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          r.priority === 'Critical' || r.priority === 'High'
-                            ? 'bg-rose-50 text-rose-700'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.priority === 'Critical' || r.priority === 'High'
+                          ? 'bg-rose-50 text-rose-700'
+                          : 'bg-slate-100 text-slate-700'
+                          }`}
                       >
                         {r.priority}
                       </span>
@@ -165,13 +164,12 @@ export default function MyTasks() {
                     <td className="py-3 px-4 text-slate-500 max-w-xs truncate">{r.progressNote || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          r.status === 'Completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'In Progress'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.status === 'Completed'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : r.status === 'In Progress'
                             ? 'bg-blue-50 text-blue-700'
                             : 'bg-amber-50 text-amber-700'
-                        }`}
+                          }`}
                       >
                         {r.status}
                       </span>

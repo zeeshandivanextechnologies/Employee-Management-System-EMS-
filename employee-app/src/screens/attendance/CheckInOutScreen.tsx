@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Button, Chip, SegmentedButtons, Text } from 'react-native-paper';
+import { ActivityIndicator, Button, Chip, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { useDarkOverrides } from '../../theme/darkStyles';
@@ -132,10 +132,12 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
       if (activeBreak) {
         const r = await apiClient.post('/attendance/break-end', { employeeId: empCode });
         setActiveBreak(null);
+        setOnBreak(false);
         if (r.data?.totalBreakMinutes !== undefined) setTotalBreakMins(r.data.totalBreakMinutes);
       } else {
         const r = await apiClient.post('/attendance/break-start', { employeeId: empCode });
         setActiveBreak(r.data?.data || { id: Date.now() });
+        setOnBreak(true);
       }
     } catch { }
   };
@@ -245,7 +247,9 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
         workHours: '8h 30m',
       });
       setOnBreak(false);
+      setActiveBreak(null);
       await loadToday();
+      await loadBreakStatus();
     } catch {
       // ignore
     } finally {
@@ -264,6 +268,17 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
     return () => clearInterval(id);
   }, [autoCheckout, checkedIn, checkedOut]);
 
+  const checkInTime = todayRecord?.checkIn || todayRecord?.check_in || '--:--';
+  const checkOutTime = todayRecord?.checkOut || todayRecord?.check_out || '--:--';
+  const isOnBreak = Boolean(activeBreak) || onBreak;
+  const statusLabel = checkedIn ? (isOnBreak ? 'On Break' : `Checked In • ${workMode}`) : checkedOut ? 'Shift Completed' : 'Not Checked In';
+  const statusColor = checkedIn ? (isOnBreak ? '#D97706' : '#059669') : checkedOut ? colors.primary : colors.textMuted;
+  const statusBg = checkedIn
+    ? (isOnBreak ? (isDark ? '#3A2505' : '#FFFBEB') : (isDark ? '#052E2B' : '#ECFDF5'))
+    : checkedOut
+      ? (isDark ? '#172554' : '#EFF6FF')
+      : (isDark ? '#1E293B' : '#F8FAFC');
+
   return (
     <ScreenShell title="Check In / Check Out" subtitle="Live shift & break tracker" onBack={onBack}>
       <SegmentedButtons
@@ -276,152 +291,239 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
         ]}
       />
 
-      <Card style={styles.heroCard}>
+      <View style={[styles.hero, isDark && { backgroundColor: '#0F172A', borderColor: '#1E293B' }]}>
+        <View style={styles.heroGlow} pointerEvents="none" />
+        <View style={styles.heroTop}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.heroEyebrow}>TODAY • {today}</Text>
+            <Text style={styles.heroTitle}>
+              {checkedIn ? (isOnBreak ? 'You are on break' : 'Your shift is live') : checkedOut ? 'Shift completed' : 'Ready to check in'}
+            </Text>
+            <Text style={styles.heroSub}>Shift: 09:30 AM - 06:30 PM • Mode: {workMode}</Text>
+          </View>
+          <View style={[styles.statusPill, { backgroundColor: statusBg, borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+            <View style={[styles.statusDot, { backgroundColor: statusColor }]} />
+            <Text style={[styles.statusPillText, { color: statusColor }]}>{checkedIn ? (isOnBreak ? 'Break' : 'Live') : checkedOut ? 'Done' : 'Idle'}</Text>
+          </View>
+        </View>
+
+        <View style={styles.timeRow}>
+          <View style={[styles.timeCard, isDark && { backgroundColor: '#111C30', borderColor: '#24324A' }]}>
+            <View style={[styles.timeIcon, { backgroundColor: isDark ? '#052E2B' : '#ECFDF5' }]}>
+              <Ionicons name="log-in-outline" size={18} color="#059669" />
+            </View>
+            <Text style={[styles.timeLabel, isDark && { color: '#94A3B8' }]}>Check In</Text>
+            <Text style={[styles.timeValue, isDark && { color: '#F8FAFC' }]}>{checkInTime}</Text>
+          </View>
+          <View style={[styles.timeCard, isDark && { backgroundColor: '#111C30', borderColor: '#24324A' }]}>
+            <View style={[styles.timeIcon, { backgroundColor: isDark ? '#3A1212' : '#FEF2F2' }]}>
+              <Ionicons name="log-out-outline" size={18} color="#DC2626" />
+            </View>
+            <Text style={[styles.timeLabel, isDark && { color: '#94A3B8' }]}>Check Out</Text>
+            <Text style={[styles.timeValue, isDark && { color: '#F8FAFC' }]}>{checkOutTime}</Text>
+          </View>
+          <View style={[styles.timeCard, isDark && { backgroundColor: '#111C30', borderColor: '#24324A' }]}>
+            <View style={[styles.timeIcon, { backgroundColor: isDark ? '#3A2505' : '#FFFBEB' }]}>
+              <Ionicons name="cafe-outline" size={18} color="#D97706" />
+            </View>
+            <Text style={[styles.timeLabel, isDark && { color: '#94A3B8' }]}>Break</Text>
+            <Text style={[styles.timeValue, isDark && { color: '#F8FAFC' }]}>{totalBreakMins}m</Text>
+          </View>
+        </View>
+
+        <View style={[styles.statusBanner, { backgroundColor: statusBg }]}>
+          <Ionicons name={checkedIn ? 'radio-button-on' : checkedOut ? 'checkmark-circle' : 'time-outline'} size={18} color={statusColor} />
+          <Text style={[styles.statusBannerText, { color: statusColor }]}>{statusLabel}</Text>
+        </View>
+
+        {geoError ? (
+          <View style={styles.alertError}>
+            <Ionicons name="alert-circle" size={16} color="#DC2626" />
+            <Text style={styles.alertErrorText}>{geoError}</Text>
+          </View>
+        ) : null}
+        {syncMsg ? (
+          <View style={styles.alertInfo}>
+            <Ionicons name="cloud-upload-outline" size={16} color="#1D4ED8" />
+            <Text style={styles.alertInfoText}>{syncMsg}</Text>
+          </View>
+        ) : null}
+        {offlineQueue.length > 0 ? (
+          <Text style={[styles.queueText, isDark && { color: '#94A3B8' }]}>
+            {offlineQueue.length} punch(es) waiting to sync
+          </Text>
+        ) : null}
+
         {loading ? (
-          <ActivityIndicator size="small" color={colors.primary} />
+          <View style={styles.center}><ActivityIndicator size="small" color={colors.primary} /></View>
         ) : (
-          <>
-            <View style={[styles.iconRing, dk.soft && { backgroundColor: '#1E293B' }]}>
-              <Ionicons
-                name={checkedIn ? 'radio-button-on' : 'time-outline'}
-                size={36}
-                color={checkedIn ? colors.success : colors.primary}
-              />
-            </View>
-            <Chip
-              compact
-              style={{
-                backgroundColor: checkedIn
-                  ? (isDark ? '#064E3B' : colors.successLight)
-                  : checkedOut
-                    ? (isDark ? '#1E293B' : colors.primaryLight)
-                    : (isDark ? '#1E293B' : colors.surfaceAlt),
-              }}
-              textStyle={{
-                fontSize: 12,
-                fontWeight: '800',
-                color: checkedIn
-                  ? (isDark ? '#6EE7B7' : colors.success)
-                  : checkedOut
-                    ? (isDark ? '#93C5FD' : colors.primary)
-                    : (isDark ? '#E2E8F0' : colors.textSecondary),
-              }}
-            >
-              {checkedIn
-                ? onBreak
-                  ? 'On Break'
-                  : `Checked In • ${workMode}`
-                : checkedOut
-                  ? 'Shift Completed'
-                  : 'Not Checked In'}
-            </Chip>
-
-            <Text variant="headlineMedium" style={[styles.timer, dk.text]}>
-              {todayRecord?.checkIn || todayRecord?.check_in || '--:--'}
-              {checkedOut
-                ? ` → ${todayRecord?.checkOut || todayRecord?.check_out}`
-                : ''}
-            </Text>
-            <Text variant="bodySmall" style={[styles.meta, dk.muted]}>
-              {today} • Shift: 09:30 AM - 06:30 PM
-            </Text>
-
-            <View style={styles.btnRow}>
-              {!checkedOut && (
-                <Button
-                  mode="contained"
-                  loading={submitting}
-                  disabled={submitting}
-                  buttonColor={checkedIn ? colors.danger : colors.primary}
-                  onPress={checkedIn ? handleCheckOut : handleCheckIn}
-                  style={styles.mainBtn}
-                  contentStyle={styles.btnContent}
-                >
-                  {checkedIn ? 'Check Out' : 'Check In'}
-                </Button>
-              )}
-              {checkedIn ? (
-                <Button
-                  mode="outlined"
-                  onPress={() => setOnBreak((b) => !b)}
-                  style={styles.breakBtn}
-                  contentStyle={styles.btnContent}
-                >
-                  {onBreak ? 'Resume Work' : 'Take Break'}
-                </Button>
-              ) : null}
-            </View>
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-              <TouchableOpacity
-                onPress={() => setWifiRequired((v) => !v)}
-                activeOpacity={0.8}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  paddingVertical: 10,
-                  paddingHorizontal: 12,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: wifiRequired ? (isDark ? '#93C5FD' : colors.primary) : (isDark ? '#334155' : '#E2E8F0'),
-                  backgroundColor: wifiRequired
-                    ? (isDark ? '#1E293B' : '#EFF6FF')
-                    : (isDark ? '#0F172A' : '#F8FAFC'),
-                }}
+          <View style={styles.btnRow}>
+            {!checkedOut && (
+              <Button
+                mode="contained"
+                loading={submitting}
+                disabled={submitting}
+                buttonColor={checkedIn ? colors.danger : colors.primary}
+                onPress={checkedIn ? handleCheckOut : handleCheckIn}
+                style={styles.mainBtn}
+                contentStyle={styles.btnContent}
+                labelStyle={styles.mainBtnLabel}
+                icon={checkedIn ? 'logout-variant' : 'finger-print'}
               >
-                <Ionicons name="wifi" size={16} color={wifiRequired ? (isDark ? '#93C5FD' : colors.primary) : colors.textMuted} />
-                <Text style={{ fontSize: 12, fontWeight: '700', color: wifiRequired ? (isDark ? '#93C5FD' : colors.primary) : colors.textSecondary }}>
-                  {wifiRequired ? 'Office Wi-Fi: ON' : 'Office Wi-Fi: OFF'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() => setAutoCheckout((v) => !v)}
-                activeOpacity={0.8}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 6,
-                  paddingVertical: 10,
-                  paddingHorizontal: 12,
-                  borderRadius: 12,
-                  borderWidth: 1,
-                  borderColor: autoCheckout ? (isDark ? '#6EE7B7' : '#059669') : (isDark ? '#334155' : '#E2E8F0'),
-                  backgroundColor: autoCheckout
-                    ? (isDark ? '#064E3B' : '#ECFDF5')
-                    : (isDark ? '#0F172A' : '#F8FAFC'),
-                }}
+                {checkedIn ? 'Check Out' : 'Check In'}
+              </Button>
+            )}
+            {checkedIn ? (
+              <Button
+                mode="outlined"
+                onPress={handleBreakToggle}
+                style={[styles.breakBtn, isDark && { borderColor: '#475569' }]}
+                contentStyle={styles.btnContent}
+                textColor={isDark ? '#E2E8F0' : colors.navy}
+                icon={isOnBreak ? 'play-circle-outline' : 'pause-circle-outline'}
               >
-                <Ionicons name="time-outline" size={16} color={autoCheckout ? (isDark ? '#6EE7B7' : '#059669') : colors.textMuted} />
-                <Text style={{ fontSize: 12, fontWeight: '700', color: autoCheckout ? (isDark ? '#6EE7B7' : '#059669') : colors.textSecondary }}>
-                  {autoCheckout ? 'Auto Out: ON' : 'Auto Out: OFF'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </>
+                {isOnBreak ? 'Resume Work' : 'Take Break'}
+              </Button>
+            ) : null}
+          </View>
         )}
+      </View>
+
+      <View style={styles.quickRow}>
+        <TouchableOpacity style={[styles.quickCard, isDark && { backgroundColor: '#0F172A', borderColor: '#1E293B' }]} onPress={handleCaptureSelfie} activeOpacity={0.8}>
+          <View style={[styles.quickIcon, { backgroundColor: isDark ? '#172554' : '#EFF6FF' }]}>
+            <Ionicons name={selfieUri ? 'camera' : 'camera-outline'} size={18} color={isDark ? '#93C5FD' : '#2563EB'} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.quickTitle, isDark && { color: '#F1F5F9' }]}>{selfieUri ? 'Selfie Captured' : 'Capture Selfie'}</Text>
+            <Text style={[styles.quickSub, isDark && { color: '#94A3B8' }]}>{selfieUri ? 'Ready for check-in' : 'Optional verification'}</Text>
+          </View>
+        </TouchableOpacity>
+        <View style={[styles.quickCard, isDark && { backgroundColor: '#0F172A', borderColor: '#1E293B' }]}>
+          <View style={[styles.quickIcon, { backgroundColor: isDark ? '#052E2B' : '#ECFDF5' }]}>
+            <Ionicons name="shield-checkmark-outline" size={18} color={isDark ? '#6EE7B7' : '#059669'} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.quickTitle, isDark && { color: '#F1F5F9' }]}>Geo Ready</Text>
+            <Text style={[styles.quickSub, isDark && { color: '#94A3B8' }]}>{geoConfig ? 'Config loaded' : 'Location on punch'}</Text>
+          </View>
+        </View>
+      </View>
+
+      <Card style={{ ...styles.optionCard, ...(isDark ? { backgroundColor: '#0F172A', borderColor: '#1E293B' } : {}) }}>
+        <Text style={[styles.sectionTitle, isDark && { color: '#F1F5F9' }]}>Punch Settings</Text>
+
+        <TouchableOpacity
+          onPress={() => setWifiRequired((v) => !v)}
+          activeOpacity={0.8}
+          style={[styles.toggleRow, isDark && { backgroundColor: '#111C30', borderColor: '#24324A' }]}
+        >
+          <View style={[styles.toggleIcon, { backgroundColor: wifiRequired ? (isDark ? '#172554' : '#EFF6FF') : (isDark ? '#1E293B' : '#F8FAFC') }]}>
+            <Ionicons name="wifi" size={18} color={wifiRequired ? (isDark ? '#93C5FD' : colors.primary) : colors.textMuted} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.toggleTitle, isDark && { color: '#F1F5F9' }]}>Office Wi-Fi Required</Text>
+            <Text style={[styles.toggleSub, isDark && { color: '#94A3B8' }]}>Block office punch when not on Wi-Fi</Text>
+          </View>
+          <View style={[styles.switchPill, wifiRequired ? styles.switchPillOn : (isDark ? styles.switchPillOffDark : styles.switchPillOff)]}>
+            <View style={[styles.switchKnob, wifiRequired && styles.switchKnobOn]} />
+          </View>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          onPress={() => setAutoCheckout((v) => !v)}
+          activeOpacity={0.8}
+          style={[styles.toggleRow, isDark && { backgroundColor: '#111C30', borderColor: '#24324A' }]}
+        >
+          <View style={[styles.toggleIcon, { backgroundColor: autoCheckout ? (isDark ? '#052E2B' : '#ECFDF5') : (isDark ? '#1E293B' : '#F8FAFC') }]}>
+            <Ionicons name="time-outline" size={18} color={autoCheckout ? (isDark ? '#6EE7B7' : '#059669') : colors.textMuted} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.toggleTitle, isDark && { color: '#F1F5F9' }]}>Auto Checkout</Text>
+            <Text style={[styles.toggleSub, isDark && { color: '#94A3B8' }]}>Automatically check out after 8:00 PM</Text>
+          </View>
+          <View style={[styles.switchPill, autoCheckout ? styles.switchPillOnGreen : (isDark ? styles.switchPillOffDark : styles.switchPillOff)]}>
+            <View style={[styles.switchKnob, autoCheckout && styles.switchKnobOn]} />
+          </View>
+        </TouchableOpacity>
+
+        <View style={[styles.qrWrap, isDark && { backgroundColor: '#111C30', borderColor: '#24324A' }]}>
+          <View style={styles.qrHead}>
+            <Ionicons name="qr-code-outline" size={16} color={isDark ? '#93C5FD' : colors.primary} />
+            <Text style={[styles.qrLabel, isDark && { color: '#CBD5E1' }]}>QR Token (optional)</Text>
+          </View>
+          <TextInput
+            mode="outlined"
+            dense
+            value={qrToken}
+            onChangeText={setQrToken}
+            placeholder="Enter office QR token if required"
+            outlineColor={isDark ? '#334155' : '#CBD5E1'}
+            activeOutlineColor={colors.primary}
+            textColor={isDark ? '#F8FAFC' : colors.text}
+            style={{ backgroundColor: isDark ? '#0F172A' : '#FFFFFF' }}
+          />
+        </View>
       </Card>
     </ScreenShell>
   );
 }
 
 const styles = StyleSheet.create({
-  heroCard: { alignItems: 'center', paddingVertical: 26, gap: 12 },
-  iconRing: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: colors.primaryLight,
-    alignItems: 'center',
-    justifyContent: 'center',
+  hero: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 26,
+    padding: 20,
+    gap: 16,
+    borderWidth: 1,
+    borderColor: '#DBEAFE',
+    overflow: 'hidden',
   },
-  timer: { fontWeight: '900', color: colors.navy, letterSpacing: -0.5 },
-  meta: { color: colors.textSecondary, fontWeight: '600' },
-  btnRow: { width: '100%', gap: 10, marginTop: 8 },
-  mainBtn: { borderRadius: radius.md },
-  breakBtn: { borderRadius: radius.md },
-  btnContent: { height: 48 },
+  heroGlow: { position: 'absolute', top: -30, right: -20, width: 140, height: 140, borderRadius: 70, backgroundColor: '#EFF6FF' },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
+  heroEyebrow: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  heroTitle: { color: colors.navy, fontSize: 24, fontWeight: '900', marginTop: 8, letterSpacing: -0.5 },
+  heroSub: { color: colors.textSecondary, fontSize: 12, marginTop: 6, lineHeight: 18, fontWeight: '500' },
+  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, alignSelf: 'flex-start' },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusPillText: { fontSize: 11, fontWeight: '800' },
+  timeRow: { flexDirection: 'row', gap: 10 },
+  timeCard: { flex: 1, backgroundColor: '#F8FAFC', borderRadius: 18, padding: 12, borderWidth: 1, borderColor: '#E2E8F0', gap: 6 },
+  timeIcon: { width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center', marginBottom: 2 },
+  timeLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '700' },
+  timeValue: { color: colors.navy, fontSize: 15, fontWeight: '900' },
+  statusBanner: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 14 },
+  statusBannerText: { fontSize: 13, fontWeight: '800' },
+  alertError: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA', padding: 12, borderRadius: 12 },
+  alertErrorText: { flex: 1, color: '#B91C1C', fontSize: 12, lineHeight: 18, fontWeight: '600' },
+  alertInfo: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#EFF6FF', borderWidth: 1, borderColor: '#BFDBFE', padding: 12, borderRadius: 12 },
+  alertInfoText: { flex: 1, color: '#1D4ED8', fontSize: 12, lineHeight: 18, fontWeight: '600' },
+  queueText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600', textAlign: 'center' },
+  center: { paddingVertical: 20, alignItems: 'center' },
+  btnRow: { gap: 10, marginTop: 4 },
+  mainBtn: { borderRadius: 14 },
+  breakBtn: { borderRadius: 14, borderColor: '#CBD5E1' },
+  btnContent: { height: 50 },
+  mainBtnLabel: { fontSize: 15, fontWeight: '800' },
+  quickRow: { flexDirection: 'row', gap: 10 },
+  quickCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#FFFFFF', borderRadius: 18, padding: 14, borderWidth: 1, borderColor: '#E2E8F0' },
+  quickIcon: { width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  quickTitle: { color: colors.navy, fontSize: 13, fontWeight: '800' },
+  quickSub: { color: colors.textMuted, fontSize: 10, marginTop: 2, fontWeight: '600' },
+  optionCard: { gap: 14, borderRadius: 22, padding: 18 },
+  sectionTitle: { color: colors.navy, fontSize: 16, fontWeight: '900' },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
+  toggleIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  toggleTitle: { color: colors.navy, fontSize: 13, fontWeight: '800' },
+  toggleSub: { color: colors.textSecondary, fontSize: 11, marginTop: 2, lineHeight: 16 },
+  switchPill: { width: 46, height: 28, borderRadius: 14, padding: 3, justifyContent: 'center' },
+  switchPillOff: { backgroundColor: '#CBD5E1' },
+  switchPillOffDark: { backgroundColor: '#334155' },
+  switchPillOn: { backgroundColor: '#2563EB' },
+  switchPillOnGreen: { backgroundColor: '#059669' },
+  switchKnob: { width: 22, height: 22, borderRadius: 11, backgroundColor: '#FFFFFF' },
+  switchKnobOn: { alignSelf: 'flex-end' },
+  qrWrap: { gap: 10, padding: 14, borderRadius: 16, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
+  qrHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  qrLabel: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
 });

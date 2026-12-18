@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FolderKanban, Eye, X, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface ProjectRow {
   id: string;
@@ -16,9 +17,7 @@ interface ProjectRow {
 }
 
 export default function MyProjects() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {
@@ -107,13 +106,12 @@ export default function MyProjects() {
                     <td className="py-3 px-4 text-slate-600">{r.deadline || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          r.status === 'Completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'Active'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.status === 'Completed'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : r.status === 'Active'
                             ? 'bg-blue-50 text-blue-700'
                             : 'bg-amber-50 text-amber-700'
-                        }`}
+                          }`}
                       >
                         {r.status}
                       </span>

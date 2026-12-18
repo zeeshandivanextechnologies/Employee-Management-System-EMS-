@@ -34,6 +34,7 @@ import {
   LogOut,
   UserCog,
 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 type IconName =
   | 'LayoutDashboard'
@@ -149,9 +150,7 @@ export default function HRLayout() {
   const [account, setAccount] = useState(defaultLayoutConfig.defaultAccount);
 
   useEffect(() => {
-    const baseUrl =
-      (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-      'http://localhost:5000/api/v1';
+    const baseUrl = API_BASE;
 
     const loadAccount = () => {
       fetch(`${baseUrl}/account`)

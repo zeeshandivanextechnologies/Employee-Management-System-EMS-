@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Megaphone, Search, Eye, X, Loader2, ExternalLink } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 export default function Announcements() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -112,13 +111,12 @@ export default function Announcements() {
                     <td className="py-3 px-4 text-slate-600">{row.category}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          row.priority === 'Urgent'
-                            ? 'bg-rose-50 text-rose-700'
-                            : row.priority === 'Important'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.priority === 'Urgent'
+                          ? 'bg-rose-50 text-rose-700'
+                          : row.priority === 'Important'
                             ? 'bg-amber-50 text-amber-700'
                             : 'bg-slate-100 text-slate-700'
-                        }`}
+                          }`}
                       >
                         {row.priority}
                       </span>

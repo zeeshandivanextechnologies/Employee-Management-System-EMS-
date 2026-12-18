@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Clock,
 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface EditRequestRow {
   id: string;
@@ -64,9 +65,7 @@ function DocBadge({ label, uploaded }: { label: string; uploaded?: boolean }) {
 
 export default function MyProfile() {
   const navigate = useNavigate();
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {

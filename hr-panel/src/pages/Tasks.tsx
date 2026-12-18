@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Search, Plus, CheckCircle2, Trash2, Loader2, Pencil } from 'lucide-react';
+import { Search, Plus, CheckCircle2, Trash2, Loader2, Pencil, X } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface TaskRow {
   id: string;
@@ -21,9 +22,7 @@ const priorities = ['Low', 'Medium', 'High', 'Critical'];
 
 export default function Tasks() {
   const navigate = useNavigate();
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [rows, setRows] = useState<TaskRow[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -59,7 +58,7 @@ export default function Tasks() {
         const list = d?.employees || d?.data || [];
         if (Array.isArray(list)) setEmployees(list);
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [baseUrl]);
 
   const handleAssign = async (e: React.FormEvent) => {
@@ -151,9 +150,8 @@ export default function Tasks() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-              statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             {s}
           </button>
@@ -216,11 +214,10 @@ export default function Tasks() {
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          row.priority === 'Critical' || row.priority === 'High'
-                            ? 'bg-rose-50 text-rose-700'
-                            : 'bg-slate-100 text-slate-700'
-                        }`}
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.priority === 'Critical' || row.priority === 'High'
+                          ? 'bg-rose-50 text-rose-700'
+                          : 'bg-slate-100 text-slate-700'
+                          }`}
                       >
                         {row.priority}
                       </span>
@@ -228,13 +225,12 @@ export default function Tasks() {
                     <td className="py-3 px-4 text-slate-600">{row.dueDate || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          row.status === 'Completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : row.status === 'In Progress'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.status === 'Completed'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : row.status === 'In Progress'
                             ? 'bg-blue-50 text-blue-700'
                             : 'bg-amber-50 text-amber-700'
-                        }`}
+                          }`}
                       >
                         {row.status}
                       </span>

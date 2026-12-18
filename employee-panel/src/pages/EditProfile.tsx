@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Pencil, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from "../services/api"
 
 type Perm = 'edit' | 'request' | 'none';
 
@@ -14,9 +15,7 @@ interface FieldSpec {
 
 export default function EditProfile() {
   const navigate = useNavigate();
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, Trash2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface HRReportRow {
   id: string;
@@ -28,9 +29,7 @@ export default function HRReports() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   useEffect(() => {
     fetch(`${baseUrl}/hr-reports`)
@@ -99,9 +98,8 @@ export default function HRReports() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-              statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             {s}
           </button>
@@ -158,13 +156,12 @@ export default function HRReports() {
                     <td className="py-3 px-4 text-slate-600">{row.format}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          row.status === 'Ready'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : row.status === 'Processing'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.status === 'Ready'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : row.status === 'Processing'
                             ? 'bg-blue-50 text-blue-700'
                             : 'bg-slate-100 text-slate-700'
-                        }`}
+                          }`}
                       >
                         {row.status}
                       </span>

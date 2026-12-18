@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, Trash2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface CandidateRow {
   id: string;
@@ -29,9 +30,7 @@ export default function Candidates() {
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('All');
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   useEffect(() => {
     fetch(`${baseUrl}/recruitment/candidates`)
@@ -100,9 +99,8 @@ export default function Candidates() {
           <button
             key={s}
             onClick={() => setStageFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-              stageFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${stageFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             {s}
           </button>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, Trash2, Loader2, XCircle } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface ProjectRow {
   id: string;
@@ -24,9 +25,7 @@ export default function Projects() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   useEffect(() => {
     setLoading(true);
@@ -35,7 +34,7 @@ export default function Projects() {
       .then((d) => {
         if (d?.success && Array.isArray(d.data)) setTimesheets(d.data);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     fetch(`${baseUrl}/projects`)
       .then((r) => (r.ok ? r.json() : null))
@@ -100,9 +99,8 @@ export default function Projects() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-              statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             {s}
           </button>
@@ -165,13 +163,12 @@ export default function Projects() {
                     <td className="py-3 px-4 text-slate-600">{row.deadline || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          row.status === 'Completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : row.status === 'Active'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.status === 'Completed'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : row.status === 'Active'
                             ? 'bg-blue-50 text-blue-700'
                             : 'bg-amber-50 text-amber-700'
-                        }`}
+                          }`}
                       >
                         {row.status}
                       </span>
@@ -256,13 +253,12 @@ export default function Projects() {
                     <td className="py-3 px-4 text-slate-500 max-w-xs truncate">{ts.workSummary || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          ts.status === 'Approved'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : ts.status === 'Rejected'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${ts.status === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : ts.status === 'Rejected'
                             ? 'bg-rose-50 text-rose-700'
                             : 'bg-blue-50 text-blue-700'
-                        }`}
+                          }`}
                       >
                         {ts.status}
                       </span>

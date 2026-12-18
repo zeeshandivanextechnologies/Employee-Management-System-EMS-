@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { UserMinus, Plus, X, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 const REASONS = [
   'Better Opportunity',
@@ -12,9 +13,7 @@ const REASONS = [
 ];
 
 export default function MyResignation() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {
@@ -169,15 +168,14 @@ export default function MyResignation() {
                     <td className="py-3 px-4 text-slate-600">{r.reason}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          r.status === 'Completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'Exit In Progress'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.status === 'Completed'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : r.status === 'Exit In Progress'
                             ? 'bg-blue-50 text-blue-700'
                             : r.status === 'Withdrawn'
-                            ? 'bg-slate-100 text-slate-600'
-                            : 'bg-amber-50 text-amber-700'
-                        }`}
+                              ? 'bg-slate-100 text-slate-600'
+                              : 'bg-amber-50 text-amber-700'
+                          }`}
                       >
                         {r.status}
                       </span>

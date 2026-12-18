@@ -10,6 +10,7 @@ import {
   Download,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface ProjectItem {
   id: string | number;
@@ -39,7 +40,7 @@ type TabKey = 'overview' | 'milestones' | 'tasks' | 'timeline' | 'reports';
 
 export default function ProjectDetails() {
   const navigate = useNavigate();
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [projects, setProjects] = useState<ProjectItem[]>([]);
   const [tasks, setTasks] = useState<TaskItem[]>([]);

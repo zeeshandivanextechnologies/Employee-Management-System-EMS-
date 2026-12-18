@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, Archive, Trash2 } from 'lucide-react';
+import { API_BASE } from '../services/api';
 
 interface AnnouncementRow {
   id: string;
@@ -26,8 +27,7 @@ export default function Announcements() {
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+    API_BASE;
 
   useEffect(() => {
     fetch(`${baseUrl}/announcements`)

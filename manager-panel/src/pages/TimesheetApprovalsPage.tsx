@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Check, X, Timer } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface TimesheetItem {
   id: string;
@@ -11,7 +12,7 @@ interface TimesheetItem {
 }
 
 export default function TimesheetApprovalsPage() {
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
   const [sheets, setSheets] = useState<TimesheetItem[]>([]);
 
   useEffect(() => {

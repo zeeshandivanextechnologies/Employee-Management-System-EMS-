@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, XCircle, Trash2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface InterviewRow {
   id: string;
@@ -23,9 +24,7 @@ export default function Interviews() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   useEffect(() => {
     fetch(`${baseUrl}/recruitment/interviews`)
@@ -94,9 +93,8 @@ export default function Interviews() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-              statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             {s}
           </button>
@@ -155,13 +153,12 @@ export default function Interviews() {
                     <td className="py-3 px-4 text-slate-600">{row.interviewer_name || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          row.status === 'Scheduled'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : row.status === 'Rescheduled'
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-rose-50 text-rose-700'
-                        }`}
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.status === 'Scheduled'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : row.status === 'Rescheduled'
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-rose-50 text-rose-700'
+                          }`}
                       >
                         {row.status}
                       </span>

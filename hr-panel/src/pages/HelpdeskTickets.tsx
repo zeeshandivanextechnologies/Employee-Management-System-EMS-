@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Eye, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from "../services/api"
 
-const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const baseUrl = API_BASE;
 
 const CATEGORIES = [
   'IT Support',
@@ -138,9 +139,8 @@ export default function HelpdeskTickets() {
             <button
               key={t.key}
               onClick={() => setActiveTab(t.key)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-                activeTab === t.key ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-              }`}
+              className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${activeTab === t.key ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }`}
             >
               {t.label}
             </button>
@@ -206,72 +206,72 @@ export default function HelpdeskTickets() {
         </div>
       ) : (
         <>
-      {/* Filters */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="relative">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search ticket, employee..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm"
-          />
-        </div>
-        <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-sm cursor-pointer">
-          <option value="All">All Categories</option>
-          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-sm cursor-pointer">
-          {['All', 'Open', 'In Progress', 'On Hold', 'Resolved', 'Closed'].map((s) => (
-            <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
-          ))}
-        </select>
-      </div>
-
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
-        {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Loading tickets...</div>
-        ) : filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">No support tickets found.</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
-                  <th className="py-3.5 px-4">Ticket</th>
-                  <th className="py-3.5 px-4">Employee</th>
-                  <th className="py-3.5 px-4">Category &amp; Priority</th>
-                  <th className="py-3.5 px-4">Assigned To</th>
-                  <th className="py-3.5 px-4">Status</th>
-                  <th className="py-3.5 px-4 text-right">Manage</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filtered.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/60">
-                    <td className="py-3.5 px-4">
-                      <div className="font-semibold text-slate-900">{t.subject}</div>
-                      <div className="text-xs text-slate-500">{t.ticket_code} • {String(t.created_at || '').slice(0, 10)}</div>
-                    </td>
-                    <td className="py-3.5 px-4 text-slate-700">{t.employee_name || t.employee_code}</td>
-                    <td className="py-3.5 px-4 text-slate-600">{t.category} • {t.priority}</td>
-                    <td className="py-3.5 px-4 text-slate-600">{t.assigned_to || t.assigned_dept || 'Unassigned'}</td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">{t.status}</span>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <button onClick={() => openManage(t)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">
-                        <Eye size={13} /> Manage
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {/* Filters */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="relative">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search ticket, employee..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+            </div>
+            <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-sm cursor-pointer">
+              <option value="All">All Categories</option>
+              {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+            <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-2 rounded-xl border border-slate-200 text-sm cursor-pointer">
+              {['All', 'Open', 'In Progress', 'On Hold', 'Resolved', 'Closed'].map((s) => (
+                <option key={s} value={s}>{s === 'All' ? 'All Statuses' : s}</option>
+              ))}
+            </select>
           </div>
-        )}
-      </div>
+
+          {/* Table */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
+            {loading ? (
+              <div className="p-8 text-center text-sm text-slate-500">Loading tickets...</div>
+            ) : filtered.length === 0 ? (
+              <div className="p-8 text-center text-sm text-slate-500">No support tickets found.</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-500 uppercase">
+                      <th className="py-3.5 px-4">Ticket</th>
+                      <th className="py-3.5 px-4">Employee</th>
+                      <th className="py-3.5 px-4">Category &amp; Priority</th>
+                      <th className="py-3.5 px-4">Assigned To</th>
+                      <th className="py-3.5 px-4">Status</th>
+                      <th className="py-3.5 px-4 text-right">Manage</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filtered.map((t) => (
+                      <tr key={t.id} className="hover:bg-slate-50/60">
+                        <td className="py-3.5 px-4">
+                          <div className="font-semibold text-slate-900">{t.subject}</div>
+                          <div className="text-xs text-slate-500">{t.ticket_code} • {String(t.created_at || '').slice(0, 10)}</div>
+                        </td>
+                        <td className="py-3.5 px-4 text-slate-700">{t.employee_name || t.employee_code}</td>
+                        <td className="py-3.5 px-4 text-slate-600">{t.category} • {t.priority}</td>
+                        <td className="py-3.5 px-4 text-slate-600">{t.assigned_to || t.assigned_dept || 'Unassigned'}</td>
+                        <td className="py-3.5 px-4">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-50 text-rose-700">{t.status}</span>
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <button onClick={() => openManage(t)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-semibold cursor-pointer">
+                            <Eye size={13} /> Manage
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </>
       )}
 

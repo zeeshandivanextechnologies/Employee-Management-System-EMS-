@@ -14,12 +14,13 @@ import {
   Save,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from "../services/api"
 
 type TabKey = 'profile' | 'password' | 'notifications' | 'security' | 'preferences' | 'support';
 
 export default function AccountPage() {
   const navigate = useNavigate();
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [tab, setTab] = useState<TabKey>('profile');
 
@@ -316,7 +317,7 @@ export default function AccountPage() {
                       const existing = JSON.parse(localStorage.getItem('ems_user') || '{}');
                       localStorage.setItem('ems_user', JSON.stringify({ ...existing, avatarUrl: '' }));
                       window.dispatchEvent(new Event('manager-profile-updated'));
-                    } catch {}
+                    } catch { }
                     toast.success('Profile photo removed');
                   }}
                   className="px-3.5 py-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600 hover:bg-rose-50 cursor-pointer"
@@ -388,10 +389,10 @@ export default function AccountPage() {
             type="button"
             onClick={async () => {
               const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
-    if (!token) {
-      toast.error('Session expired — please login again');
-      return;
-    }
+              if (!token) {
+                toast.error('Session expired — please login again');
+                return;
+              }
               const res = await fetch(`${baseUrl}/super-admin/settings/notifications`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -422,10 +423,10 @@ export default function AccountPage() {
                 const next = e.target.checked;
                 setTwoFactor(next);
                 const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
-    if (!token) {
-      toast.error('Session expired — please login again');
-      return;
-    }
+                if (!token) {
+                  toast.error('Session expired — please login again');
+                  return;
+                }
                 await fetch(`${baseUrl}/super-admin/settings/security`, {
                   method: 'PUT',
                   headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
@@ -449,10 +450,10 @@ export default function AccountPage() {
             type="button"
             onClick={async () => {
               const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
-    if (!token) {
-      toast.error('Session expired — please login again');
-      return;
-    }
+              if (!token) {
+                toast.error('Session expired — please login again');
+                return;
+              }
               const res = await fetch(`${baseUrl}/super-admin/settings/security/logout-all`, {
                 method: 'POST',
                 headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -531,10 +532,10 @@ export default function AccountPage() {
             type="button"
             onClick={async () => {
               const token = localStorage.getItem('ems_token') || localStorage.getItem('token');
-    if (!token) {
-      toast.error('Session expired — please login again');
-      return;
-    }
+              if (!token) {
+                toast.error('Session expired — please login again');
+                return;
+              }
               const res = await fetch(`${baseUrl}/super-admin/settings/preferences`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface EmployeeItem {
   id: string;
@@ -11,7 +12,7 @@ interface EmployeeItem {
 
 export default function RequestCorrectionPage() {
   const navigate = useNavigate();
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
   const [employeeId, setEmployeeId] = useState('');

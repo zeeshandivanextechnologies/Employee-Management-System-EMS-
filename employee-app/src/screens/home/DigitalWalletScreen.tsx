@@ -204,6 +204,20 @@ export default function DigitalWalletScreen({
               return (
                 <Card key={tx.id} style={styles.card}>
                   <View style={styles.rowBetween}>
+                    <View
+                      style={{
+                        width: 40,
+                        height: 40,
+                        borderRadius: 12,
+                        backgroundColor: isCredit ? '#DCFCE7' : '#FEE2E2',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Text style={{ fontSize: 16, fontWeight: '900', color: isCredit ? '#059669' : '#DC2626' }}>
+                        {isCredit ? '↓' : '↑'}
+                      </Text>
+                    </View>
                     <View style={{ flex: 1 }}>
                       <Text variant="titleSmall" style={styles.title}>
                         {tx.description}
@@ -444,20 +458,43 @@ export default function DigitalWalletScreen({
 const styles = StyleSheet.create({
   center: { paddingVertical: 40, alignItems: 'center' },
   heroCard: {
-    backgroundColor: colors.navy,
-    borderRadius: radius.xl,
-    padding: 18,
-    gap: 12,
+    backgroundColor: '#1E1B4B',
+    borderRadius: 22,
+    padding: 20,
+    gap: 14,
+    shadowColor: '#312E81',
+    shadowOpacity: 0.28,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
-  heroLabel: { color: 'rgba(255,255,255,0.72)', fontWeight: '700', letterSpacing: 0.5 },
-  heroChip: { backgroundColor: 'rgba(255,255,255,0.16)' },
-  heroBalance: { color: '#fff', fontWeight: '800' },
-  heroStats: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  heroStat: { flex: 1, backgroundColor: 'rgba(255,255,255,0.08)', padding: 10, borderRadius: radius.md, gap: 2 },
+  heroLabel: { color: 'rgba(255,255,255,0.75)', fontWeight: '700', letterSpacing: 0.6 },
+  heroChip: { backgroundColor: 'rgba(255,255,255,0.18)' },
+  heroBalance: { color: '#fff', fontWeight: '900', letterSpacing: -0.5 },
+  heroStats: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  heroStat: {
+    flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    padding: 12,
+    borderRadius: 14,
+    gap: 3,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.12)',
+  },
   heroStatVal: { color: '#fff', fontWeight: '700' },
   heroActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
   sectionTitle: { fontWeight: '700', color: colors.navy, marginTop: 4 },
-  card: { borderRadius: radius.lg, padding: 14, gap: 6 },
+  card: {
+    borderRadius: 16,
+    padding: 16,
+    gap: 8,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#0F172A',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+  },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   title: { color: colors.text, fontWeight: '700' },
   chip: { backgroundColor: '#EFF6FF' },

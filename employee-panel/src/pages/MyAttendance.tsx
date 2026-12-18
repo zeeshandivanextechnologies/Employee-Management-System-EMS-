@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Clock, LogIn, LogOut, Calendar, Pencil, X, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface AttendanceRecord {
   id: string;
@@ -41,9 +42,7 @@ const CORRECTION_TYPES = [
 const ATTENDANCE_STATUSES = ['Present', 'Absent', 'Half Day', 'Leave', 'Holiday', 'Weekly Off'];
 
 export default function MyAttendance() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {

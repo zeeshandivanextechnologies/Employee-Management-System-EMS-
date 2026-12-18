@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Calendar, Download, Search, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface HolidayRow {
   id: string;
@@ -15,9 +16,7 @@ interface HolidayRow {
 const TYPES = ['All', 'National', 'Festival', 'Optional', 'Company'];
 
 export default function HolidayCalendar() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [rows, setRows] = useState<HolidayRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,9 +101,8 @@ export default function HolidayCalendar() {
           <button
             key={t}
             onClick={() => setTypeFilter(t)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-              typeFilter === t ? 'bg-sky-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${typeFilter === t ? 'bg-sky-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             {t}
           </button>

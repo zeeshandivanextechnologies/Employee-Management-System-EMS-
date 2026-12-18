@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Building2, CheckCircle2, XCircle, Plus, Search, Eye, Pencil, Power, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface BranchItem {
   id: string;
@@ -46,7 +47,7 @@ const emptyForm: Omit<BranchItem, 'id'> = {
 };
 
 export default function BranchManagement() {
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [branches, setBranches] = useState<BranchItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -225,9 +226,8 @@ export default function BranchManagement() {
                     <td className="px-4 py-3 text-slate-600">{[b.city, b.state].filter(Boolean).join(', ') || '—'}</td>
                     <td className="px-4 py-3 text-slate-600">{b.managerName || '—'}</td>
                     <td className="px-4 py-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        b.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                      }`}>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${b.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                        }`}>
                         {b.status}
                       </span>
                     </td>

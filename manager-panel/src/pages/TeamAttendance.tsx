@@ -9,6 +9,7 @@ import {
   Search,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface AttendanceRecord {
   id: string;
@@ -37,7 +38,7 @@ type TabKey = 'daily' | 'monthly' | 'late' | 'early' | 'missing' | 'regularizati
 
 export default function TeamAttendance() {
   const navigate = useNavigate();
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [records, setRecords] = useState<AttendanceRecord[]>([]);
   const [corrections, setCorrections] = useState<CorrectionRecord[]>([]);
@@ -130,9 +131,8 @@ export default function TeamAttendance() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id as TabKey)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-              tab === t.id ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${tab === t.id ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
           >
             {t.label}
           </button>
@@ -178,9 +178,8 @@ export default function TeamAttendance() {
                       <td className="px-4 py-3 text-slate-600">{r.check_in || '—'}</td>
                       <td className="px-4 py-3 text-slate-600">{r.check_out || '—'}</td>
                       <td className="px-4 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          (r.status || '').toLowerCase() === 'present' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
-                        }`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${(r.status || '').toLowerCase() === 'present' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                          }`}>
                           {r.status || 'Present'}
                         </span>
                       </td>

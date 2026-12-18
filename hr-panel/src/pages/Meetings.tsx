@@ -12,8 +12,9 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from "../services/api"
 
-const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const baseUrl = API_BASE;
 
 interface Attendee {
   employeeId?: number;
@@ -367,11 +368,10 @@ export default function Meetings() {
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${
-                statusFilter === st
-                  ? 'bg-rose-600 text-white'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-              }`}
+              className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-colors ${statusFilter === st
+                ? 'bg-rose-600 text-white'
+                : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
             >
               {st}
             </button>
@@ -457,9 +457,8 @@ export default function Meetings() {
                         onChange={(e) =>
                           handleStatusChange(m, e.target.value as Meeting['status'])
                         }
-                        className={`text-xs font-medium px-2.5 py-1 rounded-lg border focus:outline-none ${
-                          STATUS_BADGE[m.status] || 'bg-slate-50 text-slate-700 border-slate-200'
-                        }`}
+                        className={`text-xs font-medium px-2.5 py-1 rounded-lg border focus:outline-none ${STATUS_BADGE[m.status] || 'bg-slate-50 text-slate-700 border-slate-200'
+                          }`}
                       >
                         <option value="Scheduled">Scheduled</option>
                         <option value="In Progress">In Progress</option>
@@ -705,8 +704,8 @@ export default function Meetings() {
                   {saving
                     ? 'Saving...'
                     : editingMeeting
-                    ? 'Save Changes'
-                    : 'Schedule Meeting'}
+                      ? 'Save Changes'
+                      : 'Schedule Meeting'}
                 </button>
               </div>
             </form>

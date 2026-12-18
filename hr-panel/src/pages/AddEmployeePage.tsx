@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { UserPlus, RefreshCw, X, Eye, ArrowLeft } from 'lucide-react';
+import { API_BASE } from '../services/api';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -100,8 +101,7 @@ export default function AddEmployeePage() {
 
   useEffect(() => {
     const baseUrl =
-      (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-      'http://localhost:5000/api/v1';
+      API_BASE;
     fetch(`${baseUrl}/employees/meta`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -112,8 +112,7 @@ export default function AddEmployeePage() {
 
   useEffect(() => {
     const baseUrl =
-      (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-      'http://localhost:5000/api/v1';
+      API_BASE;
     fetch(`${baseUrl}/employees/meta`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -172,8 +171,7 @@ export default function AddEmployeePage() {
     setSubmitting(true);
     try {
       const baseUrl =
-        (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-        'http://localhost:5000/api/v1';
+        API_BASE;
       const token = localStorage.getItem('ems_token');
       const res = await fetch(editId ? `${baseUrl}/employees/${editId}` : `${baseUrl}/employees`, {
         method: editId ? 'PUT' : 'POST',

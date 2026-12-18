@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface JobItem {
   id: string;
@@ -40,7 +41,7 @@ interface CandidateItem {
 type TabKey = 'jobs' | 'stats' | 'departments' | 'logs' | 'reports';
 
 export default function Recruitment() {
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [candidates, setCandidates] = useState<CandidateItem[]>([]);
@@ -223,10 +224,10 @@ export default function Recruitment() {
                       <td className="px-4 py-3 text-slate-600">{job.work_mode || 'On-site'}</td>
                       <td className="px-4 py-3">
                         <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${job.status === 'Open' || job.status === 'Active'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : job.status === 'Draft'
-                              ? 'bg-amber-50 text-amber-700'
-                              : 'bg-slate-100 text-slate-600'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : job.status === 'Draft'
+                            ? 'bg-amber-50 text-amber-700'
+                            : 'bg-slate-100 text-slate-600'
                           }`}>
                           {job.status}
                         </span>

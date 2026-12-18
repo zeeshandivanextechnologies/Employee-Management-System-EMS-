@@ -22,6 +22,7 @@ import {
   User,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface RoleRecord {
   id: string;
@@ -38,13 +39,13 @@ interface RoleRecord {
   modulePermissions: Record<string, string[]>;
   additionalActions: string[];
   dataAccessScope:
-    | 'All Company Data'
-    | 'Own Department'
-    | 'Own Branch'
-    | 'Own Team'
-    | 'Assigned Employees'
-    | 'Own Profile Only'
-    | 'Custom Data Access';
+  | 'All Company Data'
+  | 'Own Department'
+  | 'Own Branch'
+  | 'Own Team'
+  | 'Assigned Employees'
+  | 'Own Profile Only'
+  | 'Custom Data Access';
   advancedPermissions: string[];
   restrictions: {
     allowedIps: string;
@@ -175,7 +176,7 @@ function renderRoleIcon(icon: string, size = 16) {
 
 export default function RolesPermissions() {
   const navigate = useNavigate();
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [roles, setRoles] = useState<RoleRecord[]>([]);
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
@@ -428,9 +429,8 @@ export default function RolesPermissions() {
             key={t.id}
             type="button"
             onClick={() => setActiveTab(t.id as typeof activeTab)}
-            className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${
-              activeTab === t.id ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer transition ${activeTab === t.id ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
           >
             {t.label}
           </button>
@@ -532,13 +532,12 @@ export default function RolesPermissions() {
                       </td>
                       <td className="px-5 py-3.5">
                         <span
-                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                            role.status === 'Active'
-                              ? 'bg-emerald-50 text-emerald-700'
-                              : role.status === 'Draft'
+                          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${role.status === 'Active'
+                            ? 'bg-emerald-50 text-emerald-700'
+                            : role.status === 'Draft'
                               ? 'bg-amber-50 text-amber-700'
                               : 'bg-slate-100 text-slate-600'
-                          }`}
+                            }`}
                         >
                           {role.status}
                         </span>
@@ -761,9 +760,8 @@ export default function RolesPermissions() {
                           key={ic}
                           type="button"
                           onClick={() => setForm({ ...form, icon: ic })}
-                          className={`p-2.5 rounded-xl border cursor-pointer ${
-                            form.icon === ic ? 'border-violet-600 bg-violet-50 text-violet-700' : 'border-slate-200 text-slate-600'
-                          }`}
+                          className={`p-2.5 rounded-xl border cursor-pointer ${form.icon === ic ? 'border-violet-600 bg-violet-50 text-violet-700' : 'border-slate-200 text-slate-600'
+                            }`}
                         >
                           {renderRoleIcon(ic, 16)}
                         </button>
@@ -778,9 +776,8 @@ export default function RolesPermissions() {
                           key={c}
                           type="button"
                           onClick={() => setForm({ ...form, color: c })}
-                          className={`w-8 h-8 rounded-full cursor-pointer flex items-center justify-center text-white ${
-                            form.color === c ? 'ring-2 ring-offset-2 ring-slate-900' : ''
-                          }`}
+                          className={`w-8 h-8 rounded-full cursor-pointer flex items-center justify-center text-white ${form.color === c ? 'ring-2 ring-offset-2 ring-slate-900' : ''
+                            }`}
                           style={{ backgroundColor: c }}
                         >
                           {form.color === c && <Check size={14} />}
@@ -847,9 +844,8 @@ export default function RolesPermissions() {
                           key={act}
                           type="button"
                           onClick={() => setForm({ ...form, additionalActions: toggleListValue(form.additionalActions, act) })}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${
-                            active ? 'bg-violet-600 text-white border-violet-600' : 'border-slate-200 text-slate-600'
-                          }`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer ${active ? 'bg-violet-600 text-white border-violet-600' : 'border-slate-200 text-slate-600'
+                            }`}
                         >
                           {act}
                         </button>
@@ -866,9 +862,8 @@ export default function RolesPermissions() {
                   {DATA_SCOPES.map((scope) => (
                     <label
                       key={scope}
-                      className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer ${
-                        form.dataAccessScope === scope ? 'border-violet-600 bg-violet-50/60' : 'border-slate-200'
-                      }`}
+                      className={`flex items-center gap-2.5 p-3 rounded-xl border cursor-pointer ${form.dataAccessScope === scope ? 'border-violet-600 bg-violet-50/60' : 'border-slate-200'
+                        }`}
                     >
                       <input
                         type="radio"

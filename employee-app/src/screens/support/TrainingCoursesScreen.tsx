@@ -27,15 +27,17 @@ export default function TrainingCoursesScreen({ onBack }: { onBack?: () => void 
       try {
         setLoading(true);
         setError(null);
-        const res = await apiClient.get('/training');
+        const res = await apiClient.get('/trainings');
         const json = res.data;
         const list: CourseItem[] = Array.isArray(json?.data)
           ? json.data
-          : Array.isArray(json?.courses)
-            ? json.courses
-            : Array.isArray(json)
-              ? json
-              : [];
+          : Array.isArray(json?.trainings)
+            ? json.trainings
+            : Array.isArray(json?.courses)
+              ? json.courses
+              : Array.isArray(json)
+                ? json
+                : [];
 
         if (active) {
           setCourses(list);

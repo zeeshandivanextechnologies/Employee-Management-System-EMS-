@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Lock, Mail, ArrowRight, Eye, EyeOff, Building2, Shield, BarChart3 } from 'lucide-react';
+import { API_BASE } from '../services/api';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -11,9 +12,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

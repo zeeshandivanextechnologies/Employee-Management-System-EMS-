@@ -19,7 +19,7 @@ router.get('/history', authenticate, (_req, res) => {
 router.get('/records', async (_req, res) => {
   try {
     const result = await pool.query(
-      `SELECT attendance_code AS id, employee_id, employee_name, department, designation, attendance_date, check_in, check_out, attendance_type, work_mode, total_hours, approval_status, details, created_at
+      `SELECT attendance_code AS id, employee_id, employee_name, department, designation, attendance_date, check_in, check_out, attendance_type, work_mode, total_hours, approval_status, details, COALESCE(details->>'selfie', details->>'selfieUrl', details->>'selfie_url') AS selfie, created_at
        FROM manual_attendance
        ORDER BY attendance_date DESC, created_at DESC`
     );
@@ -576,9 +576,9 @@ router.post('/my-check-in', async (req, res) => {
     await pool.query(
       `INSERT INTO manual_attendance (
         attendance_code, employee_id, employee_name, department, designation,
-        attendance_date, check_in, attendance_type, work_mode, total_hours, approval_status
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,'Present',$8,'Active','Approved')`,
-      [code, employeeId, employeeName || employeeId, department || '', designation || '', today, nowTime, workMode || 'Office']
+        attendance_date, check_in, attendance_type, work_mode, total_hours, approval_status, details
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,'Present',$8,'Active','Approved',$9::jsonb)`,
+      [code, employeeId, employeeName || employeeId, department || '', designation || '', today, nowTime, workMode || 'Office', JSON.stringify(req.body)]
     );
     res.status(201).json({ success: true, message: 'Checked in', checkIn: nowTime });
   } catch (err: any) {

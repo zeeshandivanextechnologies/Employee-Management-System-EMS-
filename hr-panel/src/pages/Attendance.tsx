@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Download, Pencil, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface AttendanceRow {
   id: string;
@@ -11,6 +12,9 @@ interface AttendanceRow {
   attendance_date: string;
   check_in: string;
   check_out: string;
+  selfie?: string;
+  selfie_url?: string;
+  selfieUrl?: string;
   attendance_type: string;
   work_mode: string;
   total_hours: string;
@@ -25,9 +29,7 @@ export default function Attendance() {
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   useEffect(() => {
     fetch(`${baseUrl}/attendance/records`)
@@ -137,9 +139,8 @@ export default function Attendance() {
           <button
             key={s}
             onClick={() => setStatusFilter(s)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${
-              statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${statusFilter === s ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             {s}
           </button>
@@ -172,6 +173,7 @@ export default function Attendance() {
                 <th className="py-3 px-4">Hours</th>
                 <th className="py-3 px-4">Type &amp; Mode</th>
                 <th className="py-3 px-4">Approval</th>
+                <th className="py-3 px-4">Selfie</th>
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
@@ -202,16 +204,36 @@ export default function Attendance() {
                     </td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          row.approval_status === 'Approved'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : row.approval_status === 'Rejected'
-                              ? 'bg-rose-50 text-rose-700'
-                              : 'bg-amber-50 text-amber-700'
-                        }`}
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.approval_status === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : row.approval_status === 'Rejected'
+                            ? 'bg-rose-50 text-rose-700'
+                            : 'bg-amber-50 text-amber-700'
+                          }`}
                       >
                         {row.approval_status}
                       </span>
+                    </td>
+                    <td className="py-3 px-4">
+                      {(() => {
+                        const img = row.selfie || row.selfie_url || row.selfieUrl;
+                        return img ? (
+                          <button
+                            type="button"
+                            onClick={() => window.open(img, '_blank')}
+                            title="View Check-In Selfie"
+                            className="cursor-pointer"
+                          >
+                            <img
+                              src={img}
+                              alt={row.employee_name}
+                              className="w-9 h-9 rounded-lg object-cover border border-slate-200 hover:scale-105 transition-transform"
+                            />
+                          </button>
+                        ) : (
+                          <span className="text-slate-400 text-xs">—</span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">

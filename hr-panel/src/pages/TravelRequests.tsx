@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Eye, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from "../services/api"
 
-const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const baseUrl = API_BASE;
 
 const STATUSES = ['All', 'Pending', 'Approved', 'Booked', 'In Progress', 'Completed', 'Rejected', 'Cancelled'];
 
@@ -87,17 +88,15 @@ export default function TravelRequests() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setActiveTab('requests')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-              activeTab === 'requests' ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${activeTab === 'requests' ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             All Requests
           </button>
           <button
             onClick={() => setActiveTab('reports')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-              activeTab === 'reports' ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
-            }`}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${activeTab === 'reports' ? 'bg-rose-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+              }`}
           >
             Travel Reports
           </button>

@@ -186,6 +186,18 @@ router.get('/conversations', async (req: Request, res: Response) => {
   }
 });
 
+router.delete('/conversations/:id', async (req: Request, res: Response) => {
+  try {
+    await ensureAiTables();
+    const id = Number(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: 'Invalid conversation id' });
+    await query(`DELETE FROM ai_conversations WHERE id = $1`, [id]);
+    res.json({ success: true, message: 'Conversation deleted' });
+  } catch (err: any) {
+    res.status(500).json({ success: false, message: err?.message || 'Failed to delete conversation' });
+  }
+});
+
 router.get('/messages/:conversationId', async (req: Request, res: Response) => {
   try {
     await ensureAiTables();

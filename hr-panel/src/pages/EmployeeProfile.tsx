@@ -15,6 +15,7 @@ import {
   Eye,
   X,
 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface EmployeeData {
   id: string;
@@ -63,9 +64,7 @@ export default function EmployeeProfile() {
   const [loading, setLoading] = useState(true);
   const [previewDoc, setPreviewDoc] = useState<{ label: string; file: string } | null>(null);
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   useEffect(() => {
     let active = true;
@@ -172,11 +171,10 @@ export default function EmployeeProfile() {
               <div className="flex items-center gap-2.5 flex-wrap">
                 <h1 className="text-2xl font-bold text-slate-900">{emp.name}</h1>
                 <span
-                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                    emp.status === 'Active'
-                      ? 'bg-emerald-50 text-emerald-700'
-                      : 'bg-rose-50 text-rose-700'
-                  }`}
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${emp.status === 'Active'
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-rose-50 text-rose-700'
+                    }`}
                 >
                   {emp.status || 'Active'}
                 </span>
@@ -234,11 +232,10 @@ export default function EmployeeProfile() {
               <button
                 key={tab}
                 onClick={() => setActiveTab(tab)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                  activeTab === tab
-                    ? 'bg-rose-600 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${activeTab === tab
+                  ? 'bg-rose-600 text-white'
+                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
               >
                 {tab}
               </button>

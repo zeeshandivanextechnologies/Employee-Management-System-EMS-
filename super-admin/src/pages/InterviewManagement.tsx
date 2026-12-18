@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CalendarClock, CheckCircle2, XCircle, Users, Plus, Search, Eye, Pencil, Trash2, X, Download, BarChart3 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface InterviewItem {
   id: string;
@@ -43,7 +44,7 @@ const emptyForm = {
 };
 
 export default function InterviewManagement() {
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [interviews, setInterviews] = useState<InterviewItem[]>([]);
   const [candidates, setCandidates] = useState<any[]>([]);
@@ -284,9 +285,8 @@ export default function InterviewManagement() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id as any)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-              tab === t.id ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${tab === t.id ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
           >
             {t.label}
           </button>
@@ -306,68 +306,67 @@ export default function InterviewManagement() {
           </div>
         </div>
       ) : (
-      <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-        <div className="p-4 border-b border-slate-200">
-          <div className="relative max-w-sm">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search candidate or job position..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm"
-            />
+        <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+          <div className="p-4 border-b border-slate-200">
+            <div className="relative max-w-sm">
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search candidate or job position..."
+                className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm"
+              />
+            </div>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm text-left">
+              <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
+                <tr>
+                  <th className="px-4 py-3 font-semibold w-12">#</th>
+                  <th className="px-4 py-3 font-semibold">Candidate</th>
+                  <th className="px-4 py-3 font-semibold">Round &amp; Mode</th>
+                  <th className="px-4 py-3 font-semibold">Date &amp; Time</th>
+                  <th className="px-4 py-3 font-semibold">Interviewer</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {loading ? (
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">Loading interviews...</td></tr>
+                ) : filtered.length === 0 ? (
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">No interviews found.</td></tr>
+                ) : (
+                  filtered.map((i, idx) => (
+                    <tr key={i.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-semibold text-slate-400">{idx + 1}</td>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-slate-900">{i.candidate_name || 'Candidate'}</div>
+                        <div className="text-xs text-slate-400">{i.job_title || '—'} · {i.department || 'General'}</div>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{i.round || 'Technical'} · {i.mode || 'Online'}</td>
+                      <td className="px-4 py-3 text-slate-600">{i.interview_date ? i.interview_date.slice(0, 10) : '—'} {i.interview_time || ''}</td>
+                      <td className="px-4 py-3 text-slate-600">{i.interviewer || '—'}</td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${i.status === 'Completed' ? 'bg-emerald-50 text-emerald-700' : i.status === 'Cancelled' ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700'
+                          }`}>
+                          {i.status || 'Scheduled'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-1.5">
+                          <button onClick={() => { setViewItem(i); setFeedback(i.feedback || ''); setResultVal(i.result || 'Pending'); }} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer" title="View"><Eye size={16} /></button>
+                          <button onClick={() => { setEditingId(i.id); setForm({ ...emptyForm, candidateName: i.candidate_name || '', jobTitle: i.job_title || '', department: i.department || '', round: i.round || 'Technical', interviewDate: (i.interview_date || '').slice(0, 10), startTime: i.interview_time || '11:00', mode: i.mode || 'Online', interviewer: i.interviewer || '', status: i.status || 'Scheduled' }); setModalOpen(true); }} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer" title="Edit"><Pencil size={16} /></button>
+                          <button onClick={() => handleCancel(i)} className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600 cursor-pointer" title="Cancel"><Trash2 size={16} /></button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
-            <thead className="bg-slate-50 text-slate-500 text-xs uppercase">
-              <tr>
-                <th className="px-4 py-3 font-semibold w-12">#</th>
-                <th className="px-4 py-3 font-semibold">Candidate</th>
-                <th className="px-4 py-3 font-semibold">Round &amp; Mode</th>
-                <th className="px-4 py-3 font-semibold">Date &amp; Time</th>
-                <th className="px-4 py-3 font-semibold">Interviewer</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">Loading interviews...</td></tr>
-              ) : filtered.length === 0 ? (
-                <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">No interviews found.</td></tr>
-              ) : (
-                filtered.map((i, idx) => (
-                  <tr key={i.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-semibold text-slate-400">{idx + 1}</td>
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-slate-900">{i.candidate_name || 'Candidate'}</div>
-                      <div className="text-xs text-slate-400">{i.job_title || '—'} · {i.department || 'General'}</div>
-                    </td>
-                    <td className="px-4 py-3 text-slate-600">{i.round || 'Technical'} · {i.mode || 'Online'}</td>
-                    <td className="px-4 py-3 text-slate-600">{i.interview_date ? i.interview_date.slice(0, 10) : '—'} {i.interview_time || ''}</td>
-                    <td className="px-4 py-3 text-slate-600">{i.interviewer || '—'}</td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        i.status === 'Completed' ? 'bg-emerald-50 text-emerald-700' : i.status === 'Cancelled' ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700'
-                      }`}>
-                        {i.status || 'Scheduled'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex justify-end gap-1.5">
-                        <button onClick={() => { setViewItem(i); setFeedback(i.feedback || ''); setResultVal(i.result || 'Pending'); }} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer" title="View"><Eye size={16} /></button>
-                        <button onClick={() => { setEditingId(i.id); setForm({ ...emptyForm, candidateName: i.candidate_name || '', jobTitle: i.job_title || '', department: i.department || '', round: i.round || 'Technical', interviewDate: (i.interview_date || '').slice(0, 10), startTime: i.interview_time || '11:00', mode: i.mode || 'Online', interviewer: i.interviewer || '', status: i.status || 'Scheduled' }); setModalOpen(true); }} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600 cursor-pointer" title="Edit"><Pencil size={16} /></button>
-                        <button onClick={() => handleCancel(i)} className="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600 cursor-pointer" title="Cancel"><Trash2 size={16} /></button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
       )}
 
       {/* Schedule / Edit Modal */}

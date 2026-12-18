@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Chip, Dialog, Divider, Portal, Switch, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell, SectionTitle } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
-import { setAppLanguage } from '../../theme/i18n';
+import { setAppLanguage, translateTitle, useAppLang } from '../../theme/i18n';
 import { useLanguage } from '../../context/LanguageContext';
 import { useAppTheme } from '../../context/ThemeContext';
 import { API_BASE as BASE_URL, getEmployeeCode } from '../../config/api';
@@ -18,6 +18,7 @@ export default function SettingsScreen({
   onNavigate?: (s: string) => void;
 }) {
   const empCode = getEmployeeCode();
+  const lang = useAppLang();
   const { fontScale, setFontScale, setLanguage: setCtxLanguage, language: ctxLang } = useLanguage();
   const isHi = String(ctxLang || '').toLowerCase().includes('hi') || String(ctxLang || '').includes('हिन्दी');
   const { themeMode, setThemeMode, isDark } = useAppTheme();
@@ -83,7 +84,7 @@ export default function SettingsScreen({
         if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
           localStorage.removeItem('ems_employee_code');
         }
-      } catch {}
+      } catch { }
       setShowLogoutModal(false);
       onNavigate?.('Login');
     } finally {
@@ -284,7 +285,7 @@ export default function SettingsScreen({
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem('ems_biometric_lock_enabled', next ? 'true' : 'false');
       }
-    } catch {}
+    } catch { }
   };
 
   const navRow = (
@@ -317,14 +318,47 @@ export default function SettingsScreen({
   return (
     <ScreenShell
       scrollKey="Settings"
-      title={isHi ? 'सेटिंग्स' : 'Settings'}
-      subtitle={
-        isHi
-          ? 'खाता, सुरक्षा, प्राथमिकताएं और शॉर्टकट'
-          : 'Account, security, preferences & app shortcuts'
-      }
+      title={translateTitle('Settings', lang)}
+      subtitle={translateTitle('Account, security, preferences & app shortcuts', lang)}
       onBack={onBack}
     >
+      <Card style={{ ...styles.heroCard, ...(isDark ? { backgroundColor: '#0F172A', borderColor: '#1E293B' } : {}) }}>
+        <View style={styles.heroTop}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.heroEyebrow, isDark && { color: '#93C5FD' }]}>PREFERENCES</Text>
+            <Text style={[styles.heroTitle, isDark && { color: '#F8FAFC' }]}>
+              {translateTitle('Settings', lang)}
+            </Text>
+            <Text style={[styles.heroSub, isDark && { color: '#94A3B8' }]}>
+              {translateTitle('Account, security, preferences & app shortcuts', lang)}
+            </Text>
+          </View>
+          <View style={[styles.heroIcon, isDark && { backgroundColor: '#172554' }]}>
+            <Ionicons name="settings-outline" size={24} color={isDark ? '#93C5FD' : colors.primary} />
+          </View>
+        </View>
+        <View style={styles.heroBadgeRow}>
+          <View style={[styles.heroBadge, isDark && { backgroundColor: '#172554', borderColor: '#1D4ED8' }]}>
+            <Ionicons
+              name={themeMode === 'dark' ? 'moon' : 'sunny-outline'}
+              size={13}
+              color={isDark ? '#93C5FD' : colors.primary}
+            />
+            <Text style={[styles.heroBadgeText, isDark && { color: '#93C5FD' }]}>
+              {translateTitle(themeMode === 'dark' ? 'Dark' : 'Light', lang)} mode
+            </Text>
+          </View>
+          {language !== '—' ? (
+            <View style={[styles.heroBadge, isDark && { backgroundColor: '#172554', borderColor: '#1D4ED8' }]}>
+              <Ionicons name="language-outline" size={13} color={isDark ? '#93C5FD' : colors.primary} />
+              <Text style={[styles.heroBadgeText, isDark && { color: '#93C5FD' }]} numberOfLines={1}>
+                {language}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </Card>
+
       <SectionTitle title="Account & Profile" />
       <Card style={styles.card}>
         {navRow('person-outline', 'My Profile', 'View personal & employment details', 'My Profile')}
@@ -334,7 +368,7 @@ export default function SettingsScreen({
         {navRow('key-outline', 'Change Password', 'Update your login password', 'Change Password')}
       </Card>
 
-      <SectionTitle title={isHi ? 'दिखावट (Appearance)' : 'Appearance'} />
+      <SectionTitle title={translateTitle('Appearance', lang)} />
       <Card style={styles.card}>
         <View style={styles.appearanceBlock}>
           <View style={styles.appearanceHeader}>
@@ -343,17 +377,17 @@ export default function SettingsScreen({
             </View>
             <View style={{ flex: 1 }}>
               <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
-                {isHi ? 'ऐप थीम' : 'App Theme'}
+                {translateTitle('App Theme', lang)}
               </Text>
               <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
-                {isHi ? 'अपनी पसंद का मोड चुनें (लाइट / डिम / डार्क)' : 'Pick your preferred mode: Light, Dim, or Dark'}
+                {translateTitle('Pick your preferred mode: Light, Dim or Dark', lang)}
               </Text>
             </View>
           </View>
           <View style={styles.themeRow}>
             {([
-              { key: 'light' as const, icon: 'sunny-outline' as const, labelEn: 'Light', labelHi: 'लाइट' },
-              { key: 'dark' as const, icon: 'moon' as const, labelEn: 'Dark', labelHi: 'डार्क' },
+              { key: 'light' as const, icon: 'sunny-outline' as const, labelEn: 'Light' },
+              { key: 'dark' as const, icon: 'moon' as const, labelEn: 'Dark' },
             ]).map((t) => {
               const selected = themeMode === t.key;
               return (
@@ -377,7 +411,7 @@ export default function SettingsScreen({
                     selected && styles.themeOptionTextActive,
                     isDark && { color: selected ? '#93C5FD' : '#94A3B8' },
                   ]}>
-                    {isHi ? t.labelHi : t.labelEn}
+                    {translateTitle(t.labelEn, lang)}
                   </Text>
                   {selected ? (
                     <Ionicons name="checkmark-circle" size={16} color={colors.primary} style={styles.themeCheck} />
@@ -389,15 +423,15 @@ export default function SettingsScreen({
         </View>
       </Card>
 
-      <SectionTitle title={isHi ? 'सुरक्षा और गोपनीयता' : 'Security & Privacy'} />
+      <SectionTitle title={translateTitle('Security & Privacy', lang)} />
       <Card style={styles.card}>
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
             <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
-              {isHi ? 'टू-फैक्टर ऑथेंटिकेशन (2FA)' : 'Two-Factor Authentication (2FA)'}
+              {translateTitle('Two-Factor Authentication (2FA)', lang)}
             </Text>
             <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
-              {isHi ? 'कर्मचारी लॉगिन के लिए अतिरिक्त सुरक्षा' : 'Extra security for employee login'}
+              {translateTitle('Extra security for employee login', lang)}
             </Text>
           </View>
           <Switch value={twoFa} onValueChange={handleTwoFaToggle} color={isDark ? '#93C5FD' : colors.primary} />
@@ -570,10 +604,10 @@ export default function SettingsScreen({
         >
           <View style={{ flex: 1 }}>
             <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
-              {isHi ? 'भाषा (Language)' : 'Language'}
+              {translateTitle('Language', lang)}
             </Text>
             <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
-              {isHi ? 'ऐप की भाषा चुनें' : 'App display language'}
+              {translateTitle('App display language', lang)}
             </Text>
           </View>
           <View
@@ -599,10 +633,10 @@ export default function SettingsScreen({
         <View style={styles.switchRow}>
           <View style={{ flex: 1 }}>
             <Text variant="titleSmall" style={[styles.title, isDark && { color: '#F8FAFC' }]}>
-              {isHi ? 'फ़ॉन्ट आकार (Font Size)' : 'Font Size (Accessibility)'}
+              {translateTitle('Font Size (Accessibility)', lang)}
             </Text>
             <Text variant="bodySmall" style={[styles.meta, isDark && { color: '#94A3B8' }]}>
-              {isHi ? 'टेक्स्ट का आकार चुनें' : 'Adjust app text readability'}
+              {translateTitle('Adjust app text readability', lang)}
             </Text>
           </View>
           <View
@@ -751,8 +785,8 @@ export default function SettingsScreen({
                         ? '#1E3A8A'
                         : '#EFF6FF'
                       : isDark
-                      ? '#1E293B'
-                      : '#F8FAFC',
+                        ? '#1E293B'
+                        : '#F8FAFC',
                     borderWidth: 1,
                     borderColor: selected ? colors.primary : isDark ? '#334155' : '#E2E8F0',
                   }}
@@ -783,17 +817,54 @@ export default function SettingsScreen({
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 4, paddingVertical: 8 },
+  heroCard: {
+    padding: 18,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    gap: 14,
+    marginBottom: 14,
+  },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 },
+  heroEyebrow: { color: colors.primary, fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
+  heroTitle: { color: colors.navy, fontSize: 22, fontWeight: '900', marginTop: 6, letterSpacing: -0.4 },
+  heroSub: { color: colors.textSecondary, fontSize: 12, marginTop: 6, lineHeight: 18, fontWeight: '500' },
+  heroIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: '#EFF6FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroBadgeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  heroBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    paddingHorizontal: 11,
+    paddingVertical: 7,
+    borderRadius: 999,
+    maxWidth: '60%',
+  },
+  heroBadgeText: { color: colors.primary, fontSize: 11, fontWeight: '800' },
+
+  card: { gap: 4, paddingVertical: 8, borderRadius: 20, marginBottom: 14 },
   navRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
     paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: 12,
   },
   iconBox: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 12,
     backgroundColor: colors.primaryLight,
     alignItems: 'center',
     justifyContent: 'center',
@@ -803,16 +874,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 8,
+    paddingHorizontal: 6,
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
+    paddingHorizontal: 6,
+    borderRadius: 12,
   },
   title: { fontWeight: '800', color: colors.navy },
   meta: { color: colors.textSecondary },
-  chip: { backgroundColor: colors.primaryLight },
+  chip: { backgroundColor: colors.primaryLight, borderRadius: 999 },
   chipText: { fontSize: 11, fontWeight: '700', color: colors.primary },
   appearanceBlock: { padding: 14, gap: 14 },
   appearanceHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
@@ -832,9 +906,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    paddingVertical: 12,
+    paddingVertical: 14,
     paddingHorizontal: 10,
-    borderRadius: 14,
+    borderRadius: 16,
     borderWidth: 1.5,
     borderColor: '#E2E8F0',
     backgroundColor: '#F8FAFC',
@@ -846,6 +920,6 @@ const styles = StyleSheet.create({
   themeOptionText: { fontSize: 13, fontWeight: '700', color: '#475569' },
   themeOptionTextActive: { color: colors.primary },
   themeCheck: { marginLeft: 2 },
-  logoutBtn: { borderRadius: radius.md, marginTop: 6 },
-  logoutContent: { height: 48 },
+  logoutBtn: { borderRadius: 16, marginTop: 10, overflow: 'hidden' },
+  logoutContent: { height: 50 },
 });

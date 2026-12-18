@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Clock, Plus, X, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface TimesheetRow {
   id: string;
@@ -15,9 +16,7 @@ interface TimesheetRow {
 }
 
 export default function MyTimesheet() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {
@@ -181,13 +180,12 @@ export default function MyTimesheet() {
                     <td className="py-3 px-4 text-slate-500 max-w-xs truncate">{r.workSummary || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          r.status === 'Approved'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'Rejected'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.status === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : r.status === 'Rejected'
                             ? 'bg-rose-50 text-rose-700'
                             : 'bg-blue-50 text-blue-700'
-                        }`}
+                          }`}
                       >
                         {r.status}
                       </span>

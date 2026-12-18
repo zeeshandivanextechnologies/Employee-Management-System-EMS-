@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Lock, Mail, ArrowRight, Eye, EyeOff, FolderKanban, Users, Timer } from 'lucide-react';
+import { API_BASE } from "../services/api"
+
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
   const [email, setEmail] = useState('manager@company.com');
   const [password, setPassword] = useState('password123');
   const [showPassword, setShowPassword] = useState(false);

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Users, Pencil, Power, Trash2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface JobRow {
   jobId: string;
@@ -17,9 +18,7 @@ export default function Recruitment() {
   const [rows, setRows] = useState<JobRow[]>([]);
   const [query, setQuery] = useState('');
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   useEffect(() => {
     fetch(`${baseUrl}/recruitment/jobs`)
@@ -147,11 +146,10 @@ export default function Recruitment() {
                     <td className="py-3 px-4 text-slate-600">{row.type}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          row.status === 'Open'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-slate-100 text-slate-600'
-                        }`}
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.status === 'Open'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-slate-100 text-slate-600'
+                          }`}
                       >
                         {row.status}
                       </span>
@@ -175,11 +173,10 @@ export default function Recruitment() {
                         <button
                           onClick={() => handleToggleStatus(row)}
                           title={row.status === 'Open' ? 'Close Job' : 'Reopen Job'}
-                          className={`p-1.5 rounded-lg cursor-pointer ${
-                            row.status === 'Open'
-                              ? 'text-emerald-600 hover:bg-emerald-50'
-                              : 'text-amber-600 hover:bg-amber-50'
-                          }`}
+                          className={`p-1.5 rounded-lg cursor-pointer ${row.status === 'Open'
+                            ? 'text-emerald-600 hover:bg-emerald-50'
+                            : 'text-amber-600 hover:bg-amber-50'
+                            }`}
                         >
                           <Power size={15} />
                         </button>

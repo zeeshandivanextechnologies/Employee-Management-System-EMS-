@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -15,9 +16,7 @@ export default function AssignTaskPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [employees, setEmployees] = useState<any[]>([]);
   const [loading, setLoading] = useState(Boolean(editId));
@@ -228,16 +227,16 @@ export default function AssignTaskPage() {
                 {employees.map((e) => {
                   const idVal = e.id || e.employee_id;
                   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <div className="inline-flex items-center gap-2 text-sm font-medium text-slate-500">
-          <Loader2 size={18} className="animate-spin text-rose-600" /> Loading task details...
-        </div>
-      </div>
-    );
-  }
+                    return (
+                      <div className="flex items-center justify-center py-16">
+                        <div className="inline-flex items-center gap-2 text-sm font-medium text-slate-500">
+                          <Loader2 size={18} className="animate-spin text-rose-600" /> Loading task details...
+                        </div>
+                      </div>
+                    );
+                  }
 
-  return (
+                  return (
                     <option key={idVal} value={idVal}>
                       {e.name} ({idVal})
                     </option>

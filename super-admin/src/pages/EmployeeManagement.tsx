@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Users, UserCheck, UserX, Search, Eye, Download, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface EmployeeItem {
   id: string;
@@ -14,7 +15,7 @@ interface EmployeeItem {
 }
 
 export default function EmployeeManagement() {
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -169,9 +170,8 @@ export default function EmployeeManagement() {
                       <td className="px-4 py-3 text-slate-600">{emp.department}</td>
                       <td className="px-4 py-3 text-slate-600">{emp.designation || '—'}</td>
                       <td className="px-4 py-3">
-                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                          emp.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                        }`}>
+                        <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${emp.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                          }`}>
                           {emp.status}
                         </span>
                       </td>

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface NotifItem {
   id: string;
@@ -13,9 +14,7 @@ interface NotifItem {
 
 export default function Notifications() {
   const navigate = useNavigate();
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {
@@ -117,9 +116,8 @@ export default function Notifications() {
                       <td className="py-3 px-4 text-slate-500">{r.date}</td>
                       <td className="py-3 px-4">
                         <span
-                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                            isRead ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700'
-                          }`}
+                          className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${isRead ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700'
+                            }`}
                         >
                           {isRead ? 'Read' : 'Unread'}
                         </span>

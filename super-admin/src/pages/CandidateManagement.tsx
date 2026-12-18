@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface CandidateItem {
   id: string;
@@ -64,7 +65,7 @@ function avatarFallback(name: string) {
 }
 
 export default function CandidateManagement() {
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [candidates, setCandidates] = useState<CandidateItem[]>([]);
   const [jobs, setJobs] = useState<JobItem[]>([]);
@@ -196,9 +197,8 @@ export default function CandidateManagement() {
             key={t.id}
             type="button"
             onClick={() => setTab(t.id as TabKey)}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${
-              tab === t.id ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
-            }`}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer ${tab === t.id ? 'bg-violet-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+              }`}
           >
             {t.icon} {t.label}
           </button>

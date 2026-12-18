@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Briefcase, ArrowLeft } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -23,9 +24,7 @@ export default function CreateJobOpeningPage() {
 
   useEffect(() => {
     if (!editId) return;
-    const api =
-      (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-      'http://localhost:5000/api/v1';
+    const api = API_BASE;
     fetch(`${api}/recruitment/jobs/${editId}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {

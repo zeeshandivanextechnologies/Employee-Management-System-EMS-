@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Award, CheckCircle2, XCircle, Plus, Search, Eye, Pencil, Power, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
 interface DesignationItem {
   id: string;
@@ -31,7 +32,7 @@ const emptyForm: Omit<DesignationItem, 'id' | 'createdAt'> = {
 };
 
 export default function DesignationManagement() {
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [designations, setDesignations] = useState<DesignationItem[]>([]);
   const [departments, setDepartments] = useState<string[]>([]);
@@ -219,9 +220,8 @@ export default function DesignationManagement() {
                     <td className="px-4 py-3 text-slate-600">{d.level}</td>
                     <td className="px-4 py-3 text-slate-600">{d.reportingTo || '—'}</td>
                     <td className="px-4 py-3">
-                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
-                        d.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
-                      }`}>
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-semibold ${d.status === 'Active' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'
+                        }`}>
                         {d.status}
                       </span>
                     </td>

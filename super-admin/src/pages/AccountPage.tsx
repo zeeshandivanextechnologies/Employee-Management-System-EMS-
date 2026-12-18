@@ -17,14 +17,13 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
+import { API_BASE } from '../services/api';
 
 type TabKey = 'profile' | 'system' | 'company' | 'backup';
 
 export default function AccountPage() {
   const navigate = useNavigate();
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const [tab, setTab] = useState<TabKey>('profile');
 

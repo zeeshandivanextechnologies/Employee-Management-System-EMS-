@@ -14,12 +14,13 @@ import {
   Loader2,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from '../services/api';
 
-const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000/api/v1';
+const baseUrl = API_BASE;
 
 async function apiFetch(path: string, options: RequestInit = {}) {
   const token = localStorage.getItem('ems_token') || localStorage.getItem('token') || localStorage.getItem('superAdminToken') || '';
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',

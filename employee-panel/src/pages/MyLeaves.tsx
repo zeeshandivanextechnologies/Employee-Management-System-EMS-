@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Plus, X, CalendarDays, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface LeaveRow {
   id: string;
@@ -19,9 +20,7 @@ interface LeaveRow {
 const LEAVE_TYPES = ['Casual Leave', 'Sick Leave', 'Earned Leave', 'Work From Home', 'Compensatory Off'];
 
 export default function MyLeaves() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {
@@ -192,13 +191,12 @@ export default function MyLeaves() {
                     <td className="py-3 px-4 text-slate-500 max-w-xs truncate">{r.reason || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          r.status === 'Approved'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'Rejected'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.status === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : r.status === 'Rejected'
                             ? 'bg-rose-50 text-rose-700'
                             : 'bg-amber-50 text-amber-700'
-                        }`}
+                          }`}
                       >
                         {r.status}
                       </span>

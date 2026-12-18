@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import * as LocalAuthentication from 'expo-local-authentication';
-import { Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { PaperProvider } from 'react-native-paper';
 import { colors, fonts, radius } from './src/theme/tokens';
@@ -77,6 +77,76 @@ const tabs = [
   { label: 'Tasks', target: 'My Tasks', icon: 'checkbox-outline' as const, activeIcon: 'checkbox' as const },
   { label: 'Profile', target: 'My Profile', icon: 'person-outline' as const, activeIcon: 'person' as const },
 ];
+
+type TabItem = (typeof tabs)[number];
+
+function BottomNavTab({
+  item,
+  active,
+  isDark,
+  lang,
+  onPress,
+}: {
+  item: TabItem;
+  active: boolean;
+  isDark: boolean;
+  lang: ReturnType<typeof useAppLang>;
+  onPress: () => void;
+}) {
+  const progress = useRef(new Animated.Value(active ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(progress, {
+      toValue: active ? 1 : 0,
+      duration: 240,
+      useNativeDriver: false,
+    }).start();
+  }, [active, progress]);
+
+  const pillOpacity = progress;
+  const pillScale = progress.interpolate({ inputRange: [0, 1], outputRange: [0.82, 1] });
+  const barOpacity = progress;
+  const labelColor = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [
+      'rgba(148,163,184,1)',
+      isDark ? 'rgba(147,197,253,1)' : 'rgba(79,70,229,1)',
+    ],
+  });
+
+  return (
+    <TouchableOpacity style={styles.tabItem} onPress={onPress} activeOpacity={0.85}>
+      <Animated.View
+        style={[styles.activeBar, isDark && { backgroundColor: '#60A5FA' }, { opacity: barOpacity }]}
+        pointerEvents="none"
+      />
+      <View style={styles.tabIconWrap}>
+        <Animated.View
+          style={[
+            styles.tabIconPill,
+            {
+              backgroundColor: isDark ? '#1D4ED8' : colors.primary,
+              opacity: pillOpacity,
+              transform: [{ scale: pillScale }],
+            },
+          ]}
+          pointerEvents="none"
+        />
+        <Ionicons
+          name={active ? item.activeIcon : item.icon}
+          size={19}
+          color={active ? '#FFFFFF' : isDark ? '#94A3B8' : colors.textMuted}
+        />
+      </View>
+      <Animated.Text
+        style={[styles.tabText, active && styles.tabTextActive, { color: labelColor }]}
+        numberOfLines={1}
+      >
+        {t(item.label.toLowerCase(), lang)}
+      </Animated.Text>
+    </TouchableOpacity>
+  );
+}
 
 function AppContent() {
   const lang = useAppLang();
@@ -223,7 +293,7 @@ function AppContent() {
       case 'HR Requests':
         return <HRRequestsScreen onBack={goBack} />;
       case 'My Career':
-        return <MyCareerScreen onBack={goBack} />;
+        return <MyCareerScreen onBack={goBack} onNavigate={navigate} />;
       case 'Exit & Resignation':
         return <ExitResignationScreen onBack={goBack} />;
       default:
@@ -324,78 +394,28 @@ function AppContent() {
               styles.tabFloat,
               isDark
                 ? {
-                    backgroundColor: '#020617',
-                    borderColor: 'rgba(148,163,184,0.25)',
+                    backgroundColor: '#0F172A',
+                    borderColor: '#1E293B',
                     shadowColor: '#000000',
                   }
                 : {
-                    backgroundColor: '#2563EB',
-                    borderColor: 'rgba(255,255,255,0.18)',
-                    shadowColor: '#2563EB',
+                    backgroundColor: '#FFFFFF',
+                    borderColor: '#E2E8F0',
+                    shadowColor: '#0F172A',
                   },
             ]}
           >
-            <View
-              style={[
-                styles.tabGlow,
-                isDark
-                  ? { backgroundColor: 'rgba(15,23,42,0.8)' }
-                  : { backgroundColor: 'rgba(255,255,255,0.14)' },
-              ]}
-              pointerEvents="none"
-            />
             <View style={styles.tabBar}>
-              {tabs.map((tabItem) => {
-                const active = current === tabItem.target;
-                return (
-                  <TouchableOpacity
-                    key={tabItem.target}
-                    style={[styles.tabItem, active && styles.tabItemActive]}
-                    onPress={() => navigate(tabItem.target)}
-                    activeOpacity={0.8}
-                  >
-                    <View
-                      style={[
-                        styles.tabIconWrap,
-                        active && styles.tabIconWrapActive,
-                        isDark && active ? { backgroundColor: '#1D4ED8' } : null,
-                      ]}
-                    >
-                      {active ? (
-                        <View
-                          style={[
-                            styles.activeHalo,
-                            isDark ? { backgroundColor: 'rgba(59,130,246,0.45)' } : null,
-                          ]}
-                          pointerEvents="none"
-                        />
-                      ) : null}
-                      <Ionicons
-                        name={active ? tabItem.activeIcon : tabItem.icon}
-                        size={18}
-                        color={
-                          active
-                            ? '#FFFFFF'
-                            : isDark
-                              ? '#9CA3AF'
-                              : 'rgba(255,255,255,0.78)'
-                        }
-                      />
-                      {active ? <View style={styles.activeDot} /> : null}
-                    </View>
-                    <Text
-                      style={[
-                        styles.tabText,
-                        isDark && !active && styles.tabTextDarkInactive,
-                        active && styles.tabTextActive,
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {t(tabItem.label.toLowerCase(), lang)}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
+              {tabs.map((tabItem) => (
+                <BottomNavTab
+                  key={tabItem.target}
+                  item={tabItem}
+                  active={current === tabItem.target}
+                  isDark={isDark}
+                  lang={lang}
+                  onPress={() => navigate(tabItem.target)}
+                />
+              ))}
             </View>
           </View>
         </SafeAreaView>
@@ -422,85 +442,72 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   tabSafe: {
     backgroundColor: 'transparent',
-    paddingBottom: Platform.OS === 'android' ? 12 : 2,
+    paddingBottom: Platform.OS === 'android' ? 10 : 2,
     paddingTop: 0,
   },
   tabFloat: {
-    borderRadius: 20,
-    marginHorizontal: 16,
-    marginBottom: 2,
-    paddingVertical: 6,
-    paddingHorizontal: 6,
+    borderRadius: 22,
+    marginHorizontal: 14,
+    marginBottom: 4,
+    paddingVertical: 8,
+    paddingHorizontal: 8,
     borderWidth: 1,
     overflow: 'hidden',
-    shadowOpacity: 0.32,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 7 },
-    elevation: 14,
-  },
-  tabGlow: {
-    position: 'absolute',
-    top: -16,
-    left: 0,
-    right: 0,
-    height: 42,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderBottomLeftRadius: 40,
-    borderBottomRightRadius: 40,
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 12,
   },
   tabBar: {
     flexDirection: 'row',
     backgroundColor: 'transparent',
     alignItems: 'center',
-    gap: 2,
+    gap: 4,
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 2,
-    paddingHorizontal: 2,
-    gap: 3,
+    paddingVertical: 5,
+    gap: 5,
+    position: 'relative',
   },
-  tabItemActive: {},
+  activeBar: {
+    position: 'absolute',
+    top: -4,
+    width: 22,
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: colors.primary,
+  },
   tabIconWrap: {
-    width: 36,
-    height: 30,
-    borderRadius: 10,
+    width: 48,
+    height: 34,
+    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
   },
-  tabIconWrapActive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 4,
-  },
-  activeHalo: {
+  tabIconPill: {
     position: 'absolute',
-    width: 46,
-    height: 40,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-  },
-  activeDot: {
-    position: 'absolute',
-    bottom: -2,
-    width: 3,
-    height: 3,
-    borderRadius: 1.5,
-    backgroundColor: '#FFFFFF',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 14,
+    shadowColor: colors.primary,
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
   },
   tabText: {
     fontFamily: fonts.sans,
-    color: 'rgba(255,255,255,0.75)',
-    fontSize: 9,
+    color: colors.textMuted,
+    fontSize: 10,
     fontWeight: '700',
-    letterSpacing: 0.6,
+    letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
-  tabTextDarkInactive: { color: '#9CA3AF' },
-  tabTextActive: { fontFamily: fonts.sans, color: '#FFFFFF', fontWeight: '800' },
+  tabTextActive: { fontFamily: fonts.sans, color: colors.primary, fontWeight: '900' },
 });

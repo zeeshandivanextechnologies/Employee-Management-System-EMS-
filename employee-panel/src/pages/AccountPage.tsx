@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { User, Camera, Trash2, Save, Lock, Bell, Eye, EyeOff } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 bg-white';
 const labelCls = 'block text-xs font-semibold text-slate-600 mb-1.5';
 
 export default function AccountPage() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {

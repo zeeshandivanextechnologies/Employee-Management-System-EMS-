@@ -17,8 +17,9 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { API_BASE } from '../services/api';
 
-const API_BASE = (import.meta as any).env?.VITE_API_URL || 'http://localhost:5000/api/v1';
+const baseUrl = API_BASE;
 const ROOT = '/super-admin/projects';
 
 async function apiFetch(path: string, options: RequestInit = {}) {
@@ -27,7 +28,7 @@ async function apiFetch(path: string, options: RequestInit = {}) {
     localStorage.getItem('token') ||
     localStorage.getItem('superAdminToken') ||
     '';
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${baseUrl}${path}`, {
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -616,9 +617,8 @@ export default function ProjectManagement() {
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
-            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition cursor-pointer ${
-              tab === t.key ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
-            }`}
+            className={`rounded-xl px-3.5 py-2 text-sm font-semibold transition cursor-pointer ${tab === t.key ? 'bg-violet-600 text-white' : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+              }`}
           >
             {t.label}
           </button>

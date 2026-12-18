@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FolderOpen, Plus, X, Loader2 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 const DOC_TYPES = [
   'Aadhaar Card',
@@ -13,9 +14,7 @@ const DOC_TYPES = [
 ];
 
 export default function MyDocuments() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {
@@ -169,13 +168,12 @@ export default function MyDocuments() {
                     <td className="py-3 px-4 text-slate-600">{String(r.created_at || '').slice(0, 10) || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          r.status === 'Verified'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : r.status === 'Rejected'
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${r.status === 'Verified'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : r.status === 'Rejected'
                             ? 'bg-rose-50 text-rose-700'
                             : 'bg-amber-50 text-amber-700'
-                        }`}
+                          }`}
                       >
                         {r.status || 'Pending'}
                       </span>

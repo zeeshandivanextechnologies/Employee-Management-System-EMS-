@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from "../services/api"
 
-const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+const baseUrl = API_BASE;
 
 type TabId = 'assigned' | 'team' | 'progress' | 'review' | 'feedback' | 'reassign' | 'reports';
 
@@ -130,11 +131,10 @@ export default function AssignTasks() {
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition ${
-              tab === t.id
-                ? 'bg-indigo-600 text-white'
-                : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
-            }`}
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer transition ${tab === t.id
+              ? 'bg-indigo-600 text-white'
+              : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+              }`}
           >
             {t.label}
           </button>

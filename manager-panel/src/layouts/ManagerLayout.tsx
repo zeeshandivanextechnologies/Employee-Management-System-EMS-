@@ -25,6 +25,7 @@ import {
   LogOut,
   UserCog,
 } from 'lucide-react';
+import { API_BASE } from '../services/api';
 
 const navItems = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -64,7 +65,7 @@ export default function ManagerLayout() {
   });
 
   useEffect(() => {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api/v1';
+    const baseUrl = API_BASE;
     const loadFromStorage = () => {
       try {
         const u = JSON.parse(localStorage.getItem('ems_user') || '{}');
@@ -73,7 +74,7 @@ export default function ManagerLayout() {
           email: u.email || 'manager@company.com',
           avatarUrl: u.avatarUrl || '',
         });
-      } catch {}
+      } catch { }
     };
     const token = localStorage.getItem('ems_token');
     if (token) {
@@ -88,7 +89,7 @@ export default function ManagerLayout() {
             });
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     }
     window.addEventListener('manager-profile-updated', loadFromStorage);
     return () => window.removeEventListener('manager-profile-updated', loadFromStorage);
@@ -122,14 +123,12 @@ export default function ManagerLayout() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 w-72 bg-slate-950 text-slate-300 flex flex-col transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        } ${desktopSidebarOpen ? 'lg:w-72' : 'lg:w-20'}`}
+        className={`fixed inset-y-0 left-0 z-40 w-72 bg-slate-950 text-slate-300 flex flex-col transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+          } ${desktopSidebarOpen ? 'lg:w-72' : 'lg:w-20'}`}
       >
         <div
-          className={`h-16 px-5 flex items-center border-b border-slate-800/80 ${
-            desktopSidebarOpen ? 'justify-between' : 'lg:justify-center lg:px-0 justify-between'
-          }`}
+          className={`h-16 px-5 flex items-center border-b border-slate-800/80 ${desktopSidebarOpen ? 'justify-between' : 'lg:justify-center lg:px-0 justify-between'
+            }`}
         >
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-indigo-500 text-white font-extrabold flex items-center justify-center text-sm shrink-0">
@@ -159,12 +158,10 @@ export default function ManagerLayout() {
                 title={item.label}
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
-                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors ${
-                    !desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
-                  } ${
-                    isActive
-                      ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/20'
-                      : 'text-slate-400 border-transparent hover:text-white hover:bg-slate-900'
+                  `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium border transition-colors ${!desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
+                  } ${isActive
+                    ? 'bg-indigo-500/15 text-indigo-400 border-indigo-500/20'
+                    : 'text-slate-400 border-transparent hover:text-white hover:bg-slate-900'
                   }`
                 }
               >
@@ -181,9 +178,8 @@ export default function ManagerLayout() {
           <button
             onClick={() => setLogoutModalOpen(true)}
             title="Logout"
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer ${
-              !desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
-            }`}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer ${!desktopSidebarOpen ? 'lg:justify-center lg:px-0' : ''
+              }`}
           >
             <LogOut size={18} className="shrink-0" />
             <span className={desktopSidebarOpen ? 'block' : 'lg:hidden'}>Logout</span>
@@ -343,7 +339,7 @@ export default function ManagerLayout() {
                     await fetch(`${baseUrl}/auth/logout`, {
                       method: 'POST',
                       headers: { Authorization: `Bearer ${token}` },
-                    }).catch(() => {});
+                    }).catch(() => { });
                   }
                   localStorage.removeItem('ems_token');
                   localStorage.removeItem('ems_user');

@@ -13,6 +13,7 @@ import {
   Megaphone,
   ArrowRight,
 } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 interface DashboardData {
   kpis: {
@@ -72,9 +73,7 @@ export default function Dashboard() {
   const [data, setData] = useState<DashboardData>(emptyData);
   const [loading, setLoading] = useState(true);
 
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   useEffect(() => {
     fetch(`${baseUrl}/dashboard/hr-summary`)
@@ -84,7 +83,7 @@ export default function Dashboard() {
           setData(res.data);
         }
       })
-      .catch(() => {})
+      .catch(() => { })
       .finally(() => setLoading(false));
   }, [baseUrl]);
 

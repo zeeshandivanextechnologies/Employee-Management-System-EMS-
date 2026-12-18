@@ -44,6 +44,7 @@ import {
   UserCog,
   User,
 } from 'lucide-react';
+import { API_BASE } from '../services/api';
 
 const navItems = [
   { label: 'Dashboard', path: '/', icon: LayoutDashboard },
@@ -108,9 +109,7 @@ export default function SuperAdminLayout() {
     window.addEventListener('superadmin-updated', syncLocal);
     const token = localStorage.getItem('ems_token');
     if (token) {
-      const baseUrl =
-        (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-        'http://localhost:5000/api/v1';
+      const baseUrl = API_BASE;
       fetch(`${baseUrl}/auth/me`, { headers: { Authorization: `Bearer ${token}` } })
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {

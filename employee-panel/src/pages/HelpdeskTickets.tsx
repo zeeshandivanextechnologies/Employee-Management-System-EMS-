@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Eye, MessageSquare, Plus, Search, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { API_BASE } from "../services/api"
 
 const CATEGORIES = [
   'IT Support',
@@ -17,9 +18,7 @@ const PRIORITIES = ['Low', 'Medium', 'High', 'Urgent'];
 const STATUSES = ['All', 'Open', 'In Progress', 'On Hold', 'Resolved', 'Closed'];
 
 export default function HelpdeskTickets() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { GraduationCap, Plus, X, Loader2, Eye, ExternalLink } from 'lucide-react';
+import { API_BASE } from "../services/api"
 
 export default function MyTraining() {
-  const baseUrl =
-    (import.meta as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    'http://localhost:5000/api/v1';
+  const baseUrl = API_BASE;
 
   const stored = (() => {
     try {
@@ -161,11 +160,10 @@ export default function MyTraining() {
                     <td className="py-3 px-4 text-slate-600">{e.startDate || '—'}</td>
                     <td className="py-3 px-4">
                       <span
-                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          e.status === 'Completed'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-blue-50 text-blue-700'
-                        }`}
+                        className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold ${e.status === 'Completed'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-blue-50 text-blue-700'
+                          }`}
                       >
                         {e.status}
                       </span>
