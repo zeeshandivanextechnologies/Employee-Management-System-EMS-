@@ -373,7 +373,7 @@ const styles = StyleSheet.create({
   fixedTopBar: {
     backgroundColor: '#1D4ED8',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 0) + 8 : 12,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) + 12 : 12,
     paddingBottom: 14,
   },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

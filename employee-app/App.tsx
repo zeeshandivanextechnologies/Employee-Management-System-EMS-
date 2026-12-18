@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   tabSafe: {
     backgroundColor: 'transparent',
-    paddingBottom: Platform.OS === 'android' ? 10 : 2,
+    paddingBottom: Platform.OS === 'android' ? 38 : 4,
     paddingTop: 0,
   },
   tabFloat: {

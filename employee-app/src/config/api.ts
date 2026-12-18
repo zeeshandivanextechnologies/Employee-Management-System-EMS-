@@ -8,7 +8,7 @@ export const API_BASE =
   Platform.OS === 'web'
     ? envUrl || 'http://localhost:5000/api/v1'
     : !envUrl || isLocalhost
-    ? 'http://192.168.1.2:5000/api/v1'
+    ? 'https://ems-backend-055f.onrender.com/api/v1'
     : envUrl;
 
 export const apiClient = axios.create({
