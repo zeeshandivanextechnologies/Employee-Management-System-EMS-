@@ -324,7 +324,7 @@ function AppContent() {
             setIsAppLocked(true);
           }
         })
-        .catch(() => {});
+        .catch(() => { });
     });
   }, []);
 
@@ -342,7 +342,7 @@ function AppContent() {
       if (res.success) {
         setIsAppLocked(false);
       }
-    } catch {}
+    } catch { }
   }, []);
 
   React.useEffect(() => {
@@ -363,65 +363,65 @@ function AppContent() {
   return (
     <PaperProvider theme={scaledTheme}>
       <View style={[styles.root, isDark && { backgroundColor: '#0B1120' }]}>
-      {isAppLocked && !authScreens.has(current) ? (
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
-          <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name="finger-print" size={40} color={colors.primary} />
-          </View>
-          <Text style={{ fontSize: 20, fontWeight: '800', color: isDark ? '#F8FAFC' : colors.navy }}>
-            App Locked
-          </Text>
-          <Text style={{ fontSize: 13, color: isDark ? '#94A3B8' : colors.textSecondary, textAlign: 'center' }}>
-            Verify your Fingerprint to continue
-          </Text>
-          <TouchableOpacity
-            onPress={handleBiometricUnlock}
-            style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, marginTop: 8 }}
-            activeOpacity={0.85}
-          >
-            <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
-              Unlock with Biometrics
-            </Text>
-          </TouchableOpacity>
-        </View>
-      ) : (
-        <>
-          <View style={styles.screen}>{renderScreen()}</View>
-          {!authScreens.has(current) && (
-        <SafeAreaView style={styles.tabSafe}>
-          <View
-            style={[
-              styles.tabFloat,
-              isDark
-                ? {
-                    backgroundColor: '#0F172A',
-                    borderColor: '#1E293B',
-                    shadowColor: '#000000',
-                  }
-                : {
-                    backgroundColor: '#FFFFFF',
-                    borderColor: '#E2E8F0',
-                    shadowColor: '#0F172A',
-                  },
-            ]}
-          >
-            <View style={styles.tabBar}>
-              {tabs.map((tabItem) => (
-                <BottomNavTab
-                  key={tabItem.target}
-                  item={tabItem}
-                  active={current === tabItem.target}
-                  isDark={isDark}
-                  lang={lang}
-                  onPress={() => navigate(tabItem.target)}
-                />
-              ))}
+        {isAppLocked && !authScreens.has(current) ? (
+          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16 }}>
+            <View style={{ width: 76, height: 76, borderRadius: 38, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="finger-print" size={40} color={colors.primary} />
             </View>
+            <Text style={{ fontSize: 20, fontWeight: '800', color: isDark ? '#F8FAFC' : colors.navy }}>
+              App Locked
+            </Text>
+            <Text style={{ fontSize: 13, color: isDark ? '#94A3B8' : colors.textSecondary, textAlign: 'center' }}>
+              Verify your Fingerprint to continue
+            </Text>
+            <TouchableOpacity
+              onPress={handleBiometricUnlock}
+              style={{ backgroundColor: colors.primary, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, marginTop: 8 }}
+              activeOpacity={0.85}
+            >
+              <Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 14 }}>
+                Unlock with Biometrics
+              </Text>
+            </TouchableOpacity>
           </View>
-        </SafeAreaView>
-      )}
-        </>
-      )}
+        ) : (
+          <>
+            <View style={styles.screen}>{renderScreen()}</View>
+            {!authScreens.has(current) && (
+              <SafeAreaView style={styles.tabSafe}>
+                <View
+                  style={[
+                    styles.tabFloat,
+                    isDark
+                      ? {
+                        backgroundColor: '#0F172A',
+                        borderColor: '#1E293B',
+                        shadowColor: '#000000',
+                      }
+                      : {
+                        backgroundColor: '#FFFFFF',
+                        borderColor: '#E2E8F0',
+                        shadowColor: '#0F172A',
+                      },
+                  ]}
+                >
+                  <View style={styles.tabBar}>
+                    {tabs.map((tabItem) => (
+                      <BottomNavTab
+                        key={tabItem.target}
+                        item={tabItem}
+                        active={current === tabItem.target}
+                        isDark={isDark}
+                        lang={lang}
+                        onPress={() => navigate(tabItem.target)}
+                      />
+                    ))}
+                  </View>
+                </View>
+              </SafeAreaView>
+            )}
+          </>
+        )}
       </View>
     </PaperProvider>
   );
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   tabSafe: {
     backgroundColor: 'transparent',
-    paddingBottom: Platform.OS === 'android' ? 38 : 4,
+    paddingBottom: Platform.OS === 'android' ? 38 : 10,
     paddingTop: 0,
   },
   tabFloat: {
