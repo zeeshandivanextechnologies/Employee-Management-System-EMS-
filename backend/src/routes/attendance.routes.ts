@@ -557,8 +557,14 @@ router.post('/my-check-in', async (req, res) => {
         }
       }
     }
-    const today = new Date().toISOString().slice(0, 10);
-    const nowTime = new Date().toTimeString().slice(0, 5);
+    const now = new Date();
+    const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const nowTime = now.toLocaleTimeString('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
     const code = `ATT-${Date.now().toString().slice(-6)}`;
 
     const existing = await pool.query(
@@ -593,8 +599,14 @@ router.post('/my-check-out', async (req, res) => {
     if (!employeeId) {
       return res.status(400).json({ success: false, message: 'Employee ID is required' });
     }
-    const today = new Date().toISOString().slice(0, 10);
-    const nowTime = new Date().toTimeString().slice(0, 5);
+    const now = new Date();
+    const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+    const nowTime = now.toLocaleTimeString('en-GB', {
+      timeZone: 'Asia/Kolkata',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
     const existing = await pool.query(
       `SELECT attendance_code, check_in FROM manual_attendance WHERE employee_id = $1 AND attendance_date = $2 LIMIT 1`,
       [employeeId, today]

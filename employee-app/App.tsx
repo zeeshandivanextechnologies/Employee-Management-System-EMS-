@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Animated, Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -311,6 +312,20 @@ function AppContent() {
       return false;
     }
   });
+
+  React.useEffect(() => {
+    if (Platform.OS === 'web') return;
+    AsyncStorage.getItem('ems_employee_code')
+      .then((savedCode) => {
+        if (savedCode) {
+          (globalThis as any).__emsEmployeeCode = savedCode;
+          setCurrent((prev) =>
+            prev === 'Splash' || prev === 'Onboarding' || prev === 'Login' ? 'Home Dashboard' : prev
+          );
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   React.useEffect(() => {
     if (authScreens.has(current)) return;

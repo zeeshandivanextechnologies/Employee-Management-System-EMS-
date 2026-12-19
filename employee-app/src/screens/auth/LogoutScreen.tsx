@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform, SafeAreaView, StatusBar, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, Button, Text } from 'react-native-paper';
@@ -14,6 +15,8 @@ export default function LogoutScreen({ onNavigate }: { onBack?: () => void; onNa
     try {
       if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
         localStorage.removeItem('ems_employee_code');
+      } else {
+        AsyncStorage.removeItem('ems_employee_code').catch(() => {});
       }
     } catch {
       // ignore

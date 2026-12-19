@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -95,6 +96,8 @@ export default function LoginScreen({ onNavigate }: { onNavigate?: (s: string) =
       try {
         if (Platform.OS === 'web' && typeof localStorage !== 'undefined') {
           localStorage.setItem('ems_employee_code', code);
+        } else {
+          AsyncStorage.setItem('ems_employee_code', code).catch(() => {});
         }
       } catch {
         // ignore
