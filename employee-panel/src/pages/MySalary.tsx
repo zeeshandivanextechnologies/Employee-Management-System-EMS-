@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Wallet, Download, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 export default function MySalary() {
   const baseUrl = API_BASE;
@@ -15,7 +16,7 @@ export default function MySalary() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
+  const employeeId = stored.employeeCode || '';
   const employeeName = stored.fullName || '';
 
   const [salary, setSalary] = useState<any>(null);
@@ -72,6 +73,10 @@ export default function MySalary() {
     URL.revokeObjectURL(url);
     toast.success('Salary breakdown downloaded');
   };
+
+  if (loading) {
+    return <PageLoader text="Loading salary details..." />;
+  }
 
   return (
     <div className="space-y-6">

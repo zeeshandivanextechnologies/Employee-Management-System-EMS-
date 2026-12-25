@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface EmployeeData {
   id: string;
@@ -125,7 +126,7 @@ export default function EmployeeProfile() {
   };
 
   if (loading) {
-    return <div className="p-8 text-sm text-slate-500">Loading employee profile...</div>;
+    return <PageLoader text="Loading employee profile..." />;
   }
 
   if (!emp) {

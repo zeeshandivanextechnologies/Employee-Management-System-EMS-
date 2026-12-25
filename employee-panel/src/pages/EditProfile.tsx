@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Lock, Pencil, Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 type Perm = 'edit' | 'request' | 'none';
 
@@ -30,7 +31,7 @@ export default function EditProfile() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [fullName, setFullName] = useState(stored.fullName || 'Employee');
+  const [fullName, setFullName] = useState(stored.fullName || '');
   const [avatarUrl, setAvatarUrl] = useState('');
 
   const [form, setForm] = useState<Record<string, string>>({
@@ -52,7 +53,7 @@ export default function EditProfile() {
     branch: '',
     workShift: '',
     probationPeriod: '',
-    status: 'Active',
+    status: '',
     qualification: '',
     skills: '',
     previousCompany: '',
@@ -248,6 +249,10 @@ export default function EditProfile() {
     if (perm === 'request') return { text: 'HR Approval', cls: 'bg-amber-50 text-amber-700' };
     return { text: 'Restricted', cls: 'bg-slate-100 text-slate-500' };
   };
+
+  if (loading) {
+    return <PageLoader text="Loading profile..." />;
+  }
 
   return (
     <div className="space-y-6 w-full">

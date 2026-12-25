@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { GraduationCap, Plus, X, Loader2, Eye, ExternalLink } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 export default function MyTraining() {
   const baseUrl = API_BASE;
@@ -15,8 +16,8 @@ export default function MyTraining() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
-  const employeeName = stored.fullName || 'Employee';
+  const employeeId = stored.employeeCode || '';
+  const employeeName = stored.fullName || '';
 
   const [enrollments, setEnrollments] = useState<any[]>([]);
   const [availableTrainings, setAvailableTrainings] = useState<any[]>([]);
@@ -94,6 +95,10 @@ export default function MyTraining() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading trainings..." />;
+  }
 
   return (
     <div className="space-y-6">

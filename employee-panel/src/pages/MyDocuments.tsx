@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FolderOpen, Plus, X, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const DOC_TYPES = [
   'Aadhaar Card',
@@ -25,14 +26,14 @@ export default function MyDocuments() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
-  const employeeName = stored.fullName || 'Employee';
+  const employeeId = stored.employeeCode || '';
+  const employeeName = stored.fullName || '';
 
   const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [docType, setDocType] = useState('Aadhaar Card');
+  const [docType, setDocType] = useState('');
   const [docNumber, setDocNumber] = useState('');
   const [fileData, setFileData] = useState('');
   const [fileName, setFileName] = useState('');
@@ -109,6 +110,10 @@ export default function MyDocuments() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading documents..." />;
+  }
 
   return (
     <div className="space-y-6">

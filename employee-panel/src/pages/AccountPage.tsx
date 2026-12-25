@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { User, Camera, Trash2, Save, Lock, Bell, Eye, EyeOff } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 bg-white';
@@ -21,10 +22,11 @@ export default function AccountPage() {
 
   const employeeCode = stored.employeeCode || 'EMP001';
 
-  const [fullName, setFullName] = useState(stored.fullName || 'Employee');
-  const [email, setEmail] = useState(stored.email || 'employee@company.com');
+  const [fullName, setFullName] = useState(stored.fullName || '');
+  const [email, setEmail] = useState(stored.email || '');
   const [phone, setPhone] = useState(stored.phone || '');
   const [avatarUrl, setAvatarUrl] = useState(stored.avatarUrl || '');
+  const [loading, setLoading] = useState(true);
   const [savingProfile, setSavingProfile] = useState(false);
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -41,16 +43,20 @@ export default function AccountPage() {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
     fetch(`${baseUrl}/account/employee-profile?employeeCode=${encodeURIComponent(employeeCode)}`)
       .then((r) => r.json())
       .then((data) => {
         if (!active || !data?.success || !data.user) return;
-        setFullName(data.user.fullName || 'Employee');
+        setFullName(data.user.fullName || '');
         setEmail(data.user.email || '');
         setPhone(data.user.phone || data.user.profileData?.mobile || '');
         setAvatarUrl(data.user.avatarUrl || data.user.profileData?.avatarUrl || '');
       })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
     return () => {
       active = false;
     };
@@ -129,6 +135,10 @@ export default function AccountPage() {
       toast.error('Failed to save preference');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading account settings..." />;
+  }
 
   return (
     <div className="space-y-6">

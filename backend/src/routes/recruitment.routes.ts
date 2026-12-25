@@ -462,6 +462,21 @@ router.get('/onboarding', async (_req, res) => {
   }
 });
 
+router.get('/onboarding/config', (_req, res) => {
+  res.json({
+    documentFields: [
+      { key: 'offerLetterDoc', label: 'Offer Letter Upload' },
+      { key: 'appointmentLetterDoc', label: 'Appointment Letter Upload' },
+      { key: 'aadhaarDoc', label: 'Aadhaar Card Upload' },
+      { key: 'panDoc', label: 'PAN Card Upload' },
+      { key: 'photoDoc', label: 'Passport Size Photo' },
+      { key: 'educationDoc', label: 'Educational Certificates' },
+      { key: 'experienceDoc', label: 'Experience Letter' },
+      { key: 'relievingDoc', label: 'Relieving Letter' },
+    ],
+  });
+});
+
 router.get('/onboarding/:id', async (req, res) => {
   try {
     const result = await pool.query(

@@ -10,6 +10,7 @@ import {
   Video,
 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -110,6 +111,10 @@ export default function Dashboard() {
     taskStats.inProgress || 1,
     taskStats.completed || 1,
   ];
+
+  if (loading) {
+    return <PageLoader text="Loading dashboard..." />;
+  }
 
   return (
     <div className="space-y-6">

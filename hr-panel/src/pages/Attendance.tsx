@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Search, Plus, Download, Pencil, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
+import { Search, Plus, Download, Pencil, CheckCircle2, XCircle, Trash2, AlertTriangle, Clock4, UserX } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface AttendanceRow {
   id: string;
@@ -26,12 +27,14 @@ const statuses = ['All', 'Pending', 'Approved', 'Rejected'];
 export default function Attendance() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<AttendanceRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/attendance/records`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -39,7 +42,8 @@ export default function Attendance() {
       })
       .catch(() => {
         toast.error('Unable to load attendance records');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleStatus = async (row: AttendanceRow, nextStatus: string) => {
@@ -101,6 +105,50 @@ export default function Attendance() {
     toast.success('Attendance report exported');
   };
 
+  const alerts = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const todayRows = rows.filter((r) => String(r.attendance_date || '').slice(0, 10) === today);
+    const absentToday = todayRows.filter((r) =>
+      String(r.attendance_type || '').toLowerCase().includes('absent')
+    );
+    const lateToday = todayRows.filter((r) => {
+      const type = String(r.attendance_type || '').toLowerCase();
+      if (type.includes('late')) return true;
+      const cin = String(r.check_in || '').trim();
+      return /^\d{2}:\d{2}/.test(cin) && cin.slice(0, 5) > '09:30';
+    });
+
+    const byEmp: Record<string, AttendanceRow[]> = {};
+    rows.forEach((r) => {
+      const key = r.employee_id || r.employee_name;
+      if (!key) return;
+      if (!byEmp[key]) byEmp[key] = [];
+      byEmp[key].push(r);
+    });
+
+    const consecutiveAlerts: { employeeId: string; name: string; department: string; days: number }[] = [];
+    Object.entries(byEmp).forEach(([empId, empRows]) => {
+      const sorted = [...empRows].sort((a, b) =>
+        String(b.attendance_date || '').localeCompare(String(a.attendance_date || ''))
+      );
+      let streak = 0;
+      for (const r of sorted) {
+        if (String(r.attendance_type || '').toLowerCase().includes('absent')) streak++;
+        else break;
+      }
+      if (streak >= 3) {
+        consecutiveAlerts.push({
+          employeeId: empId,
+          name: sorted[0].employee_name || empId,
+          department: sorted[0].department || '—',
+          days: streak,
+        });
+      }
+    });
+
+    return { absentToday, lateToday, consecutiveAlerts };
+  }, [rows]);
+
   const filtered = rows.filter((r) => {
     const matchesStatus = statusFilter === 'All' || r.approval_status === statusFilter;
     const matchesQuery = Object.values(r).some((v) =>
@@ -108,6 +156,10 @@ export default function Attendance() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading attendance records..." />;
+  }
 
   return (
     <div className="space-y-6">
@@ -133,6 +185,49 @@ export default function Attendance() {
           </button>
         </div>
       </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-rose-50 text-rose-600"><UserX size={18} /></div>
+          <div>
+            <p className="text-xs font-semibold text-slate-500">Absent Today</p>
+            <p className="text-xl font-bold text-slate-900">{alerts.absentToday.length}</p>
+          </div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-amber-50 text-amber-600"><Clock4 size={18} /></div>
+          <div>
+            <p className="text-xs font-semibold text-slate-500">Late-Comers Today</p>
+            <p className="text-xl font-bold text-slate-900">{alerts.lateToday.length}</p>
+          </div>
+        </div>
+        <div className="bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center gap-3">
+          <div className="p-2.5 rounded-xl bg-red-50 text-red-600"><AlertTriangle size={18} /></div>
+          <div>
+            <p className="text-xs font-semibold text-slate-500">3+ Days Absent Alerts</p>
+            <p className="text-xl font-bold text-slate-900">{alerts.consecutiveAlerts.length}</p>
+          </div>
+        </div>
+      </div>
+
+      {alerts.consecutiveAlerts.length > 0 && (
+        <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center gap-2 text-sm font-bold text-rose-800">
+            <AlertTriangle size={16} />
+            Auto-Absent Alert: Employees absent for 3+ consecutive days
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {alerts.consecutiveAlerts.map((a) => (
+              <span
+                key={a.employeeId}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white border border-rose-200 text-xs font-semibold text-rose-700"
+              >
+                {a.name} ({a.employeeId}) — {a.days} days
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {statuses.map((s) => (

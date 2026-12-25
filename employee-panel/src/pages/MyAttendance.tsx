@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Clock, LogIn, LogOut, Calendar, Pencil, X, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface AttendanceRecord {
   id: string;
@@ -53,8 +54,8 @@ export default function MyAttendance() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
-  const employeeName = stored.fullName || 'Employee';
+  const employeeId = stored.employeeCode || '';
+  const employeeName = stored.fullName || '';
   const department = stored.department || '—';
   const designation = stored.designation || '—';
   const [avatarUrl, setAvatarUrl] = useState<string>(
@@ -266,12 +267,7 @@ export default function MyAttendance() {
   };
 
   if (loading) {
-    return (
-      <div className="bg-white rounded-2xl border border-slate-200/80 p-16 flex flex-col items-center justify-center gap-3 min-h-[320px]">
-        <div className="h-9 w-9 rounded-full border-[3px] border-sky-100 border-t-sky-600 animate-spin" />
-        <p className="text-sm font-medium text-slate-600">Loading attendance...</p>
-      </div>
-    );
+    return <PageLoader text="Loading attendance..." />;
   }
 
   return (

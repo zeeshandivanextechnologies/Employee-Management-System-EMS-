@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 
 const baseUrl = API_BASE;
@@ -53,6 +54,10 @@ export default function Assets() {
       toast.error(err.message || 'Failed to assign asset');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading assets..." />;
+  }
 
   return (
     <div className="space-y-6">

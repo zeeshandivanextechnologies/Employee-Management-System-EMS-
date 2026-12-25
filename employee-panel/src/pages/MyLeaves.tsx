@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Plus, X, CalendarDays, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface LeaveRow {
   id: string;
@@ -31,8 +32,8 @@ export default function MyLeaves() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
-  const employeeName = stored.fullName || 'Employee';
+  const employeeId = stored.employeeCode || '';
+  const employeeName = stored.fullName || '';
   const department = stored.department || '—';
   const designation = stored.designation || '—';
 
@@ -40,7 +41,7 @@ export default function MyLeaves() {
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [leaveType, setLeaveType] = useState('Casual Leave');
+  const [leaveType, setLeaveType] = useState('');
   const [fromDate, setFromDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [toDate, setToDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [leaveDuration, setLeaveDuration] = useState<'Full Day' | 'Half Day'>('Full Day');
@@ -128,6 +129,10 @@ export default function MyLeaves() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading leaves..." />;
+  }
 
   return (
     <div className="space-y-6">

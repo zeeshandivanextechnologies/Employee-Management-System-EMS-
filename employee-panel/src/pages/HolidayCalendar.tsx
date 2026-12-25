@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Calendar, Download, Search, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface HolidayRow {
   id: string;
@@ -79,6 +80,10 @@ export default function HolidayCalendar() {
     URL.revokeObjectURL(url);
     toast.success('Holiday Calendar downloaded');
   };
+
+  if (loading) {
+    return <PageLoader text="Loading holiday calendar..." />;
+  }
 
   return (
     <div className="space-y-6">

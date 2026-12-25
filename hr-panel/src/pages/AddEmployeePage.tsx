@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { UserPlus, RefreshCw, X, Eye, ArrowLeft } from 'lucide-react';
 import { API_BASE } from '../services/api';
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -19,13 +20,13 @@ function getInitialForm() {
     fullName: '',
     fatherName: '',
     dob: '',
-    gender: 'Male',
-    maritalStatus: 'Single',
-    bloodGroup: 'O+',
+    gender: '',
+    maritalStatus: '',
+    bloodGroup: '',
     profilePhoto: '',
     aadhaarNumber: '',
     panNumber: '',
-    nationality: 'Indian',
+    nationality: '',
     // 2. Contact Information
     mobile: '',
     altMobile: '',
@@ -37,14 +38,14 @@ function getInitialForm() {
     pinCode: '',
     // 3. Job Information
     joiningDate: '',
-    department: 'Software Development',
+    department: '',
     designation: '',
-    branch: 'Jaipur HQ',
-    employeeType: 'Full Time',
+    branch: '',
+    employeeType: '',
     reportingManager: '',
     status: 'Active',
-    probationPeriod: '3 Months',
-    workShift: 'General (09:30 - 18:30)',
+    probationPeriod: '',
+    workShift: '',
     // 4. Bank Details
     bankName: '',
     accountHolderName: '',
@@ -67,9 +68,9 @@ function getInitialForm() {
     // 8. Login / Software Access
     username: '',
     systemPassword: generatePassword(),
-    userRole: 'Employee',
-    loginPermission: 'Allowed',
-    moduleAccess: 'Employee App + Self Service',
+    userRole: '',
+    loginPermission: '',
+    moduleAccess: '',
     // 9. Other Information
     skills: '',
     qualification: '',
@@ -88,6 +89,7 @@ export default function AddEmployeePage() {
   const [savedId, setSavedId] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [avatarPreview, setAvatarPreview] = useState('');
   const [previewDoc, setPreviewDoc] = useState<{ label: string; dataUrl: string } | null>(null);
   const [meta, setMeta] = useState({
@@ -100,25 +102,27 @@ export default function AddEmployeePage() {
   });
 
   useEffect(() => {
-    const baseUrl =
-      API_BASE;
-    fetch(`${baseUrl}/employees/meta`)
+    const baseUrl = API_BASE;
+    setLoading(true);
+    const metaPromise = fetch(`${baseUrl}/employees/meta`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data) setMeta(data);
+        if (data) {
+          setMeta(data);
+          if (!editId) {
+            setForm((prev) => ({
+              ...prev,
+              department: prev.department || data.departments?.[0] || '',
+              branch: prev.branch || data.branches?.[0] || '',
+              employeeType: prev.employeeType || data.employeeTypes?.[0] || '',
+              workShift: prev.workShift || data.workShifts?.[0] || '',
+              userRole: prev.userRole || data.userRoles?.[0] || '',
+            }));
+          }
+        }
       })
       .catch(() => { });
-  }, []);
-
-  useEffect(() => {
-    const baseUrl =
-      API_BASE;
-    fetch(`${baseUrl}/employees/meta`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) setMeta(data);
-      })
-      .catch(() => { });
+    metaPromise.finally(() => setLoading(false));
 
     if (editId) {
       fetch(`${baseUrl}/employees/${editId}`)
@@ -206,6 +210,10 @@ export default function AddEmployeePage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading employee form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, XCircle, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface InterviewRow {
   id: string;
@@ -21,12 +22,14 @@ const statuses = ['All', 'Scheduled', 'Rescheduled', 'Cancelled'];
 export default function Interviews() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<InterviewRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/recruitment/interviews`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -34,7 +37,8 @@ export default function Interviews() {
       })
       .catch(() => {
         toast.error('Unable to load interviews');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleCancel = async (row: InterviewRow) => {
@@ -71,6 +75,10 @@ export default function Interviews() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading interviews..." />;
+  }
 
   return (
     <div className="space-y-6">

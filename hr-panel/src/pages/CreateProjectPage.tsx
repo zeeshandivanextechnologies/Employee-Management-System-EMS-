@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -28,8 +29,8 @@ export default function CreateProjectPage() {
   const [projectName, setProjectName] = useState('');
   const [clientName, setClientName] = useState('');
   const [description, setDescription] = useState('');
-  const [projectType, setProjectType] = useState('Web App');
-  const [projectCategory, setProjectCategory] = useState('New Development');
+  const [projectType, setProjectType] = useState('');
+  const [projectCategory, setProjectCategory] = useState('');
 
   // 2. Team Assignment
   const [projectManager, setProjectManager] = useState('');
@@ -47,8 +48,8 @@ export default function CreateProjectPage() {
   const [actualHours, setActualHours] = useState('0');
 
   // 4. Project Planning
-  const [priority, setPriority] = useState('Medium');
-  const [status, setStatus] = useState('Planning');
+  const [priority, setPriority] = useState('');
+  const [status, setStatus] = useState('');
   const [milestones, setMilestones] = useState('');
 
   // 5. Technical Information
@@ -63,7 +64,7 @@ export default function CreateProjectPage() {
   const [projectDoc, setProjectDoc] = useState('');
   const [reqDoc, setReqDoc] = useState('');
   const [internalNotes, setInternalNotes] = useState('');
-  const [createdBy] = useState('HR Manager');
+  const [createdBy, setCreatedBy] = useState('');
   const [createdDate, setCreatedDate] = useState(() => new Date().toISOString().slice(0, 10));
 
   const autoProgress =
@@ -76,6 +77,13 @@ export default function CreateProjectPage() {
           : 0;
 
   useEffect(() => {
+    fetch(`${baseUrl}/account`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.data?.fullName) setCreatedBy(d.data.fullName);
+      })
+      .catch(() => { });
+
     fetch(`${baseUrl}/employees`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -201,13 +209,7 @@ export default function CreateProjectPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <div className="inline-flex items-center gap-2 text-sm font-medium text-slate-500">
-          <Loader2 size={18} className="animate-spin text-rose-600" /> Loading project details...
-        </div>
-      </div>
-    );
+    return <PageLoader text="Loading project details..." />;
   }
 
   return (

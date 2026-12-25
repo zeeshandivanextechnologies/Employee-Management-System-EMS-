@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -58,14 +59,14 @@ export default function ProcessResignationPage() {
     d.setDate(d.getDate() + 60);
     return d.toISOString().slice(0, 10);
   });
-  const [reason, setReason] = useState('Better Opportunity');
+  const [reason, setReason] = useState('');
   const [handoverTo, setHandoverTo] = useState('');
-  const [status, setStatus] = useState('Pending Approval');
+  const [status, setStatus] = useState('');
 
-  const [gitAccessRevoked, setGitAccessRevoked] = useState('Pending');
-  const [cloudVpnRevoked, setCloudVpnRevoked] = useState('Pending');
-  const [assetsReturned, setAssetsReturned] = useState('Pending');
-  const [fnfStatus, setFnfStatus] = useState('Pending');
+  const [gitAccessRevoked, setGitAccessRevoked] = useState('');
+  const [cloudVpnRevoked, setCloudVpnRevoked] = useState('');
+  const [assetsReturned, setAssetsReturned] = useState('');
+  const [fnfStatus, setFnfStatus] = useState('');
   const [exitNotes, setExitNotes] = useState('');
 
   useEffect(() => {
@@ -175,7 +176,7 @@ export default function ProcessResignationPage() {
   };
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading resignation details...</div>;
+    return <PageLoader text="Loading resignation details..." />;
   }
 
   return (

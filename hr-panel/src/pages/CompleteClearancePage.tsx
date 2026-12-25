@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -40,15 +41,15 @@ export default function CompleteClearancePage() {
   const [designation, setDesignation] = useState('');
   const [lastWorkingDay, setLastWorkingDay] = useState(() => new Date().toISOString().slice(0, 10));
 
-  const [itClearance, setItClearance] = useState('Pending');
-  const [assetClearance, setAssetClearance] = useState('Pending');
-  const [financeClearance, setFinanceClearance] = useState('Pending');
-  const [hrClearance, setHrClearance] = useState('Pending');
-  const [relievingLetterStatus, setRelievingLetterStatus] = useState('Not Issued');
-  const [status, setStatus] = useState('In Progress');
+  const [itClearance, setItClearance] = useState('');
+  const [assetClearance, setAssetClearance] = useState('');
+  const [financeClearance, setFinanceClearance] = useState('');
+  const [hrClearance, setHrClearance] = useState('');
+  const [relievingLetterStatus, setRelievingLetterStatus] = useState('');
+  const [status, setStatus] = useState('');
 
-  const [exitInterviewCompleted, setExitInterviewCompleted] = useState('No');
-  const [ndaSigned, setNdaSigned] = useState('Yes');
+  const [exitInterviewCompleted, setExitInterviewCompleted] = useState('');
+  const [ndaSigned, setNdaSigned] = useState('');
   const [remarks, setRemarks] = useState('');
 
   useEffect(() => {
@@ -78,11 +79,11 @@ export default function CompleteClearancePage() {
         setDepartment(d.department || '');
         setDesignation(d.designation || '');
         setLastWorkingDay(d.lastWorkingDay || '');
-        setItClearance(d.itClearance || 'Pending');
-        setAssetClearance(d.assetClearance || 'Pending');
-        setFinanceClearance(d.financeClearance || 'Pending');
-        setHrClearance(d.hrClearance || 'Pending');
-        setRelievingLetterStatus(d.relievingLetterStatus || 'Not Issued');
+        setItClearance(d.itClearance || '');
+        setAssetClearance(d.assetClearance || '');
+        setFinanceClearance(d.financeClearance || '');
+        setHrClearance(d.hrClearance || '');
+        setRelievingLetterStatus(d.relievingLetterStatus || '');
         setStatus(d.status || 'In Progress');
         setExitInterviewCompleted(d.details?.exitInterviewCompleted || 'No');
         setNdaSigned(d.details?.ndaSigned || 'Yes');
@@ -156,7 +157,7 @@ export default function CompleteClearancePage() {
   };
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading exit clearance...</div>;
+    return <PageLoader text="Loading exit clearance..." />;
   }
 
   return (

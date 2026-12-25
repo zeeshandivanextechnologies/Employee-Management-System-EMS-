@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, Trash2, XCircle } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface ResignationRow {
   id: string;
@@ -24,12 +25,14 @@ const statuses = ['All', 'Pending Approval', 'Exit In Progress', 'Clearance Pend
 export default function ResignationRequests() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<ResignationRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/resignations`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -37,7 +40,8 @@ export default function ResignationRequests() {
       })
       .catch(() => {
         toast.error('Unable to load resignation requests');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleComplete = async (row: ResignationRow) => {
@@ -74,6 +78,10 @@ export default function ResignationRequests() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading resignation requests..." />;
+  }
 
   return (
     <div className="space-y-6">

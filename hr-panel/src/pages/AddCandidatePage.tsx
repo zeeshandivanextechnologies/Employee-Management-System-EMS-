@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { UserPlus, ArrowLeft } from 'lucide-react';
 import { API_BASE } from '../services/api';
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -13,9 +14,11 @@ export default function AddCandidatePage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(Boolean(editId));
 
   useEffect(() => {
     if (!editId) return;
+    setLoading(true);
     const api = API_BASE;
     fetch(`${api}/recruitment/candidates/${editId}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -36,7 +39,8 @@ export default function AddCandidatePage() {
           }
         }
       })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => setLoading(false));
   }, [editId]);
   const [jobs, setJobs] = useState<{ id: string; title: string }[]>([]);
   const [avatarPreview, setAvatarPreview] = useState('');
@@ -148,6 +152,10 @@ export default function AddCandidatePage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading candidate details..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

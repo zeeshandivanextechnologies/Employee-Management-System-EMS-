@@ -14,6 +14,7 @@ import {
   ArrowRight,
 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface DashboardData {
   kpis: {
@@ -217,6 +218,10 @@ export default function Dashboard() {
     grid: { borderColor: '#e2e8f0', strokeDashArray: 0 },
     tooltip: { theme: 'light' },
   };
+
+  if (loading) {
+    return <PageLoader text="Loading dashboard..." />;
+  }
 
   return (
     <div className="space-y-6">

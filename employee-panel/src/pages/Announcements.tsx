@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Megaphone, Search, Eye, X, Loader2, ExternalLink } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 export default function Announcements() {
   const baseUrl = API_BASE;
@@ -41,6 +42,10 @@ export default function Announcements() {
       (r.noticeCode || '').toLowerCase().includes(q)
     );
   });
+
+  if (loading) {
+    return <PageLoader text="Loading announcements..." />;
+  }
 
   return (
     <div className="space-y-6">

@@ -82,6 +82,53 @@ export default function SalaryPayment() {
         }
     };
 
+    const handleExportBankCSV = () => {
+        if (filtered.length === 0) {
+            toast.error('No payment records to export');
+            return;
+        }
+        const headers = [
+            'Payment ID',
+            'Payroll ID',
+            'Employee Code',
+            'Employee Name',
+            'Department',
+            'Bank Account',
+            'IFSC Code',
+            'Net Salary',
+            'Payment Method',
+            'Payment Date',
+            'Status',
+            'Narration',
+        ];
+        const escapeCsv = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+        const rows = filtered.map((p) => [
+            p.paymentId,
+            p.payrollId,
+            p.employeeCode,
+            p.fullName,
+            p.department || '',
+            p.bankAccount || '',
+            p.ifsc || '',
+            Number(p.netSalary || 0).toFixed(2),
+            p.method || paymentMethod,
+            p.paymentDate || '',
+            p.paymentStatus || '',
+            `Salary ${p.month || ''}`.trim(),
+        ].map(escapeCsv).join(','));
+        const csv = [headers.map(escapeCsv).join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `bank-payout-${paymentMethod.toLowerCase().replace(/\s+/g, '-')}-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        toast.success(`Exported ${filtered.length} records for ${paymentMethod}`);
+    };
+
     const totalPayable = payments.reduce((s, p) => s + Number(p.netSalary || 0), 0);
     const totalPaid = payments
         .filter((p) => p.paymentStatus === 'Paid')
@@ -101,16 +148,25 @@ export default function SalaryPayment() {
                         Disburse approved payrolls, track bank transfers &amp; manage payment batches
                     </p>
                 </div>
-                <select
-                    value={paymentMethod}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm font-semibold"
-                >
-                    <option value="NEFT">NEFT</option>
-                    <option value="RTGS">RTGS</option>
-                    <option value="IMPS">IMPS</option>
-                    <option value="Bank Bulk Transfer">Bank Bulk Transfer</option>
-                </select>
+                <div className="flex flex-wrap items-center gap-2">
+                    <select
+                        value={paymentMethod}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        className="bg-slate-900 border border-slate-700 text-white rounded-xl px-3 py-2 text-sm font-semibold"
+                    >
+                        <option value="NEFT">NEFT</option>
+                        <option value="RTGS">RTGS</option>
+                        <option value="IMPS">IMPS</option>
+                        <option value="Bank Bulk Transfer">Bank Bulk Transfer</option>
+                    </select>
+                    <button
+                        type="button"
+                        onClick={handleExportBankCSV}
+                        className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 rounded-xl px-4 py-2 text-sm font-bold cursor-pointer whitespace-nowrap"
+                    >
+                        Export Bank CSV ({paymentMethod})
+                    </button>
+                </div>
             </div>
 
             {/* Summary Cards */}

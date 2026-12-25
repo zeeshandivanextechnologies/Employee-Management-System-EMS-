@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -45,21 +46,28 @@ export default function GenerateReportPage() {
 
   const [reportCode, setReportCode] = useState(() => `RPT-${Date.now().toString().slice(-6)}`);
   const [title, setTitle] = useState('');
-  const [reportType, setReportType] = useState('Employee Report');
-  const [department, setDepartment] = useState('All Departments');
-  const [employeeName, setEmployeeName] = useState('All Employees');
+  const [reportType, setReportType] = useState('');
+  const [department, setDepartment] = useState('');
+  const [employeeName, setEmployeeName] = useState('');
   const [fromDate, setFromDate] = useState(() => {
     const d = new Date();
     d.setDate(1);
     return d.toISOString().slice(0, 10);
   });
   const [toDate, setToDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [format, setFormat] = useState('PDF');
-  const [generatedBy, setGeneratedBy] = useState('HR Admin');
-  const [status, setStatus] = useState('Ready');
+  const [format, setFormat] = useState('');
+  const [generatedBy, setGeneratedBy] = useState('');
+  const [status, setStatus] = useState('');
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
+    fetch(`${baseUrl}/account`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.data?.fullName) setGeneratedBy(res.data.fullName);
+      })
+      .catch(() => { });
+
     fetch(`${baseUrl}/employees/meta`)
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
@@ -157,7 +165,7 @@ export default function GenerateReportPage() {
   };
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading report details...</div>;
+    return <PageLoader text="Loading report details..." />;
   }
 
   return (

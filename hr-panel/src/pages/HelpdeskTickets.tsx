@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const baseUrl = API_BASE;
 
@@ -120,6 +121,10 @@ export default function HelpdeskTickets() {
       toast.error('Failed to update ticket');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading helpdesk tickets..." />;
+  }
 
   return (
     <div className="space-y-6">

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Plus, Search, Loader2, Pencil, Trash2, X } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -30,19 +31,19 @@ export default function Salary() {
   const [salaryMonth, setSalaryMonth] = useState(() => new Date().toISOString().slice(0, 7));
 
   // 2. Earnings
-  const [basic, setBasic] = useState('30000');
-  const [hra, setHra] = useState('12000');
-  const [conveyance, setConveyance] = useState('2000');
-  const [medical, setMedical] = useState('1500');
-  const [special, setSpecial] = useState('5000');
+  const [basic, setBasic] = useState('0');
+  const [hra, setHra] = useState('0');
+  const [conveyance, setConveyance] = useState('0');
+  const [medical, setMedical] = useState('0');
+  const [special, setSpecial] = useState('0');
   const [otherAllowance, setOtherAllowance] = useState('0');
   const [bonus, setBonus] = useState('0');
   const [overtime, setOvertime] = useState('0');
 
   // 3. Deductions
-  const [pf, setPf] = useState('1800');
+  const [pf, setPf] = useState('0');
   const [esi, setEsi] = useState('0');
-  const [pt, setPt] = useState('200');
+  const [pt, setPt] = useState('0');
   const [tds, setTds] = useState('0');
   const [loanDed, setLoanDed] = useState('0');
   const [advanceDed, setAdvanceDed] = useState('0');
@@ -57,7 +58,7 @@ export default function Salary() {
   // 6. Additional
   const [payslipAttachment, setPayslipAttachment] = useState('');
   const [remarks, setRemarks] = useState('');
-  const [createdBy] = useState('HR Manager');
+  const [createdBy, setCreatedBy] = useState('');
   const [approvedBy, setApprovedBy] = useState('');
   const [approvalDate, setApprovalDate] = useState('');
 
@@ -179,6 +180,10 @@ export default function Salary() {
       String(r.employee_code || '').toLowerCase().includes(q)
     );
   });
+
+  if (loading) {
+    return <PageLoader text="Loading salary records..." />;
+  }
 
   return (
     <div className="space-y-6">

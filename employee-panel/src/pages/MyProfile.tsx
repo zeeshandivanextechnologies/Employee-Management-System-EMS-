@@ -14,6 +14,7 @@ import {
   Clock,
 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface EditRequestRow {
   id: string;
@@ -76,7 +77,7 @@ export default function MyProfile() {
     }
   })();
 
-  const employeeCode = stored.employeeCode || 'EMP001';
+  const employeeCode = stored.employeeCode || '';
 
   const [profile, setProfile] = useState<any>(null);
   const [requests, setRequests] = useState<EditRequestRow[]>([]);
@@ -142,7 +143,7 @@ export default function MyProfile() {
 
   const pd = profile?.profileData || {};
   const avatar = profile?.avatarUrl || pd.profilePhoto || '';
-  const fullName = profile?.fullName || pd.fullName || 'Employee';
+  const fullName = profile?.fullName || pd.fullName || '';
   const initials =
     fullName
       .split(' ')
@@ -188,6 +189,10 @@ export default function MyProfile() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading profile..." />;
+  }
 
   return (
     <div className="space-y-6">

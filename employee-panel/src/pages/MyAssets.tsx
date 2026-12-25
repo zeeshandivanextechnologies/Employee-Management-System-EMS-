@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 export default function MyAssets() {
   const baseUrl = API_BASE;
@@ -25,6 +26,10 @@ export default function MyAssets() {
       .catch(() => toast.error('Unable to load assets'))
       .finally(() => setLoading(false));
   }, [baseUrl, stored.employeeCode]);
+
+  if (loading) {
+    return <PageLoader text="Loading assets..." />;
+  }
 
   return (
     <div className="space-y-6">

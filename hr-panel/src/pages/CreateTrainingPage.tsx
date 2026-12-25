@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { GraduationCap, RotateCcw, X, ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -10,19 +11,19 @@ const labelCls = 'block text-xs font-semibold text-slate-500 mb-1';
 
 function getInitialForm() {
   return {
-    trainingId: 'Auto-Generated on Save',
+    trainingId: '',
     title: '',
-    category: 'Frontend',
+    category: '',
     trainerName: '',
-    trainingMode: 'Online',
-    department: 'All Departments',
+    trainingMode: '',
+    department: '',
     startDate: '',
     endDate: '',
-    duration: '8 Hours',
-    maxParticipants: 25,
-    mandatory: 'No',
-    certification: 'Yes',
-    status: 'Upcoming',
+    duration: '',
+    maxParticipants: 0,
+    mandatory: '',
+    certification: '',
+    status: '',
     meetingLink: '',
     description: '',
   };
@@ -33,43 +34,51 @@ export default function CreateTrainingPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [departments, setDepartments] = useState<string[]>([]);
   const [form, setForm] = useState(getInitialForm);
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees/meta`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.departments)) setDepartments(d.departments);
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/trainings/${editId}`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/employees/meta`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const t = d?.training;
-          if (t) {
-            setForm((prev) => ({
-              ...prev,
-              ...(t.details || {}),
-              trainingId: t.id,
-              title: t.title || '',
-              category: t.category || prev.category,
-              trainerName: t.trainer_name || '',
-              trainingMode: t.training_mode || prev.trainingMode,
-              department: t.department || prev.department,
-              startDate: t.start_date ? String(t.start_date).slice(0, 10) : '',
-              endDate: t.end_date ? String(t.end_date).slice(0, 10) : '',
-              duration: t.duration || prev.duration,
-              status: t.status || prev.status,
-            }));
-          }
+          if (Array.isArray(d?.departments)) setDepartments(d.departments);
         })
-        .catch(() => { });
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/trainings/${editId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const t = d?.training;
+            if (t) {
+              setForm((prev) => ({
+                ...prev,
+                ...(t.details || {}),
+                trainingId: t.id,
+                title: t.title || '',
+                category: t.category || prev.category,
+                trainerName: t.trainer_name || '',
+                trainingMode: t.training_mode || prev.trainingMode,
+                department: t.department || prev.department,
+                startDate: t.start_date ? String(t.start_date).slice(0, 10) : '',
+                endDate: t.end_date ? String(t.end_date).slice(0, 10) : '',
+                duration: t.duration || prev.duration,
+                status: t.status || prev.status,
+              }));
+            }
+          })
+          .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string | number) => {
@@ -105,6 +114,10 @@ export default function CreateTrainingPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading training form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

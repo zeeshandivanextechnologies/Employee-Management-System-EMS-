@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, FileWarning, RotateCcw, X } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -11,24 +12,24 @@ const labelCls = 'block text-xs font-semibold text-slate-500 mb-1';
 function getInitialForm() {
   const today = new Date().toISOString().slice(0, 10);
   return {
-    correctionId: 'Auto-Generated on Save',
+    correctionId: '',
     employeeId: '',
     employeeName: '',
     department: '',
     designation: '',
     attendanceDate: today,
-    originalCheckIn: '09:30',
-    correctedCheckIn: '09:30',
-    originalCheckOut: '18:30',
-    correctedCheckOut: '18:30',
-    originalStatus: 'Absent',
-    requestedStatus: 'Present',
-    correctionType: 'Check-In',
+    originalCheckIn: '',
+    correctedCheckIn: '',
+    originalCheckOut: '',
+    correctedCheckOut: '',
+    originalStatus: '',
+    requestedStatus: '',
+    correctionType: '',
     reason: '',
     supportingDoc: '',
     requestDate: today,
     requestedBy: '',
-    approvalStatus: 'Pending',
+    approvalStatus: '',
     approvedBy: '',
     approvalDate: '',
     hrRemarks: '',
@@ -40,46 +41,54 @@ export default function AttendanceCorrectionFormPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<{ id: string; name: string; department?: string; designation?: string }[]>([]);
   const [form, setForm] = useState(getInitialForm);
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.employees)) setEmployees(d.employees);
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/attendance/corrections/${editId}`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/employees`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const c = d?.correction;
-          if (c) {
-            setForm((prev) => ({
-              ...prev,
-              ...(c.details || {}),
-              correctionId: c.id,
-              employeeId: c.employee_id || '',
-              employeeName: c.employee_name || '',
-              department: c.department || '',
-              designation: c.designation || '',
-              attendanceDate: c.attendance_date ? String(c.attendance_date).slice(0, 10) : prev.attendanceDate,
-              originalCheckIn: c.original_check_in || prev.originalCheckIn,
-              correctedCheckIn: c.corrected_check_in || prev.correctedCheckIn,
-              originalCheckOut: c.original_check_out || prev.originalCheckOut,
-              correctedCheckOut: c.corrected_check_out || prev.correctedCheckOut,
-              correctionType: c.correction_type || prev.correctionType,
-              reason: c.reason || '',
-              approvalStatus: c.approval_status || prev.approvalStatus,
-            }));
-          }
+          if (Array.isArray(d?.employees)) setEmployees(d.employees);
         })
-        .catch(() => { });
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/attendance/corrections/${editId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const c = d?.correction;
+            if (c) {
+              setForm((prev) => ({
+                ...prev,
+                ...(c.details || {}),
+                correctionId: c.id,
+                employeeId: c.employee_id || '',
+                employeeName: c.employee_name || '',
+                department: c.department || '',
+                designation: c.designation || '',
+                attendanceDate: c.attendance_date ? String(c.attendance_date).slice(0, 10) : prev.attendanceDate,
+                originalCheckIn: c.original_check_in || prev.originalCheckIn,
+                correctedCheckIn: c.corrected_check_in || prev.correctedCheckIn,
+                originalCheckOut: c.original_check_out || prev.originalCheckOut,
+                correctedCheckOut: c.corrected_check_out || prev.correctedCheckOut,
+                correctionType: c.correction_type || prev.correctionType,
+                reason: c.reason || '',
+                approvalStatus: c.approval_status || prev.approvalStatus,
+              }));
+            }
+          })
+          .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string) => {
@@ -143,6 +152,10 @@ export default function AttendanceCorrectionFormPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading correction form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

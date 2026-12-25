@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, Archive, Trash2 } from 'lucide-react';
 import { API_BASE } from '../services/api';
+import PageLoader from '../components/PageLoader';
 
 interface AnnouncementRow {
   id: string;
@@ -23,6 +24,7 @@ const statuses = ['All', 'Published', 'Draft', 'Archived'];
 export default function Announcements() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<AnnouncementRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
@@ -30,6 +32,7 @@ export default function Announcements() {
     API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/announcements`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -37,7 +40,8 @@ export default function Announcements() {
       })
       .catch(() => {
         toast.error('Unable to load announcements');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleStatusChange = async (row: AnnouncementRow, status: string) => {
@@ -76,6 +80,10 @@ export default function Announcements() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading announcements..." />;
+  }
 
   return (
     <div className="space-y-6">

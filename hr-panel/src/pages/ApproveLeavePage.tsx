@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, CalendarCheck2, X } from 'lucide-react';
 import { API_BASE } from "../services/api";
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -21,25 +22,26 @@ export default function ApproveLeavePage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<{ id: string; name: string; department?: string; designation?: string }[]>([]);
 
   const today = new Date().toISOString().slice(0, 10);
   const [form, setForm] = useState({
-    approvalId: 'Auto-Generated on Save',
+    approvalId: '',
     leaveRequestId: '',
     employeeId: '',
     employeeName: '',
     department: '',
     designation: '',
-    leaveType: 'Casual Leave',
+    leaveType: '',
     fromDate: today,
     toDate: today,
     reason: '',
-    availableBalance: '12 Days',
+    availableBalance: '',
     requestedDate: today,
     reportingManager: '',
-    approvalStatus: 'Pending',
-    approvedBy: 'HR Admin',
+    approvalStatus: '',
+    approvedBy: '',
     approvalDate: today,
     remarks: '',
   });
@@ -47,38 +49,53 @@ export default function ApproveLeavePage() {
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.employees)) setEmployees(d.employees);
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/leaves/${editId}`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/account`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const lv = d?.leave;
-          if (lv) {
-            setForm((prev) => ({
-              ...prev,
-              ...(lv.details || {}),
-              approvalId: lv.id,
-              leaveRequestId: lv.id,
-              employeeId: lv.employee_code || '',
-              employeeName: lv.employee_name || '',
-              department: lv.department || '',
-              designation: lv.designation || '',
-              leaveType: lv.leave_type || prev.leaveType,
-              fromDate: lv.from_date ? String(lv.from_date).slice(0, 10) : prev.fromDate,
-              toDate: lv.to_date ? String(lv.to_date).slice(0, 10) : prev.toDate,
-              reason: lv.reason || '',
-              approvalStatus: lv.status || prev.approvalStatus,
-            }));
+          if (d?.data?.fullName) {
+            setForm((prev) => ({ ...prev, approvedBy: prev.approvedBy || d.data.fullName }));
           }
         })
-        .catch(() => { });
+        .catch(() => { }),
+      fetch(`${baseUrl}/employees`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.employees)) setEmployees(d.employees);
+        })
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/leaves/${editId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const lv = d?.leave;
+            if (lv) {
+              setForm((prev) => ({
+                ...prev,
+                ...(lv.details || {}),
+                approvalId: lv.id,
+                leaveRequestId: lv.id,
+                employeeId: lv.employee_code || '',
+                employeeName: lv.employee_name || '',
+                department: lv.department || '',
+                designation: lv.designation || '',
+                leaveType: lv.leave_type || prev.leaveType,
+                fromDate: lv.from_date ? String(lv.from_date).slice(0, 10) : prev.fromDate,
+                toDate: lv.to_date ? String(lv.to_date).slice(0, 10) : prev.toDate,
+                reason: lv.reason || '',
+                approvalStatus: lv.status || prev.approvalStatus,
+              }));
+            }
+          })
+          .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string) => {
@@ -131,6 +148,10 @@ export default function ApproveLeavePage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading leave approval form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

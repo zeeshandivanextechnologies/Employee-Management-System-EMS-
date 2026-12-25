@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { User, Lock, Bell, ShieldCheck, Save, Camera, Trash2, Eye, EyeOff } from 'lucide-react';
 import { API_BASE as baseUrl } from '../services/api';
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -12,13 +13,13 @@ export default function AccountPage() {
   const [savingProfile, setSavingProfile] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
 
-  const [fullName, setFullName] = useState('HR Manager');
-  const [email, setEmail] = useState('hr@company.com');
+  const [fullName, setFullName] = useState('');
+  const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [designation, setDesignation] = useState('HR Manager');
-  const [department, setDepartment] = useState('Human Resources');
-  const [timezone, setTimezone] = useState('Asia/Kolkata (IST)');
-  const [workLocation, setWorkLocation] = useState('Jaipur HQ');
+  const [designation, setDesignation] = useState('');
+  const [department, setDepartment] = useState('');
+  const [timezone, setTimezone] = useState('');
+  const [workLocation, setWorkLocation] = useState('');
   const [avatarUrl, setAvatarUrl] = useState('');
 
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
@@ -39,13 +40,13 @@ export default function AccountPage() {
       .then((res) => {
         if (res?.success && res?.data) {
           const d = res.data;
-          setFullName(d.fullName || 'HR Manager');
-          setEmail(d.email || 'hr@company.com');
+          setFullName(d.fullName || '');
+          setEmail(d.email || '');
           setPhone(d.phone || '');
-          setDesignation(d.designation || 'HR Manager');
-          setDepartment(d.department || 'Human Resources');
-          setTimezone(d.timezone || 'Asia/Kolkata (IST)');
-          setWorkLocation(d.workLocation || 'Jaipur HQ');
+          setDesignation(d.designation || '');
+          setDepartment(d.department || '');
+          setTimezone(d.timezone || '');
+          setWorkLocation(d.workLocation || '');
           setAvatarUrl(d.avatarUrl || '');
           setTwoFactorEnabled(Boolean(d.twoFactorEnabled));
           setEmailNotifications(Boolean(d.emailNotifications));
@@ -140,7 +141,7 @@ export default function AccountPage() {
   };
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading account settings...</div>;
+    return <PageLoader text="Loading account settings..." />;
   }
 
   return (

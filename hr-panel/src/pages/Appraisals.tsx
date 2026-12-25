@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, XCircle, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface AppraisalRow {
   id: string;
@@ -21,6 +22,7 @@ const statuses = ['All', 'Pending', 'Approved', 'Rejected'];
 export default function Appraisals() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<AppraisalRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
@@ -28,6 +30,7 @@ export default function Appraisals() {
     API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/performance/appraisals`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -35,7 +38,8 @@ export default function Appraisals() {
       })
       .catch(() => {
         toast.error('Unable to load appraisals');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleStatus = async (row: AppraisalRow, nextStatus: 'Approved' | 'Rejected') => {
@@ -72,6 +76,10 @@ export default function Appraisals() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading appraisals..." />;
+  }
 
   return (
     <div className="space-y-6">

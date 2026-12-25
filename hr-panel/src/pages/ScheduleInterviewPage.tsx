@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, CalendarClock, RotateCcw, Send, XCircle } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -18,24 +19,24 @@ interface CandidateOpt {
 
 function getInitialForm() {
   return {
-    interviewId: 'Auto-Generated on Save',
+    interviewId: '',
     candidateId: '',
     candidateName: '',
     candidateEmail: '',
     candidateMobile: '',
     jobPosition: '',
-    department: 'Software Development',
-    interviewRound: 'Technical Round',
+    department: '',
+    interviewRound: '',
     interviewDate: '',
-    interviewTime: '11:00',
-    interviewMode: 'Online',
+    interviewTime: '',
+    interviewMode: '',
     interviewerName: '',
     interviewerEmail: '',
-    duration: '45 Minutes',
+    duration: '',
     meetingLink: '',
-    location: 'Jaipur HQ',
+    location: '',
     instructions: '',
-    status: 'Scheduled',
+    status: '',
     notes: '',
   };
 }
@@ -45,30 +46,35 @@ export default function ScheduleInterviewPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [candidates, setCandidates] = useState<CandidateOpt[]>([]);
   const [form, setForm] = useState(getInitialForm);
   const [feedback, setFeedback] = useState({
-    techRating: '4',
-    commRating: '4',
-    problemRating: '4',
-    overallRating: '4',
+    techRating: '',
+    commRating: '',
+    problemRating: '',
+    overallRating: '',
     remarks: '',
-    result: 'Selected',
-    nextRoundRequired: 'No',
+    result: '',
+    nextRoundRequired: '',
   });
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/recruitment/candidates`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.candidates)) setCandidates(d.candidates);
-      })
-      .catch(() => { });
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/recruitment/candidates`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.candidates)) setCandidates(d.candidates);
+        })
+        .catch(() => { }),
+    ];
 
     if (editId) {
-      fetch(`${baseUrl}/recruitment/interviews/${editId}`)
+      promises.push(
+        fetch(`${baseUrl}/recruitment/interviews/${editId}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           const i = d?.interview;
@@ -92,8 +98,11 @@ export default function ScheduleInterviewPage() {
             }
           }
         })
-        .catch(() => { });
+        .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string) => {
@@ -167,6 +176,10 @@ export default function ScheduleInterviewPage() {
       toast.error('Failed to submit feedback');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading interview form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

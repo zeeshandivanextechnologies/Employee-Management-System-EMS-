@@ -1,4 +1,4 @@
-﻿import { Router } from 'express';
+import { Router } from 'express';
 import { pool } from '../config/db';
 
 const router = Router();
@@ -31,6 +31,39 @@ async function ensureTables() {
       expense_date VARCHAR(30) DEFAULT '',
       description TEXT DEFAULT '',
       status VARCHAR(40) DEFAULT 'Pending',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    );
+    ALTER TABLE employee_expenses ADD COLUMN IF NOT EXISTS receipt_url TEXT DEFAULT '';
+    ALTER TABLE employee_expenses ADD COLUMN IF NOT EXISTS approved_amount NUMERIC(12,2) DEFAULT NULL;
+    ALTER TABLE employee_expenses ADD COLUMN IF NOT EXISTS accounts_remark TEXT DEFAULT '';
+    ALTER TABLE employee_expenses ADD COLUMN IF NOT EXISTS verified_by VARCHAR(150) DEFAULT '';
+    ALTER TABLE employee_expenses ADD COLUMN IF NOT EXISTS verified_at TIMESTAMP DEFAULT NULL;
+    CREATE TABLE IF NOT EXISTS fnf_settlements (
+      id SERIAL PRIMARY KEY,
+      settlement_code VARCHAR(50) UNIQUE NOT NULL,
+      resignation_code VARCHAR(50) UNIQUE NOT NULL,
+      employee_code VARCHAR(50) NOT NULL,
+      employee_name VARCHAR(150) DEFAULT '',
+      department VARCHAR(120) DEFAULT '',
+      designation VARCHAR(120) DEFAULT '',
+      last_working_day VARCHAR(30) DEFAULT '',
+      pending_salary NUMERIC(12,2) DEFAULT 0,
+      leave_encashment NUMERIC(12,2) DEFAULT 0,
+      bonus_incentives NUMERIC(12,2) DEFAULT 0,
+      reimbursements NUMERIC(12,2) DEFAULT 0,
+      gratuity NUMERIC(12,2) DEFAULT 0,
+      notice_recovery NUMERIC(12,2) DEFAULT 0,
+      loan_advance_recovery NUMERIC(12,2) DEFAULT 0,
+      asset_recovery NUMERIC(12,2) DEFAULT 0,
+      tax_deductions NUMERIC(12,2) DEFAULT 0,
+      net_payable NUMERIC(12,2) DEFAULT 0,
+      clearance_status VARCHAR(40) DEFAULT 'Pending',
+      status VARCHAR(40) DEFAULT 'Pending',
+      payment_mode VARCHAR(60) DEFAULT '',
+      payment_date VARCHAR(30) DEFAULT '',
+      utr_number VARCHAR(120) DEFAULT '',
+      remarks TEXT DEFAULT '',
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     );
     CREATE TABLE IF NOT EXISTS employee_travel_requests (
@@ -233,6 +266,22 @@ router.patch('/assets/:id', async (req, res) => {
 });
 
 // --- EXPENSES ---
+router.get('/expenses/summary', async (_req, res) => {
+  try {
+    await ensureTables();
+    const result = await pool.query(`
+      SELECT
+        COUNT(*) FILTER (WHERE status IN ('Pending', 'Under Review'))::int AS pending_count,
+        COALESCE(SUM(amount) FILTER (WHERE status IN ('Pending', 'Under Review')), 0)::numeric AS pending_amount,
+        COUNT(*) FILTER (WHERE status IN ('Verified', 'Approved') AND verified_at::date = CURRENT_DATE)::int AS verified_today_count,
+        COUNT(*) FILTER (WHERE status IN ('Rejected', 'Clarification Required'))::int AS flagged_count,
+        COALESCE(SUM(COALESCE(approved_amount, amount)) FILTER (WHERE status IN ('Verified', 'Approved')), 0)::numeric AS ready_for_payout_amount
+      FROM employee_expenses
+    `);
+    res.json({ success: true, data: result.rows[0] });
+  } catch (err: any) { res.status(500).json({ success: false, message: err.message }); }
+});
+
 router.get('/expenses', async (req, res) => {
   try {
     await ensureTables();
@@ -262,13 +311,103 @@ router.post('/expenses', async (req, res) => {
 router.patch('/expenses/:id', async (req, res) => {
   try {
     await ensureTables();
-    const { status } = req.body;
-    const result = await pool.query(`UPDATE employee_expenses SET status = $1 WHERE id = $2 RETURNING *`, [status, req.params.id]);
+    const { status, approvedAmount, accountsRemark, verifiedBy } = req.body;
+    const result = await pool.query(
+      `UPDATE employee_expenses
+       SET status = COALESCE($1, status),
+           approved_amount = COALESCE($2, approved_amount),
+           accounts_remark = COALESCE($3, accounts_remark),
+           verified_by = COALESCE($4, verified_by),
+           verified_at = CASE WHEN $1 IN ('Verified', 'Approved', 'Rejected', 'Clarification Required', 'Paid') THEN NOW() ELSE verified_at END
+       WHERE id = $5
+       RETURNING *`,
+      [
+        status ?? null,
+        approvedAmount !== undefined && approvedAmount !== '' ? Number(approvedAmount) : null,
+        accountsRemark ?? null,
+        verifiedBy ?? null,
+        req.params.id,
+      ]
+    );
     res.json({ success: true, data: result.rows[0] });
   } catch (err: any) { res.status(500).json({ success: false, message: err.message }); }
 });
 
 // --- TRAVEL REQUESTS ---
+router.get('/fnf', async (_req, res) => {
+  try {
+    await ensureTables();
+    const listRes = await pool.query(`SELECT * FROM fnf_settlements ORDER BY updated_at DESC`);
+    const sumRes = await pool.query(`
+      SELECT
+        COUNT(*) FILTER (WHERE status IN ('Pending', 'Clearance Pending', 'Hold'))::int AS pending_count,
+        COUNT(*) FILTER (WHERE status = 'Clearance Pending')::int AS clearance_pending_count,
+        COUNT(*) FILTER (WHERE status = 'Approved')::int AS ready_count,
+        COALESCE(SUM(net_payable) FILTER (WHERE status = 'Approved'), 0)::numeric AS ready_amount,
+        COALESCE(SUM(net_payable) FILTER (WHERE status = 'Paid / Settled'), 0)::numeric AS settled_amount
+      FROM fnf_settlements
+    `);
+    res.json({ success: true, data: listRes.rows, summary: sumRes.rows[0] });
+  } catch (err: any) { res.status(500).json({ success: false, message: err.message }); }
+});
+
+router.put('/fnf/:resignationCode', async (req, res) => {
+  try {
+    await ensureTables();
+    const resignationCode = req.params.resignationCode;
+    const {
+      employeeCode, employeeName, department, designation, lastWorkingDay,
+      pendingSalary = 0, leaveEncashment = 0, bonusIncentives = 0, reimbursements = 0, gratuity = 0,
+      noticeRecovery = 0, loanAdvanceRecovery = 0, assetRecovery = 0, taxDeductions = 0,
+      clearanceStatus = 'Pending', status = 'Pending', paymentMode = '', paymentDate = '', utrNumber = '', remarks = '',
+    } = req.body;
+    const gross = Number(pendingSalary) + Number(leaveEncashment) + Number(bonusIncentives) + Number(reimbursements) + Number(gratuity);
+    const deductions = Number(noticeRecovery) + Number(loanAdvanceRecovery) + Number(assetRecovery) + Number(taxDeductions);
+    const netPayable = gross - deductions;
+    const settlementCode = `FNF-${resignationCode.replace(/[^A-Z0-9]/gi, '').slice(-6)}`;
+
+    const result = await pool.query(
+      `INSERT INTO fnf_settlements (
+        settlement_code, resignation_code, employee_code, employee_name, department, designation, last_working_day,
+        pending_salary, leave_encashment, bonus_incentives, reimbursements, gratuity,
+        notice_recovery, loan_advance_recovery, asset_recovery, tax_deductions, net_payable,
+        clearance_status, status, payment_mode, payment_date, utr_number, remarks, updated_at
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,NOW())
+      ON CONFLICT (resignation_code) DO UPDATE SET
+        employee_code = EXCLUDED.employee_code,
+        employee_name = EXCLUDED.employee_name,
+        department = EXCLUDED.department,
+        designation = EXCLUDED.designation,
+        last_working_day = EXCLUDED.last_working_day,
+        pending_salary = EXCLUDED.pending_salary,
+        leave_encashment = EXCLUDED.leave_encashment,
+        bonus_incentives = EXCLUDED.bonus_incentives,
+        reimbursements = EXCLUDED.reimbursements,
+        gratuity = EXCLUDED.gratuity,
+        notice_recovery = EXCLUDED.notice_recovery,
+        loan_advance_recovery = EXCLUDED.loan_advance_recovery,
+        asset_recovery = EXCLUDED.asset_recovery,
+        tax_deductions = EXCLUDED.tax_deductions,
+        net_payable = EXCLUDED.net_payable,
+        clearance_status = EXCLUDED.clearance_status,
+        status = EXCLUDED.status,
+        payment_mode = EXCLUDED.payment_mode,
+        payment_date = EXCLUDED.payment_date,
+        utr_number = EXCLUDED.utr_number,
+        remarks = EXCLUDED.remarks,
+        updated_at = NOW()
+      RETURNING *`,
+      [
+        settlementCode, resignationCode, employeeCode || '', employeeName || '', department || '', designation || '', lastWorkingDay || '',
+        Number(pendingSalary), Number(leaveEncashment), Number(bonusIncentives), Number(reimbursements), Number(gratuity),
+        Number(noticeRecovery), Number(loanAdvanceRecovery), Number(assetRecovery), Number(taxDeductions), netPayable,
+        clearanceStatus, status, paymentMode, paymentDate, utrNumber, remarks,
+      ]
+    );
+    res.json({ success: true, data: result.rows[0] });
+  } catch (err: any) { res.status(500).json({ success: false, message: err.message }); }
+});
+
 router.get('/travel', async (req, res) => {
   try {
     await ensureTables();

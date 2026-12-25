@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Clock, RotateCcw, UserPlus, X, ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -27,24 +28,24 @@ function calcShiftHours(start: string, end: string, bStart: string, bEnd: string
 
 function getInitialForm() {
   return {
-    shiftId: 'Auto-Generated on Save',
+    shiftId: '',
     shiftName: '',
     shiftCode: '',
-    shiftType: 'General',
-    department: 'All Departments',
+    shiftType: '',
+    department: '',
     designation: '',
-    startTime: '09:30',
-    endTime: '18:30',
-    breakStart: '13:30',
-    breakEnd: '14:30',
-    graceMinutes: 15,
-    lateEntryAllowed: 'Yes',
-    earlyExitAllowed: 'No',
-    weeklyOff: 'Sunday',
+    startTime: '',
+    endTime: '',
+    breakStart: '',
+    breakEnd: '',
+    graceMinutes: 0,
+    lateEntryAllowed: '',
+    earlyExitAllowed: '',
+    weeklyOff: '',
     applicableFrom: '',
     applicableTo: '',
     description: '',
-    status: 'Active',
+    status: '',
   };
 }
 
@@ -53,6 +54,7 @@ export default function CreateShiftPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [departments, setDepartments] = useState<string[]>([]);
   const [employees, setEmployees] = useState<{ id: string; name: string; department?: string; designation?: string }[]>([]);
   const [form, setForm] = useState(getInitialForm);
@@ -71,45 +73,51 @@ export default function CreateShiftPage() {
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees/meta`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.departments)) setDepartments(d.departments);
-      })
-      .catch(() => { });
-
-    fetch(`${baseUrl}/employees`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.employees)) setEmployees(d.employees);
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/shifts/${editId}`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/employees/meta`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const s = d?.shift;
-          if (s) {
-            setForm((prev) => ({
-              ...prev,
-              ...(s.details || {}),
-              shiftId: s.id,
-              shiftName: s.shift_name || '',
-              shiftType: s.shift_type || prev.shiftType,
-              department: s.department || prev.department,
-              startTime: s.start_time || prev.startTime,
-              endTime: s.end_time || prev.endTime,
-              breakStart: s.break_start || prev.breakStart,
-              breakEnd: s.break_end || prev.breakEnd,
-              graceMinutes: s.grace_minutes ?? prev.graceMinutes,
+          if (Array.isArray(d?.departments)) setDepartments(d.departments);
+        })
+        .catch(() => { }),
+      fetch(`${baseUrl}/employees`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.employees)) setEmployees(d.employees);
+        })
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/shifts/${editId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const s = d?.shift;
+            if (s) {
+              setForm((prev) => ({
+                ...prev,
+                ...(s.details || {}),
+                shiftId: s.id,
+                shiftName: s.shift_name || '',
+                shiftType: s.shift_type || prev.shiftType,
+                department: s.department || prev.department,
+                startTime: s.start_time || prev.startTime,
+                endTime: s.end_time || prev.endTime,
+                breakStart: s.break_start || prev.breakStart,
+                breakEnd: s.break_end || prev.breakEnd,
+                graceMinutes: s.grace_minutes ?? prev.graceMinutes,
               weeklyOff: s.weekly_off || prev.weeklyOff,
               status: s.status || prev.status,
             }));
           }
         })
-        .catch(() => { });
+        .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string | number) => {
@@ -169,6 +177,10 @@ export default function CreateShiftPage() {
       toast.error('Unable to reach backend server');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading shift form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

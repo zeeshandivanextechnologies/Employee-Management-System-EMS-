@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Search, Plus, Eye, Pencil, Power, Trash2, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { Search, Plus, Eye, Pencil, Power, Trash2, CheckCircle2, XCircle, Loader2, Download, Upload } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface ProfileEditReq {
   id: string;
@@ -36,6 +37,8 @@ export default function EmployeeList() {
   const [editRequests, setEditRequests] = useState<ProfileEditReq[]>([]);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const baseUrl = API_BASE;
 
@@ -78,7 +81,8 @@ export default function EmployeeList() {
       })
       .catch(() => {
         toast.error('Unable to load employees');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleToggleStatus = async (emp: EmployeeRow) => {
@@ -111,9 +115,109 @@ export default function EmployeeList() {
     }
   };
 
+  const handleExportCSV = () => {
+    if (filtered.length === 0) {
+      toast.error('No employees to export');
+      return;
+    }
+    const headers = ['Emp ID', 'Name', 'Email', 'Mobile', 'Department', 'Designation', 'Branch', 'Type', 'Joining Date', 'Status'];
+    const esc = (v: string) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csvRows = filtered.map((r) =>
+      [r.empId, r.name, r.email, r.mobile, r.dept, r.role, r.branch, r.employeeType, r.joiningDate, r.status].map(esc).join(',')
+    );
+    const csv = [headers.map(esc).join(','), ...csvRows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `employees-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    toast.success(`Exported ${filtered.length} employees`);
+  };
+
+  const handleImportCSV = async (file?: File) => {
+    if (!file) return;
+    setImporting(true);
+    try {
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length < 2) {
+        toast.error('CSV must have a header row and at least 1 employee row');
+        return;
+      }
+      const parseLine = (line: string) => line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+      const headers = parseLine(lines[0]).map((h) => h.toLowerCase());
+      const token = localStorage.getItem('hrToken') || localStorage.getItem('token') || '';
+      let successCount = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseLine(lines[i]);
+        const get = (...keys: string[]) => {
+          const idx = headers.findIndex((h) => keys.some((k) => h.includes(k)));
+          return idx >= 0 ? cols[idx] || '' : '';
+        };
+        const name = get('name');
+        const email = get('email');
+        if (!name && !email) continue;
+        const res = await fetch(`${baseUrl}/employees`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify({
+            name: name || email.split('@')[0],
+            email,
+            mobile: get('mobile', 'phone'),
+            department: get('department', 'dept') || 'General',
+            designation: get('designation', 'role') || 'Employee',
+            branch: get('branch'),
+            employeeType: get('type') || 'Full-Time',
+            joiningDate: get('joining'),
+          }),
+        });
+        if (res.ok) successCount++;
+      }
+      if (successCount > 0) {
+        toast.success(`Imported ${successCount} employee(s)`);
+        const r = await fetch(`${baseUrl}/employees`);
+        const d = r.ok ? await r.json() : null;
+        if (Array.isArray(d?.employees)) {
+          setRows(
+            d.employees.map((e: any) => ({
+              empId: e.id,
+              name: e.name,
+              email: e.email || '—',
+              mobile: e.profile_data?.mobile || '—',
+              dept: e.department || '—',
+              role: e.designation || '—',
+              branch: e.profile_data?.branch || '—',
+              employeeType: e.profile_data?.employeeType || '—',
+              joiningDate: e.joining_date ? String(e.joining_date).slice(0, 10) : '—',
+              status: e.status || 'Active',
+            }))
+          );
+        }
+      } else {
+        toast.error('No employees could be imported from CSV');
+      }
+    } catch {
+      toast.error('Failed to import CSV');
+    } finally {
+      setImporting(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   const filtered = rows.filter((r) =>
     Object.values(r).some((v) => v.toLowerCase().includes(query.toLowerCase()))
   );
+
+  if (loading) {
+    return <PageLoader text="Loading employees..." />;
+  }
 
   return (
     <div className="space-y-6">
@@ -122,13 +226,39 @@ export default function EmployeeList() {
           <h1 className="text-2xl font-bold text-slate-900">Employee List</h1>
           <p className="text-sm text-slate-500 mt-1">Directory of all company employees.</p>
         </div>
-        <button
-          onClick={() => navigate('/add-employee')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition cursor-pointer"
-        >
-          <Plus size={16} />
-          Add Employee
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv"
+            className="hidden"
+            onChange={(e) => handleImportCSV(e.target.files?.[0])}
+          />
+          <button
+            type="button"
+            onClick={handleExportCSV}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer"
+          >
+            <Download size={16} />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            disabled={importing}
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer disabled:opacity-60"
+          >
+            <Upload size={16} />
+            {importing ? 'Importing...' : 'Import CSV'}
+          </button>
+          <button
+            onClick={() => navigate('/add-employee')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition cursor-pointer"
+          >
+            <Plus size={16} />
+            Add Employee
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">

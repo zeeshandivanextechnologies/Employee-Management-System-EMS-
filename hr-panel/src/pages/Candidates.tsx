@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Search, Plus, Pencil, Trash2 } from 'lucide-react';
+import { Search, Plus, Pencil, Trash2, LayoutGrid, List } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface CandidateRow {
   id: string;
@@ -27,12 +28,16 @@ const stages = [
 export default function Candidates() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<CandidateRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [stageFilter, setStageFilter] = useState('All');
+  const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
+  const [dragId, setDragId] = useState<string | null>(null);
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/recruitment/candidates`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -40,7 +45,8 @@ export default function Candidates() {
       })
       .catch(() => {
         toast.error('Unable to load candidates');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleStageChange = async (id: string, nextStage: string) => {
@@ -78,6 +84,10 @@ export default function Candidates() {
     return matchesStage && matchesQuery;
   });
 
+  if (loading) {
+    return <PageLoader text="Loading candidates..." />;
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -85,13 +95,31 @@ export default function Candidates() {
           <h1 className="text-2xl font-bold text-slate-900">Candidates</h1>
           <p className="text-sm text-slate-500 mt-1">Track applicants across screening, interviews, and offers.</p>
         </div>
-        <button
-          onClick={() => navigate('/add-candidate')}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition cursor-pointer"
-        >
-          <Plus size={16} />
-          Add Candidate
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-white p-0.5">
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${viewMode === 'table' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+            >
+              <List size={14} /> Table
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('kanban')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${viewMode === 'kanban' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-50'}`}
+            >
+              <LayoutGrid size={14} /> Kanban
+            </button>
+          </div>
+          <button
+            onClick={() => navigate('/add-candidate')}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition cursor-pointer"
+          >
+            <Plus size={16} />
+            Add Candidate
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -121,6 +149,74 @@ export default function Candidates() {
           </div>
         </div>
 
+        {viewMode === 'kanban' ? (
+          <div className="p-4 overflow-x-auto">
+            <div className="flex gap-4 min-w-max">
+              {stages.filter((s) => s !== 'All').map((stage) => {
+                const colRows = rows.filter(
+                  (r) =>
+                    r.stage === stage &&
+                    (!query.trim() ||
+                      Object.values(r).some((v) =>
+                        String(v || '').toLowerCase().includes(query.toLowerCase())
+                      ))
+                );
+                return (
+                  <div
+                    key={stage}
+                    onDragOver={(e) => e.preventDefault()}
+                    onDrop={() => {
+                      if (dragId) {
+                        const dragged = rows.find((x) => x.id === dragId);
+                        if (dragged && dragged.stage !== stage) {
+                          handleStageChange(dragId, stage);
+                        }
+                        setDragId(null);
+                      }
+                    }}
+                    className="w-64 shrink-0 bg-slate-50 rounded-xl border border-slate-200/80 p-3 space-y-2.5 min-h-[260px]"
+                  >
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-xs font-bold text-slate-700">{stage}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-600">
+                        {colRows.length}
+                      </span>
+                    </div>
+                    {colRows.length === 0 ? (
+                      <div className="text-[11px] text-slate-400 text-center py-6 border border-dashed border-slate-200 rounded-lg">
+                        Drop candidate here
+                      </div>
+                    ) : (
+                      colRows.map((c) => (
+                        <div
+                          key={c.id}
+                          draggable
+                          onDragStart={() => setDragId(c.id)}
+                          onDragEnd={() => setDragId(null)}
+                          className="bg-white rounded-xl border border-slate-200/80 p-3 shadow-xs cursor-grab active:cursor-grabbing hover:border-rose-300 transition space-y-1.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="text-xs font-bold text-slate-900">{c.full_name}</span>
+                            <button
+                              type="button"
+                              onClick={() => navigate(`/add-candidate?edit=${c.id}`)}
+                              className="text-blue-600 hover:bg-blue-50 p-1 rounded cursor-pointer"
+                              title="Edit Candidate"
+                            >
+                              <Pencil size={12} />
+                            </button>
+                          </div>
+                          <div className="text-[11px] text-slate-600 truncate">{c.applied_job || '—'}</div>
+                          <div className="text-[10px] text-slate-400 truncate">{c.email || c.mobile || c.id}</div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
@@ -186,6 +282,7 @@ export default function Candidates() {
             </tbody>
           </table>
         </div>
+        )}
       </div>
     </div>
   );

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -35,20 +36,27 @@ export default function PostNoticePage() {
 
   const [noticeCode, setNoticeCode] = useState(() => `NTC-${Date.now().toString().slice(-6)}`);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('Company Townhall');
-  const [priority, setPriority] = useState('Normal');
-  const [targetAudience, setTargetAudience] = useState('All Employees');
+  const [category, setCategory] = useState('');
+  const [priority, setPriority] = useState('');
+  const [targetAudience, setTargetAudience] = useState('');
   const [department, setDepartment] = useState('');
   const [publishDate, setPublishDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [expiryDate, setExpiryDate] = useState('');
   const [isPinned, setIsPinned] = useState(false);
-  const [status, setStatus] = useState('Published');
-  const [postedBy, setPostedBy] = useState('HR & Admin Team');
+  const [status, setStatus] = useState('');
+  const [postedBy, setPostedBy] = useState('');
   const [summary, setSummary] = useState('');
   const [content, setContent] = useState('');
   const [actionLink, setActionLink] = useState('');
 
   useEffect(() => {
+    fetch(`${baseUrl}/account`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res?.data?.fullName) setPostedBy(res.data.fullName);
+      })
+      .catch(() => { });
+
     fetch(`${baseUrl}/employees/meta`)
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
@@ -142,7 +150,7 @@ export default function PostNoticePage() {
   };
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading notice details...</div>;
+    return <PageLoader text="Loading notice details..." />;
   }
 
   return (

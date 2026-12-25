@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, Power, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface PolicyRow {
   id: string;
@@ -20,12 +21,14 @@ const statuses = ['All', 'Active', 'Inactive'];
 export default function LeavePolicies() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<PolicyRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/leaves/policies`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -33,7 +36,8 @@ export default function LeavePolicies() {
       })
       .catch(() => {
         toast.error('Unable to load leave policies');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleToggleStatus = async (row: PolicyRow) => {
@@ -71,6 +75,10 @@ export default function LeavePolicies() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading leave policies..." />;
+  }
 
   return (
     <div className="space-y-6">

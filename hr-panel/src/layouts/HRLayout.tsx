@@ -100,6 +100,7 @@ type NavItemConfig = { label: string; path: string; icon: IconName | string };
 const defaultNavItems: NavItemConfig[] = [
   { label: 'Dashboard', path: '/', icon: 'LayoutDashboard' },
   { label: 'Employee List', path: '/employees', icon: 'Users' },
+  { label: 'Org Chart', path: '/org-chart', icon: 'Users' },
   { label: 'Recruitment', path: '/recruitment', icon: 'Briefcase' },
   { label: 'Candidates', path: '/candidates', icon: 'UserSearch' },
   { label: 'Interviews', path: '/interviews', icon: 'CalendarClock' },
@@ -132,7 +133,7 @@ const defaultNavItems: NavItemConfig[] = [
 const defaultLayoutConfig = {
   brand: { shortName: 'EM', name: 'EMS People', panelLabel: 'HR Panel' },
   headerTitle: 'Human Resources & People Operations',
-  defaultAccount: { fullName: 'HR Manager', email: 'hr@company.com', avatarUrl: '' },
+  defaultAccount: { fullName: '', email: '', avatarUrl: '' },
   navItems: defaultNavItems,
 };
 

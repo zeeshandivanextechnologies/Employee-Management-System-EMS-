@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button, Chip, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { useAppTheme } from '../../context/ThemeContext';
+import { apiClient, getEmployeeCode } from '../../config/api';
 
 const REQUEST_TYPES = [
   'Salary Certificate',
@@ -14,22 +15,13 @@ const REQUEST_TYPES = [
   'General HR Query',
 ];
 
-const INITIAL_REQUESTS = [
-  {
-    id: 'HR-1042',
-    type: 'Salary Certificate',
-    subject: 'Bank Loan Salary Certificate',
-    date: '02 Dec 2026',
-    status: 'Approved',
-  },
-  {
-    id: 'HR-1038',
-    type: 'Employment Verification',
-    subject: 'Visa Application Letter',
-    date: '25 Nov 2026',
-    status: 'In Review',
-  },
-];
+interface HRRequestItem {
+  id: string;
+  type: string;
+  subject: string;
+  date: string;
+  status: string;
+}
 
 function getStatusTone(status?: string, isDark?: boolean) {
   if (status === 'Approved') {
@@ -50,26 +42,61 @@ function getStatusTone(status?: string, isDark?: boolean) {
 export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
   const { isDark } = useAppTheme();
   const [tab, setTab] = useState('history');
-  const [requests, setRequests] = useState(INITIAL_REQUESTS);
+  const [requests, setRequests] = useState<HRRequestItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [selectedType, setSelectedType] = useState(REQUEST_TYPES[0]);
   const [subject, setSubject] = useState('');
   const [details, setDetails] = useState('');
 
-  const handleSubmit = () => {
+  const loadRequests = async () => {
+    setLoading(true);
+    try {
+      const code = getEmployeeCode();
+      const res = await apiClient.get(`/operations/tickets?employeeCode=${encodeURIComponent(code)}`);
+      const rows = Array.isArray(res.data?.data) ? res.data.data : [];
+      setRequests(
+        rows
+          .filter((t: any) => String(t.category || '').toLowerCase().includes('hr') || String(t.subject || '').startsWith('['))
+          .map((t: any) => ({
+            id: t.ticket_code || `HR-${t.id}`,
+            type: t.category || 'HR Support',
+            subject: t.subject || t.title || 'HR Request',
+            date: t.created_at ? String(t.created_at).slice(0, 10) : '—',
+            status: t.status || 'Open',
+          }))
+      );
+    } catch {
+      setRequests([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadRequests();
+  }, []);
+
+  const handleSubmit = async () => {
     if (!subject.trim()) return;
-    setRequests((prev) => [
-      {
-        id: `HR-${Math.floor(1050 + Math.random() * 900)}`,
-        type: selectedType,
-        subject: subject.trim(),
-        date: 'Today',
-        status: 'Pending',
-      },
-      ...prev,
-    ]);
-    setSubject('');
-    setDetails('');
-    setTab('history');
+    setSubmitting(true);
+    try {
+      await apiClient.post('/operations/tickets', {
+        employeeCode: getEmployeeCode(),
+        subject: `[${selectedType}] ${subject.trim()}`,
+        category: 'HR Support',
+        priority: 'Medium',
+        description: details.trim(),
+      });
+      setSubject('');
+      setDetails('');
+      setTab('history');
+      await loadRequests();
+    } catch {
+      // keep form state for retry
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -189,6 +216,8 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
           <Button
             mode="contained"
             onPress={handleSubmit}
+            loading={submitting}
+            disabled={submitting || !subject.trim()}
             style={styles.btn}
             contentStyle={styles.btnContent}
             labelStyle={styles.btnLabel}
@@ -197,12 +226,22 @@ export default function HRRequestsScreen({ onBack }: { onBack?: () => void }) {
             Submit HR Request
           </Button>
         </Card>
+      ) : loading ? (
+        <View style={{ paddingVertical: 40, alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
       ) : (
         <>
           <View style={styles.listHeader}>
             <Text style={[styles.listTitle, isDark && { color: '#F1F5F9' }]}>My Requests</Text>
             <Text style={[styles.listCount, isDark && { color: '#94A3B8' }]}>{requests.length} entries</Text>
           </View>
+
+          {requests.length === 0 ? (
+            <Card style={{ ...styles.card, ...(isDark ? { backgroundColor: '#0F172A', borderColor: '#1E293B' } : {}) }}>
+              <Text style={styles.mutedText}>No HR requests submitted yet.</Text>
+            </Card>
+          ) : null}
 
           {requests.map((r) => {
             const tone = getStatusTone(r.status, isDark);

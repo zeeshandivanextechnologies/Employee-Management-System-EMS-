@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Download, Pencil, Power, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface HolidayRow {
   id: string;
@@ -20,12 +21,14 @@ const statuses = ['All', 'Active', 'Inactive'];
 export default function HolidayCalendar() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<HolidayRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/holidays`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -33,7 +36,8 @@ export default function HolidayCalendar() {
       })
       .catch(() => {
         toast.error('Unable to load holidays');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleToggleStatus = async (row: HolidayRow) => {
@@ -98,6 +102,10 @@ export default function HolidayCalendar() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading holiday calendar..." />;
+  }
 
   return (
     <div className="space-y-6">

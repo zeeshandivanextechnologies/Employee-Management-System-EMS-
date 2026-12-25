@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Award, RotateCcw, X } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -10,30 +11,30 @@ const labelCls = 'block text-xs font-semibold text-slate-500 mb-1';
 
 function getInitialForm() {
   return {
-    appraisalId: 'Auto-Generated on Save',
+    appraisalId: '',
     employeeId: '',
     employeeName: '',
     department: '',
     currentDesignation: '',
     newDesignation: '',
-    reviewCycle: 'Q4 2026 Appraisal',
+    reviewCycle: '',
     // Performance & Delivery
     projectsCompleted: 0,
     tasksCompleted: 0,
-    codeQuality: 4,
-    problemSolving: 4,
-    teamworkComm: 4,
+    codeQuality: 0,
+    problemSolving: 0,
+    teamworkComm: 0,
     // Summary & Goals
     keyAchievements: '',
     areasOfImprovement: '',
     futureGoals: '',
     // Salary & HR Decision
-    currentCtc: 600000,
-    incrementPct: 12,
+    currentCtc: 0,
+    incrementPct: 0,
     effectiveDate: new Date().toISOString().slice(0, 10),
     managerFeedback: '',
-    status: 'Pending',
-    approvedBy: 'HR Admin',
+    status: '',
+    approvedBy: '',
   };
 }
 
@@ -42,43 +43,59 @@ export default function NewAppraisalPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<{ id: string; name: string; department?: string; designation?: string }[]>([]);
   const [form, setForm] = useState(getInitialForm);
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.employees)) setEmployees(d.employees);
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/performance/appraisals/${editId}`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/account`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const a = d?.appraisal;
-          if (a) {
-            setForm((prev) => ({
-              ...prev,
-              ...(a.details || {}),
-              appraisalId: a.id,
-              employeeId: a.employee_id || '',
-              employeeName: a.employee_name || '',
-              department: a.department || '',
-              currentDesignation: a.current_designation || '',
-              newDesignation: a.new_designation || '',
-              currentCtc: Number(a.current_ctc ?? prev.currentCtc),
-              incrementPct: Number(a.increment_pct ?? prev.incrementPct),
-              effectiveDate: a.effective_date ? String(a.effective_date).slice(0, 10) : prev.effectiveDate,
-              status: a.status || prev.status,
-            }));
+          if (d?.data?.fullName) {
+            setForm((prev) => ({ ...prev, approvedBy: prev.approvedBy || d.data.fullName }));
           }
         })
-        .catch(() => { });
+        .catch(() => { }),
+      fetch(`${baseUrl}/employees`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.employees)) setEmployees(d.employees);
+        })
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/performance/appraisals/${editId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const a = d?.appraisal;
+            if (a) {
+              setForm((prev) => ({
+                ...prev,
+                ...(a.details || {}),
+                appraisalId: a.id,
+                employeeId: a.employee_id || '',
+                employeeName: a.employee_name || '',
+                department: a.department || '',
+                currentDesignation: a.current_designation || '',
+                newDesignation: a.new_designation || '',
+                currentCtc: Number(a.current_ctc ?? prev.currentCtc),
+                incrementPct: Number(a.increment_pct ?? prev.incrementPct),
+                effectiveDate: a.effective_date ? String(a.effective_date).slice(0, 10) : prev.effectiveDate,
+                status: a.status || prev.status,
+              }));
+            }
+          })
+          .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string | number) => {
@@ -141,6 +158,10 @@ export default function NewAppraisalPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading appraisal form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, CheckCircle2, XCircle, Pencil, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface CorrectionRow {
   id: string;
@@ -22,27 +23,30 @@ export default function AttendanceCorrections() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<CorrectionRow[]>([]);
   const [empCorrections, setEmpCorrections] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/attendance/my-corrections`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.success && Array.isArray(d.data)) setEmpCorrections(d.data);
-      })
-      .catch(() => { });
-
-    fetch(`${baseUrl}/attendance/corrections`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.corrections)) setRows(d.corrections);
-      })
-      .catch(() => {
-        toast.error('Unable to load attendance corrections');
-      });
+    setLoading(true);
+    Promise.all([
+      fetch(`${baseUrl}/attendance/my-corrections`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.success && Array.isArray(d.data)) setEmpCorrections(d.data);
+        })
+        .catch(() => { }),
+      fetch(`${baseUrl}/attendance/corrections`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.corrections)) setRows(d.corrections);
+        })
+        .catch(() => {
+          toast.error('Unable to load attendance corrections');
+        }),
+    ]).finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleRowStatus = async (row: CorrectionRow, status: 'Approved' | 'Rejected') => {
@@ -81,6 +85,10 @@ export default function AttendanceCorrections() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading attendance corrections..." />;
+  }
 
   return (
     <div className="space-y-6">

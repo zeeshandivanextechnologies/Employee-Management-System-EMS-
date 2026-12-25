@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Award, TrendingUp, Eye, X, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 export default function MyPerformance() {
   const baseUrl = API_BASE;
@@ -15,7 +16,7 @@ export default function MyPerformance() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
+  const employeeId = stored.employeeCode || '';
   const employeeName = stored.fullName || '';
 
   const [appraisals, setAppraisals] = useState<any[]>([]);
@@ -53,6 +54,10 @@ export default function MyPerformance() {
       document.body.style.overflow = '';
     };
   }, [selected]);
+
+  if (loading) {
+    return <PageLoader text="Loading performance..." />;
+  }
 
   return (
     <div className="space-y-6">

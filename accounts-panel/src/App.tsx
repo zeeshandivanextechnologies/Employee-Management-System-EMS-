@@ -6,6 +6,7 @@ import LoginPage from './pages/LoginPage';
 import SalaryStructurePage from './pages/SalaryStructurePage';
 import PayrollProcessingPage from './pages/PayrollProcessingPage';
 import PayslipPage from './pages/PayslipPage';
+import FnFSettlement from './pages/FnFSettlement';
 import FnFSettlementPage from './pages/FnFSettlementPage';
 import PayrollVerification from './pages/PayrollVerification';
 import PayrollRegister from './pages/PayrollRegister';
@@ -38,7 +39,8 @@ export default function App() {
           <Route path="/expense-verification" element={<ExpenseVerification />} />
           <Route path="/reimbursement" element={<Reimbursement />} />
           <Route path="/tax-reports" element={<TaxReports />} />
-          <Route path="/fnf-settlement" element={<FnFSettlementPage />} />
+          <Route path="/fnf-settlement" element={<FnFSettlement />} />
+          <Route path="/fnf-settlement-page" element={<FnFSettlementPage />} />
           <Route path="/payment-reports" element={<PaymentReports />} />
 
 

@@ -16,7 +16,7 @@ export default function ApplyLeavePage() {
     }
   })();
 
-  const [leaveType, setLeaveType] = useState('Casual Leave');
+  const [leaveType, setLeaveType] = useState('');
   const [fromDate, setFromDate] = useState(new Date().toISOString().slice(0, 10));
   const [toDate, setToDate] = useState(new Date().toISOString().slice(0, 10));
   const [reason, setReason] = useState('');
@@ -30,8 +30,8 @@ export default function ApplyLeavePage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          employeeId: stored.employeeCode || 'EMP001',
-          employeeName: stored.fullName || 'Employee',
+          employeeId: stored.employeeCode || '',
+          employeeName: stored.fullName || '',
           department: stored.department || '',
           leaveType,
           fromDate,

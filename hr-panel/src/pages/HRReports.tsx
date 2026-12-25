@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface HRReportRow {
   id: string;
@@ -26,12 +27,14 @@ const statuses = ['All', 'Ready', 'Processing', 'Archived'];
 export default function HRReports() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<HRReportRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/hr-reports`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -39,7 +42,8 @@ export default function HRReports() {
       })
       .catch(() => {
         toast.error('Unable to load HR reports');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleMarkReady = async (row: HRReportRow) => {
@@ -76,6 +80,10 @@ export default function HRReports() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading HR reports..." />;
+  }
 
   return (
     <div className="space-y-6">

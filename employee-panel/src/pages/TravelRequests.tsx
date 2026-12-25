@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 export default function TravelRequests() {
   const baseUrl = API_BASE;
@@ -15,8 +16,8 @@ export default function TravelRequests() {
     }
   })();
 
-  const empCode = stored.employeeCode || 'EMP001';
-  const empName = stored.fullName || 'Employee';
+  const empCode = stored.employeeCode || '';
+  const empName = stored.fullName || '';
 
   const [requests, setRequests] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -25,15 +26,15 @@ export default function TravelRequests() {
 
   const [form, setForm] = useState({
     purpose: '',
-    travelType: 'Domestic',
-    travelCategory: 'Client Meeting',
+    travelType: '',
+    travelCategory: '',
     fromLocation: '',
     destination: '',
     fromDate: new Date().toISOString().slice(0, 10),
     toDate: new Date().toISOString().slice(0, 10),
-    travelMode: 'Flight',
-    accommodation: 'Yes',
-    localTransport: 'Yes',
+    travelMode: '',
+    accommodation: '',
+    localTransport: '',
     travelCost: '0',
     accommodationBudget: '0',
     foodAllowance: '0',
@@ -116,6 +117,10 @@ export default function TravelRequests() {
       toast.error('Failed to cancel');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading travel requests..." />;
+  }
 
   return (
     <div className="space-y-6">

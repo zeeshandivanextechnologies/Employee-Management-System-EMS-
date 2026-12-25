@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Briefcase, ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -21,9 +22,11 @@ export default function CreateJobOpeningPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(Boolean(editId));
 
   useEffect(() => {
     if (!editId) return;
+    setLoading(true);
     const api = API_BASE;
     fetch(`${api}/recruitment/jobs/${editId}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -43,7 +46,8 @@ export default function CreateJobOpeningPage() {
           }));
         }
       })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => setLoading(false));
   }, [editId]);
   const [meta, setMeta] = useState({
     departments: [] as string[],
@@ -53,17 +57,17 @@ export default function CreateJobOpeningPage() {
 
   const [form, setForm] = useState({
     // 1. Basic Job Information
-    jobId: 'Auto-Generated on Save',
+    jobId: '',
     jobTitle: '',
-    department: 'Software Development',
+    department: '',
     designation: '',
     vacancies: 1,
-    jobCategory: 'Engineering',
-    employmentType: 'Full Time',
-    workMode: 'On-site',
+    jobCategory: '',
+    employmentType: '',
+    workMode: '',
     jobLocation: '',
-    branch: 'Jaipur HQ',
-    priority: 'Medium',
+    branch: '',
+    priority: '',
     // 2. Job Description
     jobDescription: '',
     rolesResponsibilities: '',
@@ -73,18 +77,18 @@ export default function CreateJobOpeningPage() {
     technicalRequirements: '',
     toolsTechnologies: '',
     // 3. Experience & Qualification
-    minExp: 1,
-    maxExp: 4,
-    expLevel: 'Mid-Level',
-    minQualification: 'B.Tech / B.E. / MCA',
+    minExp: 0,
+    maxExp: 0,
+    expLevel: '',
+    minQualification: '',
     preferredQualification: '',
-    specialization: 'Computer Science / IT',
+    specialization: '',
     certifications: '',
     // 4. Salary Information
-    salaryType: 'Monthly',
+    salaryType: '',
     minSalary: '',
     maxSalary: '',
-    salaryNegotiable: 'Yes',
+    salaryNegotiable: '',
     benefits: [] as string[],
     otherBenefits: '',
     // 5. Technical Requirements
@@ -93,16 +97,16 @@ export default function CreateJobOpeningPage() {
     backendTech: '',
     databaseTech: '',
     frameworks: '',
-    versionControl: 'Git / GitHub',
+    versionControl: '',
     cloudKnowledge: '',
     devopsKnowledge: '',
     otherTechSkills: '',
     // 6. Hiring & Recruitment Details
     hiringManager: '',
     assignedRecruiter: '',
-    interviewRounds: '3 Rounds (Screening, Technical, HR)',
+    interviewRounds: '',
     interviewPanel: '',
-    interviewMode: 'Online',
+    interviewMode: '',
     screeningProcess: 'Resume Screening + Call',
     technicalTestRequired: 'Yes',
     assessmentRequired: 'Yes',
@@ -176,6 +180,10 @@ export default function CreateJobOpeningPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading job opening form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

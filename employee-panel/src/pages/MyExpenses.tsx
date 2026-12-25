@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye, Plus, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const CATEGORIES = [
   'Travel Expense',
@@ -27,8 +28,8 @@ export default function MyExpenses() {
     }
   })();
 
-  const empCode = stored.employeeCode || 'EMP001';
-  const empName = stored.fullName || 'Employee';
+  const empCode = stored.employeeCode || '';
+  const empName = stored.fullName || '';
 
   const [expenses, setExpenses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -40,10 +41,10 @@ export default function MyExpenses() {
   const [selected, setSelected] = useState<any | null>(null);
   const [form, setForm] = useState({
     title: '',
-    category: 'Travel Expense',
+    category: '',
     expenseDate: new Date().toISOString().slice(0, 10),
     amount: '',
-    paymentMethod: 'UPI',
+    paymentMethod: '',
     description: '',
     receiptName: '',
   });
@@ -139,6 +140,10 @@ export default function MyExpenses() {
       toast.error('Failed to cancel');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading expenses..." />;
+  }
 
   return (
     <div className="space-y-6">

@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft } from 'lucide-react';
 import { API_BASE } from '../services/api';
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -19,6 +20,7 @@ export default function AddSalaryPage() {
     API_BASE;
 
   const [employees, setEmployees] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // 1. Employee Information
@@ -29,19 +31,19 @@ export default function AddSalaryPage() {
   const [salaryMonth, setSalaryMonth] = useState(() => new Date().toISOString().slice(0, 7));
 
   // 2. Earnings
-  const [basic, setBasic] = useState('30000');
-  const [hra, setHra] = useState('12000');
-  const [conveyance, setConveyance] = useState('2000');
-  const [medical, setMedical] = useState('1500');
-  const [special, setSpecial] = useState('5000');
+  const [basic, setBasic] = useState('0');
+  const [hra, setHra] = useState('0');
+  const [conveyance, setConveyance] = useState('0');
+  const [medical, setMedical] = useState('0');
+  const [special, setSpecial] = useState('0');
   const [otherAllowance, setOtherAllowance] = useState('0');
   const [bonus, setBonus] = useState('0');
   const [overtime, setOvertime] = useState('0');
 
   // 3. Deductions
-  const [pf, setPf] = useState('1800');
+  const [pf, setPf] = useState('0');
   const [esi, setEsi] = useState('0');
-  const [pt, setPt] = useState('200');
+  const [pt, setPt] = useState('0');
   const [tds, setTds] = useState('0');
   const [loanDed, setLoanDed] = useState('0');
   const [advanceDed, setAdvanceDed] = useState('0');
@@ -56,41 +58,51 @@ export default function AddSalaryPage() {
   // 5. Additional
   const [payslipAttachment, setPayslipAttachment] = useState('');
   const [remarks, setRemarks] = useState('');
-  const [createdBy] = useState('HR Manager');
+  const [createdBy, setCreatedBy] = useState('');
   const [approvedBy, setApprovedBy] = useState('');
   const [approvalDate, setApprovalDate] = useState('');
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        const list = d?.employees || d?.data || [];
-        if (Array.isArray(list)) {
-          setEmployees(list);
-          if (editId) {
-            const emp = list.find((x: any) => (x.id || x.employee_id) === editId);
-            if (emp) {
-              setEmployeeCode(editId);
-              setDepartment(emp.department || '');
-              setDesignation(emp.designation || '');
-              setJoiningDate(emp.joining_date ? String(emp.joining_date).slice(0, 10) : '');
-            }
-          }
-        }
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/accounts/salary-structures`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/account`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const list = d?.structures || d?.data || [];
-          const existing = Array.isArray(list) ? list.find((s: any) => s.employee_code === editId) : null;
-          if (existing) {
-            const dt = existing.details || {};
-            setBasic(String(existing.basic_salary ?? 30000));
-            setHra(String(existing.hra ?? 12000));
-            setSpecial(String(existing.allowances ?? 5000));
+          if (d?.data?.fullName) setCreatedBy(d.data.fullName);
+        })
+        .catch(() => { }),
+      fetch(`${baseUrl}/employees`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          const list = d?.employees || d?.data || [];
+          if (Array.isArray(list)) {
+            setEmployees(list);
+            if (editId) {
+              const emp = list.find((x: any) => (x.id || x.employee_id) === editId);
+              if (emp) {
+                setEmployeeCode(editId);
+                setDepartment(emp.department || '');
+                setDesignation(emp.designation || '');
+                setJoiningDate(emp.joining_date ? String(emp.joining_date).slice(0, 10) : '');
+              }
+            }
+          }
+        })
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/accounts/salary-structures`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const list = d?.structures || d?.data || [];
+            const existing = Array.isArray(list) ? list.find((s: any) => s.employee_code === editId) : null;
+            if (existing) {
+              const dt = existing.details || {};
+              setBasic(String(existing.basic_salary ?? 0));
+              setHra(String(existing.hra ?? 0));
+              setSpecial(String(existing.allowances ?? 0));
             setConveyance('0');
             setMedical('0');
             setPf(String(dt.pf ?? existing.deductions ?? 0));
@@ -105,8 +117,11 @@ export default function AddSalaryPage() {
             if (dt.approvalDate) setApprovalDate(dt.approvalDate);
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const grossSalary =
@@ -194,6 +209,10 @@ export default function AddSalaryPage() {
       setSaving(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading salary form..." />;
+  }
 
   return (
     <div className="space-y-6 w-full">

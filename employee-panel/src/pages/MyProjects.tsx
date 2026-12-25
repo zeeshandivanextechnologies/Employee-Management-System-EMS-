@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { FolderKanban, Eye, X, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface ProjectRow {
   id: string;
@@ -28,7 +29,7 @@ export default function MyProjects() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
+  const employeeId = stored.employeeCode || '';
 
   const [rows, setRows] = useState<ProjectRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -51,6 +52,10 @@ export default function MyProjects() {
       document.body.style.overflow = '';
     };
   }, [selected]);
+
+  if (loading) {
+    return <PageLoader text="Loading projects..." />;
+  }
 
   return (
     <div className="space-y-6">

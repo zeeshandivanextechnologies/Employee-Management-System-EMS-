@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { CalendarDays, RotateCcw, X, ArrowLeft } from 'lucide-react';
 import { API_BASE } from '../services/api';
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -10,21 +11,21 @@ const labelCls = 'block text-xs font-semibold text-slate-500 mb-1';
 
 function getInitialForm() {
   return {
-    holidayId: 'Auto-Generated on Save',
+    holidayId: '',
     holidayName: '',
     holidayDate: '',
-    holidayType: 'National',
-    category: 'Public Holiday',
-    department: 'All Departments',
-    location: 'All Locations',
-    employeeType: 'All Employees',
+    holidayType: '',
+    category: '',
+    department: '',
+    location: '',
+    employeeType: '',
     description: '',
-    duration: 'Full Day',
-    startTime: '09:30',
-    endTime: '13:30',
-    recurring: 'Yes',
-    repeatEveryYear: 'Yes',
-    status: 'Active',
+    duration: '',
+    startTime: '',
+    endTime: '',
+    recurring: '',
+    repeatEveryYear: '',
+    status: '',
   };
 }
 
@@ -33,6 +34,7 @@ export default function AddHolidayPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState({ departments: [] as string[], branches: [] as string[] });
   const [form, setForm] = useState(getInitialForm);
 
@@ -40,36 +42,43 @@ export default function AddHolidayPage() {
     API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees/meta`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) setMeta({ departments: d.departments || [], branches: d.branches || [] });
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/holidays/${editId}`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/employees/meta`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const h = d?.holiday;
-          if (h) {
-            setForm((prev) => ({
-              ...prev,
-              ...(h.details || {}),
-              holidayId: h.id,
-              holidayName: h.holiday_name || '',
-              holidayDate: h.holiday_date ? String(h.holiday_date).slice(0, 10) : '',
-              holidayType: h.holiday_type || prev.holidayType,
-              category: h.category || prev.category,
-              department: h.department || prev.department,
-              location: h.location || prev.location,
-              duration: h.duration || prev.duration,
-              status: h.status || prev.status,
-            }));
-          }
+          if (d) setMeta({ departments: d.departments || [], branches: d.branches || [] });
         })
-        .catch(() => { });
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/holidays/${editId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const h = d?.holiday;
+            if (h) {
+              setForm((prev) => ({
+                ...prev,
+                ...(h.details || {}),
+                holidayId: h.id,
+                holidayName: h.holiday_name || '',
+                holidayDate: h.holiday_date ? String(h.holiday_date).slice(0, 10) : '',
+                holidayType: h.holiday_type || prev.holidayType,
+                category: h.category || prev.category,
+                department: h.department || prev.department,
+                location: h.location || prev.location,
+                duration: h.duration || prev.duration,
+                status: h.status || prev.status,
+              }));
+            }
+          })
+          .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string) => {
@@ -105,6 +114,10 @@ export default function AddHolidayPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading holiday form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

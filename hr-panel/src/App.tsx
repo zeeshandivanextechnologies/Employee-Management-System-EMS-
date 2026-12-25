@@ -54,6 +54,8 @@ import TravelRequests from './pages/TravelRequests';
 import ResignationRequests from './pages/ResignationRequests';
 import ExitManagement from './pages/ExitManagement';
 import HRReports from './pages/HRReports';
+import OrgChart from './pages/OrgChart';
+import ErrorPage from './pages/ErrorPage';
 
 export default function App() {
   return (
@@ -63,6 +65,7 @@ export default function App() {
         <Route element={<HRLayout />}>
           <Route path="/" element={<Dashboard />} />
           <Route path="/employees" element={<EmployeeList />} />
+          <Route path="/org-chart" element={<OrgChart />} />
           <Route path="/add-employee" element={<AddEmployeePage />} />
           <Route path="/employee-profile/:id" element={<EmployeeProfile />} />
           <Route path="/recruitment" element={<Recruitment />} />
@@ -114,8 +117,8 @@ export default function App() {
           <Route path="/exit-management" element={<ExitManagement />} />
           <Route path="/reports" element={<HRReports />} />
           <Route path="/account" element={<AccountPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
+        <Route path="*" element={<ErrorPage />} />
       </Routes>
     </BrowserRouter>
   );

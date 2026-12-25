@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, RefreshCw, Download, Send, PauseCircle, Eye } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface PrepRow {
   empId: string;
@@ -21,6 +22,7 @@ const statuses = ['All', 'Ready', 'Pending Review', 'Sent to Accounts', 'On Hold
 export default function PayrollPreparation() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<PrepRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [syncing, setSyncing] = useState(false);
@@ -28,6 +30,7 @@ export default function PayrollPreparation() {
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/payroll/preparation`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -35,7 +38,8 @@ export default function PayrollPreparation() {
       })
       .catch(() => {
         toast.error('Unable to load payroll preparation');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleSyncAttendance = async () => {
@@ -95,6 +99,10 @@ export default function PayrollPreparation() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading payroll preparation..." />;
+  }
 
   return (
     <div className="space-y-6">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { UserMinus, Plus, X, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const REASONS = [
   'Better Opportunity',
@@ -24,8 +25,8 @@ export default function MyResignation() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
-  const employeeName = stored.fullName || 'Employee';
+  const employeeId = stored.employeeCode || '';
+  const employeeName = stored.fullName || '';
   const department = stored.department || '';
   const designation = stored.designation || '';
 
@@ -39,7 +40,7 @@ export default function MyResignation() {
     d.setDate(d.getDate() + 60);
     return d.toISOString().slice(0, 10);
   });
-  const [reason, setReason] = useState('Better Opportunity');
+  const [reason, setReason] = useState('');
   const [handoverTo, setHandoverTo] = useState('');
   const [exitNotes, setExitNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -107,6 +108,10 @@ export default function MyResignation() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading resignation details..." />;
+  }
 
   return (
     <div className="space-y-6">

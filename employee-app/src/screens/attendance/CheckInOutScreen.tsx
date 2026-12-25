@@ -1,12 +1,49 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Button, Chip, SegmentedButtons, Text, TextInput } from 'react-native-paper';
+import { ActivityIndicator, Button, SegmentedButtons, Text, TextInput } from 'react-native-paper';
 import { Card, ScreenShell } from '../../components/AppUI';
 import { colors, radius } from '../../theme/tokens';
 import { useDarkOverrides } from '../../theme/darkStyles';
 import { useAppTheme } from '../../context/ThemeContext';
 import { apiClient, getEmployeeCode } from '../../config/api';
+
+type GeoState = {
+  latitude: number | null;
+  longitude: number | null;
+  accuracy: number | null;
+  timestamp: number | null;
+  isMocked: boolean;
+  distanceMeters: number | null;
+  insideRadius: boolean | null;
+  checking: boolean;
+  message: string;
+  error: string;
+};
+
+const initialGeoState: GeoState = {
+  latitude: null,
+  longitude: null,
+  accuracy: null,
+  timestamp: null,
+  isMocked: false,
+  distanceMeters: null,
+  insideRadius: null,
+  checking: false,
+  message: '',
+  error: '',
+};
+
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+  const toRad = (v: number) => (v * Math.PI) / 180;
+  const R = 6371000;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
   const empCode = getEmployeeCode();
@@ -28,6 +65,9 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
   const [selfieUri, setSelfieUri] = useState('');
   const [activeBreak, setActiveBreak] = useState<any>(null);
   const [totalBreakMins, setTotalBreakMins] = useState(0);
+  const [workMode, setWorkMode] = useState('Office');
+  const [onBreak, setOnBreak] = useState(false);
+  const [geoState, setGeoState] = useState<GeoState>(initialGeoState);
 
   const queueKey = `@ems_offline_punches_${empCode}`;
 
@@ -72,8 +112,6 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
       await loadToday();
     }
   };
-  const [workMode, setWorkMode] = useState('Office');
-  const [onBreak, setOnBreak] = useState(false);
 
   const loadToday = async () => {
     setLoading(true);
@@ -160,6 +198,91 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
   const checkedIn = Boolean(todayRecord && (todayRecord.checkIn || todayRecord.check_in) && !(todayRecord.checkOut || todayRecord.check_out));
   const checkedOut = Boolean(todayRecord && (todayRecord.checkOut || todayRecord.check_out));
 
+  const getCurrentPositionAsync = () =>
+    new Promise<{
+      latitude: number;
+      longitude: number;
+      accuracy: number | null;
+      timestamp: number | null;
+      isMocked: boolean;
+    }>((resolve, reject) => {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
+        reject(new Error('GPS location is not available on this device/browser.'));
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos: any) => {
+          const coords = pos?.coords || {};
+          const isMocked = Boolean(coords?.mocked ?? pos?.mocked ?? false);
+          resolve({
+            latitude: Number(coords.latitude),
+            longitude: Number(coords.longitude),
+            accuracy: typeof coords.accuracy === 'number' ? coords.accuracy : null,
+            timestamp: typeof pos?.timestamp === 'number' ? pos.timestamp : Date.now(),
+            isMocked,
+          });
+        },
+        (err: any) => reject(new Error(err?.message || 'Unable to fetch GPS location.')),
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+      );
+    });
+
+  const evaluateGeoLocation = async (opts?: { silent?: boolean }) => {
+    const silent = Boolean(opts?.silent);
+    if (!silent) {
+      setGeoState((prev) => ({ ...prev, checking: true, error: '', message: '' }));
+    } else {
+      setGeoState((prev) => ({ ...prev, checking: true }));
+    }
+    try {
+      const pos = await getCurrentPositionAsync();
+      const officeLat = Number(geoConfig?.latitude);
+      const officeLng = Number(geoConfig?.longitude);
+      const radiusMeters = Number(geoConfig?.radius_meters || 150);
+      const hasOfficeCoords = !Number.isNaN(officeLat) && !Number.isNaN(officeLng) && Boolean(geoConfig);
+      const distanceMeters = hasOfficeCoords
+        ? Math.round(haversineMeters(pos.latitude, pos.longitude, officeLat, officeLng))
+        : null;
+      const insideRadius = hasOfficeCoords ? (distanceMeters as number) <= radiusMeters : null;
+      const accuracyBad = pos.accuracy !== null && pos.accuracy > 200;
+      const stale = pos.timestamp !== null ? Math.abs(Date.now() - pos.timestamp) > 2 * 60 * 1000 : false;
+
+      let message = 'Location captured.';
+      let error = '';
+      if (pos.isMocked) {
+        error = 'Mock/fake GPS detected. Disable mock location before check-in.';
+      } else if (accuracyBad) {
+        error = `GPS accuracy is low (${Math.round(pos.accuracy || 0)}m). Move to an open area and retry.`;
+      } else if (stale) {
+        error = 'GPS location looks stale. Please retry location verification.';
+      } else if (geoConfig?.enabled && workMode === 'Office' && insideRadius === false) {
+        error = `Outside office radius (${distanceMeters}m away, allowed ${radiusMeters}m).`;
+      } else if (geoConfig?.enabled && workMode === 'Office' && insideRadius === true) {
+        message = `Inside office radius (${distanceMeters}m away).`;
+      } else if (hasOfficeCoords && distanceMeters !== null) {
+        message = `Location captured (${distanceMeters}m from office).`;
+      }
+
+      setGeoState({
+        latitude: pos.latitude,
+        longitude: pos.longitude,
+        accuracy: pos.accuracy,
+        timestamp: pos.timestamp,
+        isMocked: pos.isMocked,
+        distanceMeters,
+        insideRadius,
+        checking: false,
+        message,
+        error,
+      });
+      return { ...pos, distanceMeters, insideRadius, error };
+    } catch (err: any) {
+      const error = err?.message || 'Unable to verify location.';
+      setGeoState((prev) => ({ ...prev, checking: false, error, message: '' }));
+      return null;
+    }
+  };
+
   const handleCheckIn = async () => {
     setSubmitting(true);
     setGeoError('');
@@ -172,21 +295,30 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
       }
     }
     try {
-      let latitude: number | undefined;
-      let longitude: number | undefined;
-      if (typeof navigator !== 'undefined' && navigator.geolocation) {
-        await new Promise<void>((resolve) => {
-          navigator.geolocation.getCurrentPosition(
-            (pos) => {
-              latitude = pos.coords.latitude;
-              longitude = pos.coords.longitude;
-              resolve();
-            },
-            () => resolve(),
-            { timeout: 4000 }
-          );
-        });
+      let locationPayload: any = {};
+      const needsLocation = !(geoConfig?.enabled && workMode === 'Office' && qrToken.trim());
+      if (needsLocation) {
+        const geo = await evaluateGeoLocation();
+        if (!geo) {
+          setGeoError('Location verification failed. Please allow GPS access and retry.');
+          setSubmitting(false);
+          return;
+        }
+        if (geo.error) {
+          setGeoError(geo.error);
+          setSubmitting(false);
+          return;
+        }
+        locationPayload = {
+          latitude: geo.latitude,
+          longitude: geo.longitude,
+          accuracy: geo.accuracy,
+          isMocked: geo.isMocked,
+          locationTimestamp: geo.timestamp,
+          gpsAgeMs: geo.timestamp ? Math.max(0, Date.now() - geo.timestamp) : null,
+        };
       }
+
       const nowTime = new Date().toLocaleTimeString('en-US', {
         hour: '2-digit',
         minute: '2-digit',
@@ -199,10 +331,9 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
         checkIn: nowTime,
         workMode,
         status: 'Present',
-        latitude,
-        longitude,
         qrToken: qrToken.trim() || undefined,
         selfieUrl: selfieUri || undefined,
+        ...locationPayload,
       };
       try {
         await apiClient.post('/attendance/my-check-in', payload);
@@ -268,6 +399,13 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
     return () => clearInterval(id);
   }, [autoCheckout, checkedIn, checkedOut]);
 
+  useEffect(() => {
+    if (geoConfig && workMode === 'Office') {
+      // Pre-verify location for better UX when geofence is enabled.
+      evaluateGeoLocation({ silent: true }).catch(() => {});
+    }
+  }, [geoConfig?.enabled, geoConfig?.latitude, geoConfig?.longitude, geoConfig?.radius_meters, workMode]);
+
   const checkInTime = todayRecord?.checkIn || todayRecord?.check_in || '--:--';
   const checkOutTime = todayRecord?.checkOut || todayRecord?.check_out || '--:--';
   const isOnBreak = Boolean(activeBreak) || onBreak;
@@ -278,6 +416,16 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
     : checkedOut
       ? (isDark ? '#172554' : '#EFF6FF')
       : (isDark ? '#1E293B' : '#F8FAFC');
+
+  const officeRadius = Number(geoConfig?.radius_meters || 150);
+  const geoFenceEnabled = Boolean(geoConfig?.enabled);
+  const locationStatusTone = geoState.error
+    ? { bg: isDark ? '#3A1215' : '#FEF2F2', border: isDark ? '#7F1D1D' : '#FECACA', fg: isDark ? '#FCA5A5' : '#DC2626', label: 'Attention' }
+    : geoState.insideRadius === true
+      ? { bg: isDark ? '#052E2B' : '#ECFDF5', border: isDark ? '#134E4A' : '#A7F3D0', fg: isDark ? '#6EE7B7' : '#059669', label: 'Inside Radius' }
+      : geoState.insideRadius === false
+        ? { bg: isDark ? '#3A2505' : '#FFFBEB', border: isDark ? '#92400E' : '#FDE68A', fg: isDark ? '#FCD34D' : '#D97706', label: 'Outside Radius' }
+        : { bg: isDark ? '#1E293B' : '#F8FAFC', border: isDark ? '#334155' : '#E2E8F0', fg: isDark ? '#CBD5E1' : colors.textSecondary, label: 'Not Verified' };
 
   return (
     <ScreenShell title="Check In / Check Out" subtitle="Live shift & break tracker" onBack={onBack}>
@@ -404,13 +552,71 @@ export default function CheckInOutScreen({ onBack }: { onBack?: () => void }) {
             <Ionicons name="shield-checkmark-outline" size={18} color={isDark ? '#6EE7B7' : '#059669'} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.quickTitle, isDark && { color: '#F1F5F9' }]}>Geo Ready</Text>
-            <Text style={[styles.quickSub, isDark && { color: '#94A3B8' }]}>{geoConfig ? 'Config loaded' : 'Location on punch'}</Text>
+            <Text style={[styles.quickTitle, isDark && { color: '#F1F5F9' }]}>Geo Security</Text>
+            <Text style={[styles.quickSub, isDark && { color: '#94A3B8' }]}>{geoFenceEnabled ? 'Geofence + anti-spoof' : 'Location capture active'}</Text>
           </View>
         </View>
       </View>
 
       <Card style={{ ...styles.optionCard, ...(isDark ? { backgroundColor: '#0F172A', borderColor: '#1E293B' } : {}) }}>
+        <View style={styles.geoHeaderRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.sectionTitle, isDark && { color: '#F1F5F9' }]}>Location & Geo-Fence</Text>
+            <Text style={[styles.sectionSub, isDark && { color: '#94A3B8' }]}>Office radius check with fake GPS/mock location detection.</Text>
+          </View>
+          <Button
+            mode="outlined"
+            compact
+            onPress={() => { void evaluateGeoLocation(); }}
+            loading={geoState.checking}
+            disabled={geoState.checking}
+            style={[styles.verifyBtn, isDark && { borderColor: '#334155' }]}
+            textColor={isDark ? '#CBD5E1' : colors.primary}
+          >
+            Verify
+          </Button>
+        </View>
+
+        <View style={[styles.geoStatusCard, { backgroundColor: locationStatusTone.bg, borderColor: locationStatusTone.border }]}>
+          <View style={styles.geoStatusTop}>
+            <View style={styles.geoStatusLeft}>
+              <Ionicons
+                name={geoState.error ? 'warning-outline' : geoState.insideRadius ? 'location' : 'location-outline'}
+                size={18}
+                color={locationStatusTone.fg}
+              />
+              <Text style={[styles.geoStatusTitle, { color: locationStatusTone.fg }]}>{locationStatusTone.label}</Text>
+            </View>
+            <Text style={[styles.geoStatusMeta, { color: locationStatusTone.fg }]}>
+              {geoFenceEnabled ? `Radius ${officeRadius}m` : 'Geofence off'}
+            </Text>
+          </View>
+          <Text style={[styles.geoStatusText, isDark && { color: '#E2E8F0' }]}>
+            {geoState.error
+              ? geoState.error
+              : geoState.message || (geoFenceEnabled && workMode === 'Office'
+                ? 'Verify your location before office check-in.'
+                : 'Location will be captured during check-in.')}
+          </Text>
+          <View style={styles.geoMetaRow}>
+            <View style={[styles.geoMetaPill, isDark && { backgroundColor: 'rgba(15,23,42,0.35)', borderColor: '#334155' }]}>
+              <Text style={[styles.geoMetaText, isDark && { color: '#CBD5E1' }]}>
+                Distance: {geoState.distanceMeters !== null ? `${geoState.distanceMeters}m` : '--'}
+              </Text>
+            </View>
+            <View style={[styles.geoMetaPill, isDark && { backgroundColor: 'rgba(15,23,42,0.35)', borderColor: '#334155' }]}>
+              <Text style={[styles.geoMetaText, isDark && { color: '#CBD5E1' }]}>
+                Accuracy: {geoState.accuracy !== null ? `${Math.round(geoState.accuracy)}m` : '--'}
+              </Text>
+            </View>
+            <View style={[styles.geoMetaPill, isDark && { backgroundColor: 'rgba(15,23,42,0.35)', borderColor: '#334155' }]}>
+              <Text style={[styles.geoMetaText, { color: geoState.isMocked ? (isDark ? '#FCA5A5' : '#DC2626') : (isDark ? '#CBD5E1' : colors.textSecondary) }]}>
+                Mock GPS: {geoState.isMocked ? 'Detected' : 'No'}
+              </Text>
+            </View>
+          </View>
+        </View>
+
         <Text style={[styles.sectionTitle, isDark && { color: '#F1F5F9' }]}>Punch Settings</Text>
 
         <TouchableOpacity
@@ -512,6 +718,18 @@ const styles = StyleSheet.create({
   quickSub: { color: colors.textMuted, fontSize: 10, marginTop: 2, fontWeight: '600' },
   optionCard: { gap: 14, borderRadius: 22, padding: 18 },
   sectionTitle: { color: colors.navy, fontSize: 16, fontWeight: '900' },
+  sectionSub: { color: colors.textSecondary, fontSize: 12, marginTop: 4, lineHeight: 18, fontWeight: '500' },
+  geoHeaderRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  verifyBtn: { borderRadius: 10, borderColor: '#CBD5E1' },
+  geoStatusCard: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 10 },
+  geoStatusTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  geoStatusLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  geoStatusTitle: { fontSize: 13, fontWeight: '900' },
+  geoStatusMeta: { fontSize: 11, fontWeight: '800' },
+  geoStatusText: { color: colors.textSecondary, fontSize: 12, lineHeight: 18, fontWeight: '600' },
+  geoMetaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  geoMetaPill: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 1, borderColor: 'rgba(148,163,184,0.25)' },
+  geoMetaText: { color: colors.textSecondary, fontSize: 10, fontWeight: '800' },
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16, backgroundColor: '#F8FAFC', borderWidth: 1, borderColor: '#E2E8F0' },
   toggleIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   toggleTitle: { color: colors.navy, fontSize: 13, fontWeight: '800' },

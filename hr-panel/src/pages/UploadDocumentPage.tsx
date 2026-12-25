@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Upload, Eye, X, ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -43,16 +44,17 @@ export default function UploadDocumentPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [people, setPeople] = useState<PersonOpt[]>([]);
   const [previewOpen, setPreviewOpen] = useState(false);
 
 
   const [form, setForm] = useState({
-    documentId: 'Auto-Generated on Save',
+    documentId: '',
     personId: '',
     personName: '',
-    category: 'Personal Documents',
-    docType: 'Aadhaar Card',
+    category: '',
+    docType: '',
     docName: '',
     docNumber: '',
     fileData: '',
@@ -60,13 +62,14 @@ export default function UploadDocumentPage() {
     expiryDate: '',
     issuedBy: '',
     uploadDate: new Date().toISOString().slice(0, 10),
-    status: 'Submitted',
+    status: '',
     notes: '',
   });
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     Promise.all([
       fetch(`${baseUrl}/employees`).then((r) => (r.ok ? r.json() : { employees: [] })),
       fetch(`${baseUrl}/recruitment/candidates`).then((r) => (r.ok ? r.json() : { candidates: [] })),
@@ -82,7 +85,8 @@ export default function UploadDocumentPage() {
         ];
         setPeople(list);
       })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => setLoading(false));
 
     if (editId) {
       fetch(`${baseUrl}/documents/${editId}`)
@@ -177,6 +181,10 @@ export default function UploadDocumentPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading document form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

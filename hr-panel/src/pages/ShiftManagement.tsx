@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, Power, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface ShiftRow {
   id: string;
@@ -22,12 +23,14 @@ const statuses = ['All', 'Active', 'Inactive'];
 export default function ShiftManagement() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<ShiftRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/shifts`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -35,7 +38,8 @@ export default function ShiftManagement() {
       })
       .catch(() => {
         toast.error('Unable to load shifts');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleToggleStatus = async (row: ShiftRow) => {
@@ -73,6 +77,10 @@ export default function ShiftManagement() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading shifts..." />;
+  }
 
   return (
     <div className="space-y-6">

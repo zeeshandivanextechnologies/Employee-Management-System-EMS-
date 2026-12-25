@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Eye, Download, Pencil, CheckCircle2, XCircle, Trash2, X } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 
 interface DocRow {
@@ -30,6 +31,7 @@ const statuses = [
 export default function EmployeeDocuments() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<DocRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [previewDoc, setPreviewDoc] = useState<DocRow | null>(null);
@@ -37,6 +39,7 @@ export default function EmployeeDocuments() {
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/documents`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -44,7 +47,8 @@ export default function EmployeeDocuments() {
       })
       .catch(() => {
         toast.error('Unable to load documents');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleStatus = async (row: DocRow, nextStatus: string) => {
@@ -101,6 +105,10 @@ export default function EmployeeDocuments() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading documents..." />;
+  }
 
   return (
     <div className="space-y-6">

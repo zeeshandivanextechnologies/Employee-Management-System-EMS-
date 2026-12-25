@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { CheckSquare, Pencil, X, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 
 interface TaskRow {
@@ -29,14 +30,14 @@ export default function MyTasks() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
+  const employeeId = stored.employeeCode || '';
 
   const [rows, setRows] = useState<TaskRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
 
   const [selectedTaskId, setSelectedTaskId] = useState('');
-  const [status, setStatus] = useState('In Progress');
+  const [status, setStatus] = useState('');
   const [progressNote, setProgressNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -92,6 +93,10 @@ export default function MyTasks() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading tasks..." />;
+  }
 
   return (
     <div className="space-y-6">

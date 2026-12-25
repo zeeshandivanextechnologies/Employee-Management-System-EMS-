@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, Trash2, Loader2, XCircle } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface ProjectRow {
   id: string;
@@ -77,6 +78,10 @@ export default function Projects() {
       r.techStack.toLowerCase().includes(q);
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading projects..." />;
+  }
 
   return (
     <div className="space-y-6">

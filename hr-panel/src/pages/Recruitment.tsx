@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Users, Pencil, Power, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface JobRow {
   jobId: string;
@@ -16,11 +17,13 @@ interface JobRow {
 export default function Recruitment() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<JobRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/recruitment/jobs`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -47,7 +50,8 @@ export default function Recruitment() {
       })
       .catch(() => {
         toast.error('Unable to load job openings');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleToggleStatus = async (job: JobRow) => {
@@ -83,6 +87,10 @@ export default function Recruitment() {
   const filtered = rows.filter((r) =>
     Object.values(r).some((v) => v.toLowerCase().includes(query.toLowerCase()))
   );
+
+  if (loading) {
+    return <PageLoader text="Loading job openings..." />;
+  }
 
   return (
     <div className="space-y-6">

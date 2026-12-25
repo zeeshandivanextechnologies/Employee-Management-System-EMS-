@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Bell, CheckCheck, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface NotifItem {
   id: string;
@@ -25,7 +26,7 @@ export default function Notifications() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
+  const employeeId = stored.employeeCode || '';
 
   const [rows, setRows] = useState<NotifItem[]>([]);
   const [readIds, setReadIds] = useState<string[]>([]);
@@ -46,6 +47,10 @@ export default function Notifications() {
     setReadIds(rows.map((r) => r.id));
     toast.success('All notifications marked as read');
   };
+
+  if (loading) {
+    return <PageLoader text="Loading notifications..." />;
+  }
 
   return (
     <div className="space-y-6">

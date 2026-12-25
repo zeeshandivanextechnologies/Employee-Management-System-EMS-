@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 bg-white';
@@ -38,8 +39,8 @@ export default function AssignTaskPage() {
   const [taskCode, setTaskCode] = useState(() => `TSK-${Date.now().toString().slice(-6)}`);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [category, setCategory] = useState('Development');
-  const [priority, setPriority] = useState('Medium');
+  const [category, setCategory] = useState('');
+  const [priority, setPriority] = useState('');
 
   // D. Schedule Information
   const [assignedDate, setAssignedDate] = useState(() => new Date().toISOString().slice(0, 10));
@@ -56,7 +57,7 @@ export default function AssignTaskPage() {
   const [notes, setNotes] = useState('');
 
   // F. Task Status
-  const [status, setStatus] = useState('Assigned');
+  const [status, setStatus] = useState('');
 
   useEffect(() => {
     fetch(`${baseUrl}/employees`)
@@ -80,16 +81,16 @@ export default function AssignTaskPage() {
             setProjectName(d.projectName || '');
             setAssignedToId(d.assignedToId || '');
             setAssignedToName(d.assignedToName || '');
-            setPriority(d.priority || 'Medium');
+            setPriority(d.priority || '');
             setDueDate(d.dueDate || '');
-            setStatus(d.status || 'Assigned');
+            setStatus(d.status || '');
             setProjectId(dt.projectId || '');
             setProjectManager(dt.projectManager || '');
             setDepartment(dt.department || '');
             setDesignation(dt.designation || '');
             setTeamGroup(dt.teamGroup || '');
             setDescription(dt.description || '');
-            setCategory(dt.category || 'Development');
+            setCategory(dt.category || '');
             if (dt.assignedDate) setAssignedDate(dt.assignedDate);
             if (dt.startDate) setStartDate(dt.startDate);
             setEstimatedHours(dt.estimatedHours || '');
@@ -169,13 +170,7 @@ export default function AssignTaskPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-16">
-        <div className="inline-flex items-center gap-2 text-sm font-medium text-slate-500">
-          <Loader2 size={18} className="animate-spin text-rose-600" /> Loading task details...
-        </div>
-      </div>
-    );
+    return <PageLoader text="Loading task details..." />;
   }
 
   return (

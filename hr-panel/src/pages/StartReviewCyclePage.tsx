@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Star, RotateCcw, X, ArrowLeft } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -10,25 +11,25 @@ const labelCls = 'block text-xs font-semibold text-slate-500 mb-1';
 
 function getInitialForm() {
   return {
-    reviewId: 'Auto-Generated on Save',
-    cycleName: 'Q4 2026 Appraisal',
-    reviewPeriod: 'Quarterly',
+    reviewId: '',
+    cycleName: '',
+    reviewPeriod: '',
     employeeId: '',
     employeeName: '',
     department: '',
     designation: '',
     reviewerName: '',
-    status: 'Self Review Pending',
+    status: '',
     // Software Company KPIs (1-5)
-    codeQuality: 4,
-    taskDelivery: 4,
-    problemSolving: 4,
-    communication: 4,
-    ownership: 4,
+    codeQuality: 0,
+    taskDelivery: 0,
+    problemSolving: 0,
+    communication: 0,
+    ownership: 0,
     // Feedback & Outcome
     selfAssessment: '',
     managerFeedback: '',
-    recommendation: 'No Change',
+    recommendation: '',
     hrRemarks: '',
   };
 }
@@ -38,6 +39,7 @@ export default function StartReviewCyclePage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<{ id: string; name: string; department?: string; designation?: string }[]>([]);
   const [managers, setManagers] = useState<string[]>([]);
   const [form, setForm] = useState(getInitialForm);
@@ -45,22 +47,25 @@ export default function StartReviewCyclePage() {
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.employees)) setEmployees(d.employees);
-      })
-      .catch(() => { });
-
-    fetch(`${baseUrl}/employees/meta`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.managers)) setManagers(d.managers);
-      })
-      .catch(() => { });
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/employees`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.employees)) setEmployees(d.employees);
+        })
+        .catch(() => { }),
+      fetch(`${baseUrl}/employees/meta`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.managers)) setManagers(d.managers);
+        })
+        .catch(() => { }),
+    ];
 
     if (editId) {
-      fetch(`${baseUrl}/performance/reviews/${editId}`)
+      promises.push(
+        fetch(`${baseUrl}/performance/reviews/${editId}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           const rev = d?.review;
@@ -80,8 +85,11 @@ export default function StartReviewCyclePage() {
             }));
           }
         })
-        .catch(() => { });
+        .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string | number) => {
@@ -143,6 +151,10 @@ export default function StartReviewCyclePage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading review cycle form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye, Search, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const baseUrl = API_BASE;
 
@@ -76,6 +77,10 @@ export default function Expenses() {
       toast.error('Failed to update');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading expenses..." />;
+  }
 
   return (
     <div className="space-y-6">

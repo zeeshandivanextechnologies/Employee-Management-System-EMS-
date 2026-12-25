@@ -535,28 +535,94 @@ router.post('/break-end', async (req, res) => {
 // Employee Self-Service: POST /api/v1/attendance/my-check-in
 router.post('/my-check-in', async (req, res) => {
   try {
-    const { employeeId, employeeName, department, designation, workMode, latitude, longitude, qrToken } = req.body;
+    const {
+      employeeId,
+      employeeName,
+      department,
+      designation,
+      workMode,
+      latitude,
+      longitude,
+      qrToken,
+      accuracy,
+      isMocked,
+      mocked,
+      locationTimestamp,
+      locationProvider,
+      gpsAgeMs,
+    } = req.body;
     if (!employeeId) {
       return res.status(400).json({ success: false, message: 'Employee ID is required' });
     }
     await ensureGeofenceTable();
     const geoRes = await pool.query(`SELECT * FROM attendance_geofence_config WHERE id = 1`);
     const geo = geoRes.rows[0];
-    if (geo?.enabled && (workMode || 'Office') === 'Office') {
+    const mode = workMode || 'Office';
+    const suspiciousSignals: string[] = [];
+    const reportedMocked = Boolean(isMocked ?? mocked);
+    const accuracyNum = accuracy === undefined || accuracy === null || accuracy === '' ? null : Number(accuracy);
+    const locationTsNum = locationTimestamp === undefined || locationTimestamp === null || locationTimestamp === '' ? null : Number(locationTimestamp);
+    const gpsAgeNum = gpsAgeMs === undefined || gpsAgeMs === null || gpsAgeMs === '' ? null : Number(gpsAgeMs);
+
+    if (reportedMocked) {
+      suspiciousSignals.push('Mock/fake GPS location detected');
+    }
+    if (accuracyNum !== null && !Number.isNaN(accuracyNum) && accuracyNum > 150) {
+      suspiciousSignals.push(`Low GPS accuracy (${Math.round(accuracyNum)}m)`);
+    }
+    if (locationTsNum !== null && !Number.isNaN(locationTsNum)) {
+      const age = Math.abs(Date.now() - locationTsNum);
+      if (age > 2 * 60 * 1000) suspiciousSignals.push('Stale GPS location timestamp');
+    } else if (gpsAgeNum !== null && !Number.isNaN(gpsAgeNum) && gpsAgeNum > 2 * 60 * 1000) {
+      suspiciousSignals.push('Stale GPS location timestamp');
+    }
+
+    let distanceMeters: number | null = null;
+    if (latitude !== undefined && longitude !== undefined) {
+      distanceMeters = Math.round(
+        haversineMeters(Number(latitude), Number(longitude), Number(geo?.latitude || 0), Number(geo?.longitude || 0))
+      );
+    }
+
+    if (geo?.enabled && mode === 'Office') {
       const qrValid = qrToken && String(qrToken).trim() === String(geo.qr_token || '');
+      if (reportedMocked) {
+        return res.status(403).json({
+          success: false,
+          code: 'MOCK_LOCATION_DETECTED',
+          message: 'Mock/fake GPS detected. Please disable mock location and try again.',
+        });
+      }
       if (!qrValid) {
         if (latitude === undefined || longitude === undefined) {
           return res.status(400).json({ success: false, message: 'GPS location or Office QR is required for Office Check-In' });
         }
-        const dist = Math.round(haversineMeters(Number(latitude), Number(longitude), Number(geo.latitude), Number(geo.longitude)));
+        if (accuracyNum !== null && !Number.isNaN(accuracyNum) && accuracyNum > 200) {
+          return res.status(400).json({
+            success: false,
+            code: 'LOW_GPS_ACCURACY',
+            message: `GPS accuracy is too low (${Math.round(accuracyNum)}m). Move to an open area and retry.`,
+          });
+        }
+        const dist = distanceMeters ?? Math.round(haversineMeters(Number(latitude), Number(longitude), Number(geo.latitude), Number(geo.longitude)));
         if (dist > Number(geo.radius_meters || 150)) {
           return res.status(403).json({
             success: false,
+            code: 'OUTSIDE_GEOFENCE',
             message: `Outside office radius (${dist}m away, allowed ${geo.radius_meters}m)`,
+            distanceMeters: dist,
+            allowedRadiusMeters: Number(geo.radius_meters || 150),
           });
         }
       }
+    } else if (reportedMocked && mode === 'Office') {
+      return res.status(403).json({
+        success: false,
+        code: 'MOCK_LOCATION_DETECTED',
+        message: 'Mock/fake GPS detected. Please disable mock location and try again.',
+      });
     }
+
     const now = new Date();
     const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
     const nowTime = now.toLocaleTimeString('en-GB', {
@@ -571,12 +637,34 @@ router.post('/my-check-in', async (req, res) => {
       `SELECT attendance_code FROM manual_attendance WHERE employee_id = $1 AND attendance_date = $2 LIMIT 1`,
       [employeeId, today]
     );
+    const locationMeta = {
+      latitude: latitude ?? null,
+      longitude: longitude ?? null,
+      accuracy: accuracyNum,
+      isMocked: reportedMocked,
+      locationTimestamp: locationTsNum,
+      gpsAgeMs: gpsAgeNum,
+      locationProvider: locationProvider || null,
+      distanceMeters,
+      suspiciousSignals,
+      geofenceEnabled: Boolean(geo?.enabled),
+      officeRadiusMeters: Number(geo?.radius_meters || 150),
+    };
     if (existing.rows.length) {
       await pool.query(
-        `UPDATE manual_attendance SET check_in = COALESCE(check_in, $1), work_mode = $2 WHERE attendance_code = $3`,
-        [nowTime, workMode || 'Office', existing.rows[0].attendance_code]
+        `UPDATE manual_attendance
+         SET check_in = COALESCE(check_in, $1),
+             work_mode = $2,
+             details = COALESCE(details, '{}'::jsonb) || $3::jsonb
+         WHERE attendance_code = $4`,
+        [nowTime, mode, JSON.stringify({ ...req.body, locationMeta }), existing.rows[0].attendance_code]
       );
-      return res.json({ success: true, message: 'Checked in', checkIn: nowTime });
+      return res.json({
+        success: true,
+        message: 'Checked in',
+        checkIn: nowTime,
+        locationMeta,
+      });
     }
 
     await pool.query(
@@ -584,9 +672,9 @@ router.post('/my-check-in', async (req, res) => {
         attendance_code, employee_id, employee_name, department, designation,
         attendance_date, check_in, attendance_type, work_mode, total_hours, approval_status, details
       ) VALUES ($1,$2,$3,$4,$5,$6,$7,'Present',$8,'Active','Approved',$9::jsonb)`,
-      [code, employeeId, employeeName || employeeId, department || '', designation || '', today, nowTime, workMode || 'Office', JSON.stringify(req.body)]
+      [code, employeeId, employeeName || employeeId, department || '', designation || '', today, nowTime, mode, JSON.stringify({ ...req.body, locationMeta })]
     );
-    res.status(201).json({ success: true, message: 'Checked in', checkIn: nowTime });
+    res.status(201).json({ success: true, message: 'Checked in', checkIn: nowTime, locationMeta });
   } catch (err: any) {
     res.status(500).json({ success: false, message: err.message || 'Check-in failed' });
   }

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const baseUrl = API_BASE;
 
@@ -111,7 +112,7 @@ export default function Meetings() {
           ...form,
           title: form.title.trim(),
           organizerId: user.id || null,
-          organizerName: user.fullName || user.name || 'Employee',
+          organizerName: user.fullName || user.name || '',
           department: 'All',
           status: 'Scheduled',
         }),
@@ -247,9 +248,7 @@ export default function Meetings() {
       {/* Meetings List */}
       <div className="space-y-3">
         {loading ? (
-          <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center text-sm text-slate-500">
-            Loading meetings...
-          </div>
+          <PageLoader text="Loading meetings..." />
         ) : filtered.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-200/80 p-10 text-center text-sm text-slate-500">
             No meetings found in this view.

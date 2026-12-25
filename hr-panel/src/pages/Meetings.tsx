@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const baseUrl = API_BASE;
 
@@ -89,19 +90,30 @@ export default function Meetings() {
 
   const [form, setForm] = useState({
     title: '',
-    meetingType: 'Team Standup',
+    meetingType: '',
     meetingDate: new Date().toISOString().slice(0, 10),
-    startTime: '10:00',
-    endTime: '10:30',
+    startTime: '',
+    endTime: '',
     meetingLink: '',
-    location: 'Google Meet',
-    organizerName: 'HR / Manager',
-    department: 'All',
+    location: '',
+    organizerName: '',
+    department: '',
     agenda: '',
     momNotes: '',
     status: 'Scheduled' as Meeting['status'],
     selectedEmployeeIds: [] as number[],
   });
+
+  useEffect(() => {
+    fetch(`${baseUrl}/account`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.data?.fullName) {
+          setForm((prev) => ({ ...prev, organizerName: prev.organizerName || d.data.fullName }));
+        }
+      })
+      .catch(() => { });
+  }, []);
 
   const loadMeetings = async () => {
     setLoading(true);
@@ -382,7 +394,7 @@ export default function Meetings() {
       {/* Table */}
       <div className="bg-white rounded-2xl border border-slate-200/80 overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-slate-500">Loading meetings...</div>
+          <PageLoader text="Loading meetings..." />
         ) : filtered.length === 0 ? (
           <div className="p-10 text-center text-sm text-slate-500">
             No meetings found. Click "Schedule Meeting" to create one.

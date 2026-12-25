@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, CheckCircle2, Trash2, Loader2, Pencil, X } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface TaskRow {
   id: string;
@@ -35,7 +36,7 @@ export default function Tasks() {
   const [projectName, setProjectName] = useState('');
   const [assignedToId, setAssignedToId] = useState('');
   const [assignedToName, setAssignedToName] = useState('');
-  const [priority, setPriority] = useState('Medium');
+  const [priority, setPriority] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -128,6 +129,10 @@ export default function Tasks() {
       r.taskCode.toLowerCase().includes(q);
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading tasks..." />;
+  }
 
   return (
     <div className="space-y-6">

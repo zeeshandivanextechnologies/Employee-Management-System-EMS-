@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, Trash2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface ReviewRow {
   id: string;
@@ -20,12 +21,14 @@ const statuses = ['All', 'Self Review Pending', 'Manager Review', 'HR Review', '
 export default function PerformanceReviews() {
   const navigate = useNavigate();
   const [rows, setRows] = useState<ReviewRow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
+    setLoading(true);
     fetch(`${baseUrl}/performance/reviews`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
@@ -33,7 +36,8 @@ export default function PerformanceReviews() {
       })
       .catch(() => {
         toast.error('Unable to load performance reviews');
-      });
+      })
+      .finally(() => setLoading(false));
   }, [baseUrl]);
 
   const handleComplete = async (row: ReviewRow) => {
@@ -70,6 +74,10 @@ export default function PerformanceReviews() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading performance reviews..." />;
+  }
 
   return (
     <div className="space-y-6">

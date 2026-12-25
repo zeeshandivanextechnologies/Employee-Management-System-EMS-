@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Eye, MessageSquare, Plus, Search, Star, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const CATEGORIES = [
   'IT Support',
@@ -29,8 +30,8 @@ export default function HelpdeskTickets() {
     }
   })();
 
-  const empCode = stored.employeeCode || 'EMP001';
-  const empName = stored.fullName || 'Employee';
+  const empCode = stored.employeeCode || '';
+  const empName = stored.fullName || '';
 
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -47,9 +48,9 @@ export default function HelpdeskTickets() {
 
   const [form, setForm] = useState({
     subject: '',
-    category: 'IT Support',
+    category: '',
     subcategory: '',
-    priority: 'Medium',
+    priority: '',
     description: '',
     attachment: '',
   });
@@ -159,6 +160,10 @@ export default function HelpdeskTickets() {
       toast.error('Failed to submit feedback');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading helpdesk tickets..." />;
+  }
 
   return (
     <div className="space-y-6">

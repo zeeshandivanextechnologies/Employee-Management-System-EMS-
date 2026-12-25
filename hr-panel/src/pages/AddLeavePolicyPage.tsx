@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ShieldCheck, RotateCcw, X, ArrowLeft } from 'lucide-react';
 import { API_BASE } from '../services/api';
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -10,44 +11,33 @@ const labelCls = 'block text-xs font-semibold text-slate-500 mb-1';
 
 function getInitialForm() {
   return {
-    policyId: 'Auto-Generated on Save',
+    policyId: '',
     policyName: '',
     policyCode: '',
-    leaveType: 'Casual Leave',
-    department: 'All Departments',
-    employeeCategory: 'All Employees',
-    employmentType: 'Full-Time',
-    daysPerYear: 12,
-    monthlyAccrual: '1 Day / Month',
-    maxBalance: 24,
-    minLeaveDays: 0.5,
-    maxConsecutiveDays: 5,
-    carryForward: 'Yes',
-    carryForwardLimit: 6,
-    encashment: 'No',
-    halfDayAllowed: 'Yes',
-    backdatedAllowed: 'No',
-    approvalRequired: 'Yes',
+    leaveType: '',
+    department: '',
+    employeeCategory: '',
+    employmentType: '',
+    daysPerYear: 0,
+    monthlyAccrual: '',
+    maxBalance: 0,
+    minLeaveDays: 0,
+    maxConsecutiveDays: 0,
+    carryForward: '',
+    carryForwardLimit: 0,
+    encashment: '',
+    halfDayAllowed: '',
+    backdatedAllowed: '',
+    approvalRequired: '',
     applicableFrom: '',
     applicableTo: '',
     description: '',
-    status: 'Active',
+    status: '',
   };
 }
 
 function getInitialRules(): Record<string, boolean> {
-  return {
-    accrualRules: true,
-    carryForwardRules: true,
-    expiryRules: false,
-    encashmentRules: false,
-    weekendHolidayRules: true,
-    sandwichRules: false,
-    probationRules: true,
-    noticePeriodRules: true,
-    approvalWorkflow: true,
-    cancellationRules: true,
-  };
+  return {};
 }
 
 export default function AddLeavePolicyPage() {
@@ -55,6 +45,7 @@ export default function AddLeavePolicyPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [departments, setDepartments] = useState<string[]>([]);
   const [form, setForm] = useState(getInitialForm);
   const [rules, setRules] = useState(getInitialRules);
@@ -63,36 +54,43 @@ export default function AddLeavePolicyPage() {
     API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees/meta`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.departments)) setDepartments(d.departments);
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/leaves/policies/${editId}`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/employees/meta`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const p = d?.policy;
-          if (p) {
-            setForm((prev) => ({
-              ...prev,
-              ...(p.details || {}),
-              policyId: p.id,
-              policyName: p.policy_name || '',
-              leaveType: p.leave_type || prev.leaveType,
-              department: p.department || prev.department,
-              employmentType: p.employment_type || prev.employmentType,
-              daysPerYear: p.days_per_year ?? prev.daysPerYear,
-              carryForward: p.carry_forward || prev.carryForward,
-              status: p.status || prev.status,
-            }));
-            if (p.rules) setRules((prev) => ({ ...prev, ...p.rules }));
-          }
+          if (Array.isArray(d?.departments)) setDepartments(d.departments);
         })
-        .catch(() => { });
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/leaves/policies/${editId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const p = d?.policy;
+            if (p) {
+              setForm((prev) => ({
+                ...prev,
+                ...(p.details || {}),
+                policyId: p.id,
+                policyName: p.policy_name || '',
+                leaveType: p.leave_type || prev.leaveType,
+                department: p.department || prev.department,
+                employmentType: p.employment_type || prev.employmentType,
+                daysPerYear: p.days_per_year ?? prev.daysPerYear,
+                carryForward: p.carry_forward || prev.carryForward,
+                status: p.status || prev.status,
+              }));
+              if (p.rules) setRules((prev) => ({ ...prev, ...p.rules }));
+            }
+          })
+          .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string | number) => {
@@ -132,6 +130,10 @@ export default function AddLeavePolicyPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading leave policy form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">

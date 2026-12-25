@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { jsPDF } from 'jspdf';
 import { FileText, Download, Eye, X, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 export default function MyPayslips() {
   const baseUrl = API_BASE;
@@ -17,8 +18,8 @@ export default function MyPayslips() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
-  const employeeName = stored.fullName || 'Employee';
+  const employeeId = stored.employeeCode || '';
+  const employeeName = stored.fullName || '';
 
   const [payslips, setPayslips] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -134,6 +135,10 @@ export default function MyPayslips() {
       toast.error('Failed to generate PDF');
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading payslips..." />;
+  }
 
   return (
     <div className="space-y-6">

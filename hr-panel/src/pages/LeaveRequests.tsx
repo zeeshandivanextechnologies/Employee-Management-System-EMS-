@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Search, Plus, Pencil, CheckCircle2, XCircle, Trash2, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface LeaveRow {
   id: string;
@@ -73,6 +74,10 @@ export default function LeaveRequests() {
     );
     return matchesStatus && matchesQuery;
   });
+
+  if (loading) {
+    return <PageLoader text="Loading leave requests..." />;
+  }
 
   return (
     <div className="space-y-6">

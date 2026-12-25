@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Clock, Plus, X, Loader2 } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 interface TimesheetRow {
   id: string;
@@ -27,8 +28,8 @@ export default function MyTimesheet() {
     }
   })();
 
-  const employeeId = stored.employeeCode || 'EMP001';
-  const employeeName = stored.fullName || 'Employee';
+  const employeeId = stored.employeeCode || '';
+  const employeeName = stored.fullName || '';
 
   const [rows, setRows] = useState<TimesheetRow[]>([]);
   const [projects, setProjects] = useState<any[]>([]);
@@ -115,6 +116,10 @@ export default function MyTimesheet() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading timesheets..." />;
+  }
 
   return (
     <div className="space-y-6">

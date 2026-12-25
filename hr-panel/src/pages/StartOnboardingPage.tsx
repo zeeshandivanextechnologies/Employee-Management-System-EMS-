@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, ClipboardCheck, Eye, X } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -26,22 +27,24 @@ export default function StartOnboardingPage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [candidates, setCandidates] = useState<{ id: string; full_name: string; email: string; mobile: string; applied_job: string }[]>([]);
   const [meta, setMeta] = useState({ departments: [] as string[], managers: [] as string[] });
+  const [documentFields, setDocumentFields] = useState<{ key: string; label: string }[]>([]);
 
   const [form, setForm] = useState({
-    onboardingId: 'Auto-Generated on Save',
+    onboardingId: '',
     candidateId: '',
     candidateName: '',
-    employeeId: 'Auto-Generated on Save',
+    employeeId: '',
     personalEmail: '',
     officialEmail: '',
     mobile: '',
     designation: '',
-    department: 'Software Development',
+    department: '',
     reportingManager: '',
-    employmentType: 'Full-Time',
-    workLocation: 'Jaipur HQ',
+    employmentType: '',
+    workLocation: '',
     joiningDate: '',
     offerLetterDoc: '',
     appointmentLetterDoc: '',
@@ -56,7 +59,7 @@ export default function StartOnboardingPage() {
     ifscCode: '',
     emergencyContactName: '',
     emergencyContactNumber: '',
-    status: 'In Progress',
+    status: '',
   });
 
   const [checklist, setChecklist] = useState<Record<string, boolean>>({});
@@ -65,43 +68,55 @@ export default function StartOnboardingPage() {
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/recruitment/candidates`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.candidates)) setCandidates(d.candidates);
-      })
-      .catch(() => { });
-
-    fetch(`${baseUrl}/employees/meta`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d) setMeta({ departments: d.departments || [], managers: d.managers || [] });
-      })
-      .catch(() => { });
-
-    if (editId) {
-      fetch(`${baseUrl}/recruitment/onboarding/${editId}`)
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/recruitment/candidates`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          const rec = d?.record;
-          if (rec) {
-            setForm((prev) => ({
-              ...prev,
-              ...(rec.details || {}),
-              onboardingId: rec.id,
-              candidateId: rec.candidate_id || '',
-              candidateName: rec.candidate_name || '',
-              employeeId: rec.employee_code || prev.employeeId,
-              department: rec.department || prev.department,
-              designation: rec.designation || '',
-              joiningDate: rec.joining_date ? String(rec.joining_date).slice(0, 10) : '',
-              status: rec.status || 'In Progress',
-            }));
-            if (rec.checklist) setChecklist(rec.checklist);
-          }
+          if (Array.isArray(d?.candidates)) setCandidates(d.candidates);
         })
-        .catch(() => { });
+        .catch(() => { }),
+      fetch(`${baseUrl}/employees/meta`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d) setMeta({ departments: d.departments || [], managers: d.managers || [] });
+        })
+        .catch(() => { }),
+      fetch(`${baseUrl}/recruitment/onboarding/config`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.documentFields)) setDocumentFields(d.documentFields);
+        })
+        .catch(() => { }),
+    ];
+
+    if (editId) {
+      promises.push(
+        fetch(`${baseUrl}/recruitment/onboarding/${editId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            const rec = d?.record;
+            if (rec) {
+              setForm((prev) => ({
+                ...prev,
+                ...(rec.details || {}),
+                onboardingId: rec.id,
+                candidateId: rec.candidate_id || '',
+                candidateName: rec.candidate_name || '',
+                employeeId: rec.employee_code || prev.employeeId,
+                department: rec.department || prev.department,
+                designation: rec.designation || '',
+                joiningDate: rec.joining_date ? String(rec.joining_date).slice(0, 10) : '',
+                status: rec.status || prev.status,
+              }));
+              if (rec.checklist) setChecklist(rec.checklist);
+            }
+          })
+          .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string) => {
@@ -169,6 +184,10 @@ export default function StartOnboardingPage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading onboarding form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">
@@ -287,16 +306,7 @@ export default function StartOnboardingPage() {
         <section className="bg-white rounded-2xl border border-slate-200/80 p-6 space-y-4">
           <h2 className="text-base font-bold text-slate-900">2. Onboarding Documents</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {[
-              { key: 'offerLetterDoc', label: 'Offer Letter Upload' },
-              { key: 'appointmentLetterDoc', label: 'Appointment Letter Upload' },
-              { key: 'aadhaarDoc', label: 'Aadhaar Card Upload' },
-              { key: 'panDoc', label: 'PAN Card Upload' },
-              { key: 'photoDoc', label: 'Passport Size Photo' },
-              { key: 'educationDoc', label: 'Educational Certificates' },
-              { key: 'experienceDoc', label: 'Experience Letter' },
-              { key: 'relievingDoc', label: 'Relieving Letter' },
-            ].map((d) => {
+            {documentFields.map((d) => {
               const val = (form as Record<string, string>)[d.key];
               return (
                 <div key={d.key} className="space-y-1.5">

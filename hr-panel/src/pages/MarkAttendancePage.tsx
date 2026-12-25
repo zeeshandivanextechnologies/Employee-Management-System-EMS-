@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ArrowLeft, Clock, RotateCcw, X } from 'lucide-react';
 import { API_BASE } from "../services/api"
+import PageLoader from '../components/PageLoader';
 
 const inputCls =
   'w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500';
@@ -32,24 +33,24 @@ function calcHours(checkIn: string, checkOut: string, breakMins: number): string
 
 function getInitialForm() {
   return {
-    attendanceId: 'Auto-Generated on Save',
+    attendanceId: '',
     employeeId: '',
     employeeName: '',
     department: '',
     designation: '',
     attendanceDate: new Date().toISOString().slice(0, 10),
-    checkIn: '09:30',
-    checkOut: '18:30',
-    attendanceType: 'Present',
-    workMode: 'Office',
-    shiftName: 'General (09:30 - 18:30)',
-    breakDuration: 60,
-    lateComing: 'No',
-    earlyLeaving: 'No',
+    checkIn: '',
+    checkOut: '',
+    attendanceType: '',
+    workMode: '',
+    shiftName: '',
+    breakDuration: 0,
+    lateComing: '',
+    earlyLeaving: '',
     reason: '',
     remarks: '',
-    markedBy: 'HR Admin',
-    approvalStatus: 'Pending',
+    markedBy: '',
+    approvalStatus: '',
   };
 }
 
@@ -58,21 +59,34 @@ export default function MarkAttendancePage() {
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('edit');
   const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [employees, setEmployees] = useState<{ id: string; name: string; department?: string; designation?: string }[]>([]);
   const [form, setForm] = useState(getInitialForm);
 
   const baseUrl = API_BASE;
 
   useEffect(() => {
-    fetch(`${baseUrl}/employees`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (Array.isArray(d?.employees)) setEmployees(d.employees);
-      })
-      .catch(() => { });
+    setLoading(true);
+    const promises: Promise<any>[] = [
+      fetch(`${baseUrl}/account`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.data?.fullName) {
+            setForm((prev) => ({ ...prev, markedBy: prev.markedBy || d.data.fullName }));
+          }
+        })
+        .catch(() => { }),
+      fetch(`${baseUrl}/employees`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (Array.isArray(d?.employees)) setEmployees(d.employees);
+        })
+        .catch(() => { }),
+    ];
 
     if (editId) {
-      fetch(`${baseUrl}/attendance/records/${editId}`)
+      promises.push(
+        fetch(`${baseUrl}/attendance/records/${editId}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
           const rec = d?.record;
@@ -94,8 +108,11 @@ export default function MarkAttendancePage() {
             }));
           }
         })
-        .catch(() => { });
+        .catch(() => { })
+      );
     }
+
+    Promise.all(promises).finally(() => setLoading(false));
   }, [baseUrl, editId]);
 
   const setField = (key: string, value: string | number) => {
@@ -148,6 +165,10 @@ export default function MarkAttendancePage() {
       setSubmitting(false);
     }
   };
+
+  if (loading) {
+    return <PageLoader text="Loading attendance form..." />;
+  }
 
   return (
     <div className="space-y-6 pb-10">
